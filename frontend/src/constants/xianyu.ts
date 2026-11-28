@@ -12,8 +12,8 @@
  * 只需把开关改回 true 并重建镜像。
  */
 
-/** 闲鱼充值：用户端「充值中心」与管理端「充值订单」。 */
-export const XIANYU_RECHARGE_ENABLED = true
+/** 闲鱼充值：下架用户端「充值中心」与管理端「充值订单」入口。 */
+export const XIANYU_RECHARGE_ENABLED = false
 
-/** 店铺销售：用户端「店铺销售」（catfk.com iframe），保留作为自动充值渠道。 */
+/** 店铺销售：用户端独立店铺入口，保留作为自动交付渠道。 */
 export const XIANYU_STORE_ENABLED = true

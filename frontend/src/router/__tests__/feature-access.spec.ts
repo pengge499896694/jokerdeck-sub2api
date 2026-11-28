@@ -8,6 +8,7 @@ type NavigationGuard = (
 
 const routerHarness = vi.hoisted(() => ({
   guard: null as NavigationGuard | null,
+  routes: [] as Array<{ name?: string; path: string }>,
 }))
 
 const authStore = vi.hoisted(() => ({
@@ -33,13 +34,16 @@ const appStore = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({
   createWebHistory: vi.fn(() => ({})),
-  createRouter: vi.fn(() => ({
+  createRouter: vi.fn((options: { routes: Array<{ name?: string; path: string }> }) => {
+    routerHarness.routes = options.routes
+    return {
     beforeEach: vi.fn((guard: NavigationGuard) => {
       routerHarness.guard = guard
     }),
     afterEach: vi.fn(),
     onError: vi.fn(),
-  })),
+  }
+  }),
 }))
 
 vi.mock('@/stores/auth', () => ({
@@ -118,6 +122,12 @@ describe('feature route guard', () => {
     appStore.publicSettingsLoaded = false
     appStore.cachedPublicSettings = null
     appStore.fetchPublicSettings.mockReset()
+  })
+
+  it('removes recharge center and admin recharge orders while retaining store sales', () => {
+    expect(routerHarness.routes.some((route) => route.name === 'Recharge')).toBe(false)
+    expect(routerHarness.routes.some((route) => route.name === 'AdminXianyuRechargeOrders')).toBe(false)
+    expect(routerHarness.routes.some((route) => route.name === 'Store')).toBe(true)
   })
 
   it('waits for the first public-settings request before deciding payment access', async () => {

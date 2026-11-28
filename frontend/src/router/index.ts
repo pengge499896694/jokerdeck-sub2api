@@ -293,8 +293,8 @@ const routes: RouteRecordRaw[] = [
       descriptionKey: 'redeem.description'
     }
   },
-  // 二开：闲鱼充值 / 店铺销售。开关见 constants/xianyu.ts；关闭时路由不注册，
-  // 直接访问 /recharge、/store 落到 NotFound。
+  // 二开：闲鱼充值 / 店铺销售分别由 constants/xianyu.ts 开关控制；关闭对应开关时
+  // 路由不注册，直接访问对应路径会落到 NotFound。
   ...(XIANYU_RECHARGE_ENABLED
     ? [{
         path: '/recharge',

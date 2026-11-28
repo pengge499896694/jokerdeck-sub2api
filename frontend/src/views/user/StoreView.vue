@@ -17,6 +17,10 @@
           <div class="space-y-4">
             <h2 class="text-base font-semibold text-gray-900 dark:text-white">打开独立店铺页面完成购买</h2>
             <p class="text-sm leading-6 text-gray-600 dark:text-gray-300">店铺在新页面中打开，避免内嵌页面的登录和支付限制。如果二维码不显示，请用系统浏览器打开店铺后重新进入订单结算页。</p>
+            <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+              <p>不想支付充值手续费？可联系 QQ 客服：<a class="font-semibold underline" href="https://wpa.qq.com/msgrd?v=3&amp;uin=3856645129&amp;site=qq&amp;menu=yes" target="_blank" rel="noopener noreferrer">3856645129</a></p>
+              <p class="mt-1">也可进 QQ 群 <span class="font-semibold">1125637986</span>，联系群主或管理员。</p>
+            </div>
             <div v-if="links.store_backup_url" class="flex flex-wrap gap-2" aria-label="选择店铺入口">
               <button type="button" class="btn" :class="useBackup ? 'btn-secondary' : 'btn-primary'" :aria-pressed="!useBackup" @click="useBackup = false">主入口</button>
               <button type="button" class="btn" :class="useBackup ? 'btn-primary' : 'btn-secondary'" :aria-pressed="useBackup" @click="useBackup = true">备用入口</button>
