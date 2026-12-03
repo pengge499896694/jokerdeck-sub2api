@@ -69,6 +69,9 @@ type UsageLogRepository interface {
 	GetGlobalStats(ctx context.Context, startTime, endTime time.Time) (*usagestats.UsageStats, error)
 	GetStatsWithFilters(ctx context.Context, filters usagestats.UsageLogFilters) (*usagestats.UsageStats, error)
 
+	// Account consumption detail (admin report): 日期 + 账号 + API Key + 模型
+	GetAccountUsageDetail(ctx context.Context, filters usagestats.AccountUsageDetailFilters, timezoneName string) (*usagestats.AccountUsageDetailResponse, error)
+
 	// Account stats
 	GetAccountUsageStats(ctx context.Context, accountID int64, startTime, endTime time.Time) (*usagestats.AccountUsageStatsResponse, error)
 
