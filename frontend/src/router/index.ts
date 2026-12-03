@@ -768,6 +768,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/account-usage',
+    name: 'AdminAccountUsage',
+    component: () => import('@/views/admin/AccountUsageDetailView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Account Consumption Detail',
+      titleKey: 'admin.accountUsage.title',
+      descriptionKey: 'admin.accountUsage.description'
+    }
+  },
+  {
     path: '/admin/affiliates',
     redirect: '/admin/affiliates/invites'
   },

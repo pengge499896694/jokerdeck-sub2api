@@ -461,3 +461,12 @@ func (s *UsageService) GetStatsWithFilters(ctx context.Context, filters usagesta
 	}
 	return stats, nil
 }
+
+// GetAccountUsageDetail returns per-day/per-key/per-model consumption for one account.
+func (s *UsageService) GetAccountUsageDetail(ctx context.Context, filters usagestats.AccountUsageDetailFilters, timezoneName string) (*usagestats.AccountUsageDetailResponse, error) {
+	detail, err := s.usageRepo.GetAccountUsageDetail(ctx, filters, timezoneName)
+	if err != nil {
+		return nil, fmt.Errorf("get account usage detail: %w", err)
+	}
+	return detail, nil
+}
