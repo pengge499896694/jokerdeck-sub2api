@@ -1,0 +1,10 @@
+{
+  "version": "0.2.27",
+  "release": "v0.2.27-jokerdeck-20261204",
+  "commit": "76c19708a58ab2d1977367e53ee5ec089a88f69b",
+  "source": "jokerdeck-sub2api",
+  "target": "linux/amd64",
+  "go_version": "go1.27.4",
+  "built_at": "2026-12-03T19:10:00Z",
+  "binary_sha256": "1f1166923cfd6124940d66bc2c07292b1506fe080bfc1861396b0cbb845fcfb1"
+}
