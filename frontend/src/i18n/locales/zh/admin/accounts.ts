@@ -1867,6 +1867,25 @@ export default {
 
       // 分组账号体检
       healthSweep: {
+        testAccounts: '测试账号',
+        tableIntro: '每个账号一行，检测后展示可用性、完整响应耗时和报错。点击开始检测会向上游发送测试请求。',
+        restart: '重新检测',
+        allAccounts: '全部账号',
+        loading: '正在加载分组账号…',
+        loadFailed: '加载分组账号失败',
+        retry: '重试',
+        selectAll: '选择当前列表的异常和慢账号',
+        selectAccount: '选择账号 {name}',
+        selectionHint: '检测完成后，可勾选报错或较慢的账号进行停用、删除。关闭弹窗后检测仍在后台继续。',
+        availability: {
+          untested: '未检测',
+          waiting: '等待检测结果',
+          healthy: '可用',
+          slow: '可用 · 较慢',
+          failed: '不可用',
+          skipped: '已跳过'
+        },
+        actions: { disable: '已停用', delete: '已删除' },
         button: '分组体检',
         pickGroupFirst: '请先在筛选栏选择一个分组，再发起分组体检。',
         title: '分组账号体检',
@@ -1896,9 +1915,12 @@ export default {
         },
         columns: {
           account: '账号',
-          status: '状态码',
-          latency: '耗时',
-          error: '错误分类'
+          availability: '能否使用',
+          status: 'HTTP 状态',
+          latency: '响应耗时',
+          model: '探测模型',
+          error: '报错详情',
+          action: '处置结果'
         },
         noResponse: '无响应',
         empty: '该分类下没有账号',

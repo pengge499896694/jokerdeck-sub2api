@@ -2152,7 +2152,7 @@ const handleBulkToggleSchedulable = async (schedulable: boolean) => {
 }
 // 分组体检：只在该分组筛选已选定且是真实分组时可用。
 const healthSweepGroupId = computed<number | null>(() => {
-  const rawGroup = (toRaw(params) as Record<string, unknown>).group
+  const rawGroup = params.group
   if (typeof rawGroup !== 'string' || rawGroup === '') return null
   const parsed = Number(rawGroup)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null

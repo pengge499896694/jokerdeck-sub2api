@@ -169,7 +169,8 @@ function mountView() {
         GroupCapacityBadge: true,
         GroupRateMultipliersModal: true,
         GroupRPMOverridesModal: true,
-        VueDraggable: true
+        VueDraggable: true,
+        HealthSweepDrawer: true
       }
     }
   })
@@ -228,6 +229,15 @@ describe('GroupsView duplicate action', () => {
     expect(duplicateGroup).toHaveBeenCalledWith(42)
     expect(showSuccess).toHaveBeenCalledWith('admin.groups.duplicateSuccess')
     expect(listGroups).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('opens account testing directly for the group in the clicked row', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="group-test-accounts"]').trigger('click')
+    const drawer = wrapper.findComponent({ name: 'HealthSweepDrawer' })
+    expect(drawer.props()).toMatchObject({ show: true, groupId: 42, groupName: 'Primary', accountCount: 1 })
     wrapper.unmount()
   })
 

@@ -384,6 +384,15 @@
           <template #cell-actions="{ row }">
             <div class="flex items-center gap-1">
               <button
+                type="button"
+                data-testid="group-test-accounts"
+                @click="handleTestAccounts(row)"
+                class="flex flex-col items-center gap-0.5 whitespace-nowrap rounded-lg p-1.5 text-primary-600 transition-colors hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-dark-700"
+              >
+                <Icon name="beaker" size="sm" />
+                <span class="text-xs">{{ t('admin.accounts.healthSweep.testAccounts') }}</span>
+              </button>
+              <button
                 @click="handleEdit(row)"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
@@ -4208,6 +4217,14 @@
       @close="showRPMOverridesModal = false"
       @success="loadGroups"
     />
+    <HealthSweepDrawer
+      :show="showAccountHealthSweep"
+      :group-id="accountHealthSweepGroup?.id ?? null"
+      :group-name="accountHealthSweepGroup?.name"
+      :account-count="accountHealthSweepGroup?.account_count ?? 0"
+      @close="showAccountHealthSweep = false"
+      @changed="loadGroups"
+    />
   </AppLayout>
 </template>
 
@@ -4242,6 +4259,7 @@ import Pagination from "@/components/common/Pagination.vue";
 import Toggle from "@/components/common/Toggle.vue";
 import HelpTooltip from "@/components/common/HelpTooltip.vue";
 import BaseDialog from "@/components/common/BaseDialog.vue";
+import HealthSweepDrawer from "@/components/admin/account/HealthSweepDrawer.vue";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import Select from "@/components/common/Select.vue";
@@ -4797,6 +4815,8 @@ const showRateMultipliersModal = ref(false);
 const rateMultipliersGroup = ref<AdminGroup | null>(null);
 const showRPMOverridesModal = ref(false);
 const rpmOverridesGroup = ref<AdminGroup | null>(null);
+const showAccountHealthSweep = ref(false);
+const accountHealthSweepGroup = ref<AdminGroup | null>(null);
 const sortableGroups = ref<AdminGroup[]>([]);
 type ConcreteGroupPlatform = Exclude<GroupPlatform, "composite">;
 type CompositeRouteFormState = {
@@ -6419,6 +6439,11 @@ const handleRateMultipliers = (group: AdminGroup) => {
 const handleRPMOverrides = (group: AdminGroup) => {
   rpmOverridesGroup.value = group;
   showRPMOverridesModal.value = true;
+};
+
+const handleTestAccounts = (group: AdminGroup) => {
+  accountHealthSweepGroup.value = group;
+  showAccountHealthSweep.value = true;
 };
 
 const handleDuplicate = async (group: AdminGroup) => {

@@ -5,6 +5,25 @@ export default {
 
       // Group account health sweep
       healthSweep: {
+        testAccounts: 'Test accounts',
+        tableIntro: 'One row per account, showing availability, full response time and errors after testing. Starting a check sends test requests to upstream providers.',
+        restart: 'Run again',
+        allAccounts: 'All accounts',
+        loading: 'Loading group accounts…',
+        loadFailed: 'Failed to load group accounts',
+        retry: 'Retry',
+        selectAll: 'Select failing and slow accounts in this list',
+        selectAccount: 'Select account {name}',
+        selectionHint: 'Select failing or slow accounts after the check completes to disable or delete them. Checks continue in the background when this dialog closes.',
+        availability: {
+          untested: 'Not tested',
+          waiting: 'Awaiting result',
+          healthy: 'Available',
+          slow: 'Available · Slow',
+          failed: 'Unavailable',
+          skipped: 'Skipped'
+        },
+        actions: { disable: 'Disabled', delete: 'Deleted' },
         button: 'Group health check',
         pickGroupFirst: 'Select a group in the filter bar first, then start the check.',
         title: 'Group account health check',
@@ -34,9 +53,12 @@ export default {
         },
         columns: {
           account: 'Account',
-          status: 'Status',
-          latency: 'Latency',
-          error: 'Error'
+          availability: 'Availability',
+          status: 'HTTP status',
+          latency: 'Response time',
+          model: 'Probe model',
+          error: 'Error details',
+          action: 'Action result'
         },
         noResponse: 'No response',
         empty: 'No accounts in this bucket',
