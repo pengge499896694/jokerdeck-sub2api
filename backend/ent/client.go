@@ -17,6 +17,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweep"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweepitem"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -69,6 +71,10 @@ type Client struct {
 	Account *AccountClient
 	// AccountGroup is the client for interacting with the AccountGroup builders.
 	AccountGroup *AccountGroupClient
+	// AccountHealthSweep is the client for interacting with the AccountHealthSweep builders.
+	AccountHealthSweep *AccountHealthSweepClient
+	// AccountHealthSweepItem is the client for interacting with the AccountHealthSweepItem builders.
+	AccountHealthSweepItem *AccountHealthSweepItemClient
 	// Announcement is the client for interacting with the Announcement builders.
 	Announcement *AnnouncementClient
 	// AnnouncementRead is the client for interacting with the AnnouncementRead builders.
@@ -155,6 +161,8 @@ func (c *Client) init() {
 	c.APIKey = NewAPIKeyClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountGroup = NewAccountGroupClient(c.config)
+	c.AccountHealthSweep = NewAccountHealthSweepClient(c.config)
+	c.AccountHealthSweepItem = NewAccountHealthSweepItemClient(c.config)
 	c.Announcement = NewAnnouncementClient(c.config)
 	c.AnnouncementRead = NewAnnouncementReadClient(c.config)
 	c.AuthIdentity = NewAuthIdentityClient(c.config)
@@ -286,6 +294,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		APIKey:                        NewAPIKeyClient(cfg),
 		Account:                       NewAccountClient(cfg),
 		AccountGroup:                  NewAccountGroupClient(cfg),
+		AccountHealthSweep:            NewAccountHealthSweepClient(cfg),
+		AccountHealthSweepItem:        NewAccountHealthSweepItemClient(cfg),
 		Announcement:                  NewAnnouncementClient(cfg),
 		AnnouncementRead:              NewAnnouncementReadClient(cfg),
 		AuthIdentity:                  NewAuthIdentityClient(cfg),
@@ -344,6 +354,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		APIKey:                        NewAPIKeyClient(cfg),
 		Account:                       NewAccountClient(cfg),
 		AccountGroup:                  NewAccountGroupClient(cfg),
+		AccountHealthSweep:            NewAccountHealthSweepClient(cfg),
+		AccountHealthSweepItem:        NewAccountHealthSweepItemClient(cfg),
 		Announcement:                  NewAnnouncementClient(cfg),
 		AnnouncementRead:              NewAnnouncementReadClient(cfg),
 		AuthIdentity:                  NewAuthIdentityClient(cfg),
@@ -409,16 +421,16 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.APIKey, c.Account, c.AccountGroup, c.Announcement, c.AnnouncementRead,
-		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
-		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
-		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.Group, c.IdempotencyRecord,
-		c.IdentityAdoptionDecision, c.PaymentAuditLog, c.PaymentOrder,
-		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
-		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
-		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
-		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.APIKey, c.Account, c.AccountGroup, c.AccountHealthSweep,
+		c.AccountHealthSweepItem, c.Announcement, c.AnnouncementRead, c.AuthIdentity,
+		c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem, c.BatchImageJob,
+		c.ChannelMonitor, c.ChannelMonitorDailyRollup, c.ChannelMonitorHistory,
+		c.ChannelMonitorRequestTemplate, c.CompositeModelRoute, c.ErrorPassthroughRule,
+		c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision, c.PaymentAuditLog,
+		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
+		c.PromoCodeUsage, c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting,
+		c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog,
+		c.User, c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Use(hooks...)
@@ -429,16 +441,16 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.APIKey, c.Account, c.AccountGroup, c.Announcement, c.AnnouncementRead,
-		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
-		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
-		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.Group, c.IdempotencyRecord,
-		c.IdentityAdoptionDecision, c.PaymentAuditLog, c.PaymentOrder,
-		c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage,
-		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
-		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
-		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.APIKey, c.Account, c.AccountGroup, c.AccountHealthSweep,
+		c.AccountHealthSweepItem, c.Announcement, c.AnnouncementRead, c.AuthIdentity,
+		c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem, c.BatchImageJob,
+		c.ChannelMonitor, c.ChannelMonitorDailyRollup, c.ChannelMonitorHistory,
+		c.ChannelMonitorRequestTemplate, c.CompositeModelRoute, c.ErrorPassthroughRule,
+		c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision, c.PaymentAuditLog,
+		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
+		c.PromoCodeUsage, c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting,
+		c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog,
+		c.User, c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
 		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Intercept(interceptors...)
@@ -454,6 +466,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Account.mutate(ctx, m)
 	case *AccountGroupMutation:
 		return c.AccountGroup.mutate(ctx, m)
+	case *AccountHealthSweepMutation:
+		return c.AccountHealthSweep.mutate(ctx, m)
+	case *AccountHealthSweepItemMutation:
+		return c.AccountHealthSweepItem.mutate(ctx, m)
 	case *AnnouncementMutation:
 		return c.Announcement.mutate(ctx, m)
 	case *AnnouncementReadMutation:
@@ -1058,6 +1074,304 @@ func (c *AccountGroupClient) mutate(ctx context.Context, m *AccountGroupMutation
 		return (&AccountGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AccountGroup mutation op: %q", m.Op())
+	}
+}
+
+// AccountHealthSweepClient is a client for the AccountHealthSweep schema.
+type AccountHealthSweepClient struct {
+	config
+}
+
+// NewAccountHealthSweepClient returns a client for the AccountHealthSweep from the given config.
+func NewAccountHealthSweepClient(c config) *AccountHealthSweepClient {
+	return &AccountHealthSweepClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `accounthealthsweep.Hooks(f(g(h())))`.
+func (c *AccountHealthSweepClient) Use(hooks ...Hook) {
+	c.hooks.AccountHealthSweep = append(c.hooks.AccountHealthSweep, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `accounthealthsweep.Intercept(f(g(h())))`.
+func (c *AccountHealthSweepClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AccountHealthSweep = append(c.inters.AccountHealthSweep, interceptors...)
+}
+
+// Create returns a builder for creating a AccountHealthSweep entity.
+func (c *AccountHealthSweepClient) Create() *AccountHealthSweepCreate {
+	mutation := newAccountHealthSweepMutation(c.config, OpCreate)
+	return &AccountHealthSweepCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AccountHealthSweep entities.
+func (c *AccountHealthSweepClient) CreateBulk(builders ...*AccountHealthSweepCreate) *AccountHealthSweepCreateBulk {
+	return &AccountHealthSweepCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AccountHealthSweepClient) MapCreateBulk(slice any, setFunc func(*AccountHealthSweepCreate, int)) *AccountHealthSweepCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AccountHealthSweepCreateBulk{err: fmt.Errorf("calling to AccountHealthSweepClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AccountHealthSweepCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AccountHealthSweepCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AccountHealthSweep.
+func (c *AccountHealthSweepClient) Update() *AccountHealthSweepUpdate {
+	mutation := newAccountHealthSweepMutation(c.config, OpUpdate)
+	return &AccountHealthSweepUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AccountHealthSweepClient) UpdateOne(_m *AccountHealthSweep) *AccountHealthSweepUpdateOne {
+	mutation := newAccountHealthSweepMutation(c.config, OpUpdateOne, withAccountHealthSweep(_m))
+	return &AccountHealthSweepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AccountHealthSweepClient) UpdateOneID(id int64) *AccountHealthSweepUpdateOne {
+	mutation := newAccountHealthSweepMutation(c.config, OpUpdateOne, withAccountHealthSweepID(id))
+	return &AccountHealthSweepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AccountHealthSweep.
+func (c *AccountHealthSweepClient) Delete() *AccountHealthSweepDelete {
+	mutation := newAccountHealthSweepMutation(c.config, OpDelete)
+	return &AccountHealthSweepDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AccountHealthSweepClient) DeleteOne(_m *AccountHealthSweep) *AccountHealthSweepDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AccountHealthSweepClient) DeleteOneID(id int64) *AccountHealthSweepDeleteOne {
+	builder := c.Delete().Where(accounthealthsweep.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AccountHealthSweepDeleteOne{builder}
+}
+
+// Query returns a query builder for AccountHealthSweep.
+func (c *AccountHealthSweepClient) Query() *AccountHealthSweepQuery {
+	return &AccountHealthSweepQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAccountHealthSweep},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AccountHealthSweep entity by its id.
+func (c *AccountHealthSweepClient) Get(ctx context.Context, id int64) (*AccountHealthSweep, error) {
+	return c.Query().Where(accounthealthsweep.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AccountHealthSweepClient) GetX(ctx context.Context, id int64) *AccountHealthSweep {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryItems queries the items edge of a AccountHealthSweep.
+func (c *AccountHealthSweepClient) QueryItems(_m *AccountHealthSweep) *AccountHealthSweepItemQuery {
+	query := (&AccountHealthSweepItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(accounthealthsweep.Table, accounthealthsweep.FieldID, id),
+			sqlgraph.To(accounthealthsweepitem.Table, accounthealthsweepitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, accounthealthsweep.ItemsTable, accounthealthsweep.ItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AccountHealthSweepClient) Hooks() []Hook {
+	return c.hooks.AccountHealthSweep
+}
+
+// Interceptors returns the client interceptors.
+func (c *AccountHealthSweepClient) Interceptors() []Interceptor {
+	return c.inters.AccountHealthSweep
+}
+
+func (c *AccountHealthSweepClient) mutate(ctx context.Context, m *AccountHealthSweepMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AccountHealthSweepCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AccountHealthSweepUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AccountHealthSweepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AccountHealthSweepDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AccountHealthSweep mutation op: %q", m.Op())
+	}
+}
+
+// AccountHealthSweepItemClient is a client for the AccountHealthSweepItem schema.
+type AccountHealthSweepItemClient struct {
+	config
+}
+
+// NewAccountHealthSweepItemClient returns a client for the AccountHealthSweepItem from the given config.
+func NewAccountHealthSweepItemClient(c config) *AccountHealthSweepItemClient {
+	return &AccountHealthSweepItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `accounthealthsweepitem.Hooks(f(g(h())))`.
+func (c *AccountHealthSweepItemClient) Use(hooks ...Hook) {
+	c.hooks.AccountHealthSweepItem = append(c.hooks.AccountHealthSweepItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `accounthealthsweepitem.Intercept(f(g(h())))`.
+func (c *AccountHealthSweepItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AccountHealthSweepItem = append(c.inters.AccountHealthSweepItem, interceptors...)
+}
+
+// Create returns a builder for creating a AccountHealthSweepItem entity.
+func (c *AccountHealthSweepItemClient) Create() *AccountHealthSweepItemCreate {
+	mutation := newAccountHealthSweepItemMutation(c.config, OpCreate)
+	return &AccountHealthSweepItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AccountHealthSweepItem entities.
+func (c *AccountHealthSweepItemClient) CreateBulk(builders ...*AccountHealthSweepItemCreate) *AccountHealthSweepItemCreateBulk {
+	return &AccountHealthSweepItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AccountHealthSweepItemClient) MapCreateBulk(slice any, setFunc func(*AccountHealthSweepItemCreate, int)) *AccountHealthSweepItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AccountHealthSweepItemCreateBulk{err: fmt.Errorf("calling to AccountHealthSweepItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AccountHealthSweepItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AccountHealthSweepItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AccountHealthSweepItem.
+func (c *AccountHealthSweepItemClient) Update() *AccountHealthSweepItemUpdate {
+	mutation := newAccountHealthSweepItemMutation(c.config, OpUpdate)
+	return &AccountHealthSweepItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AccountHealthSweepItemClient) UpdateOne(_m *AccountHealthSweepItem) *AccountHealthSweepItemUpdateOne {
+	mutation := newAccountHealthSweepItemMutation(c.config, OpUpdateOne, withAccountHealthSweepItem(_m))
+	return &AccountHealthSweepItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AccountHealthSweepItemClient) UpdateOneID(id int64) *AccountHealthSweepItemUpdateOne {
+	mutation := newAccountHealthSweepItemMutation(c.config, OpUpdateOne, withAccountHealthSweepItemID(id))
+	return &AccountHealthSweepItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AccountHealthSweepItem.
+func (c *AccountHealthSweepItemClient) Delete() *AccountHealthSweepItemDelete {
+	mutation := newAccountHealthSweepItemMutation(c.config, OpDelete)
+	return &AccountHealthSweepItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AccountHealthSweepItemClient) DeleteOne(_m *AccountHealthSweepItem) *AccountHealthSweepItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AccountHealthSweepItemClient) DeleteOneID(id int64) *AccountHealthSweepItemDeleteOne {
+	builder := c.Delete().Where(accounthealthsweepitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AccountHealthSweepItemDeleteOne{builder}
+}
+
+// Query returns a query builder for AccountHealthSweepItem.
+func (c *AccountHealthSweepItemClient) Query() *AccountHealthSweepItemQuery {
+	return &AccountHealthSweepItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAccountHealthSweepItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AccountHealthSweepItem entity by its id.
+func (c *AccountHealthSweepItemClient) Get(ctx context.Context, id int64) (*AccountHealthSweepItem, error) {
+	return c.Query().Where(accounthealthsweepitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AccountHealthSweepItemClient) GetX(ctx context.Context, id int64) *AccountHealthSweepItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySweep queries the sweep edge of a AccountHealthSweepItem.
+func (c *AccountHealthSweepItemClient) QuerySweep(_m *AccountHealthSweepItem) *AccountHealthSweepQuery {
+	query := (&AccountHealthSweepClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(accounthealthsweepitem.Table, accounthealthsweepitem.FieldID, id),
+			sqlgraph.To(accounthealthsweep.Table, accounthealthsweep.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, accounthealthsweepitem.SweepTable, accounthealthsweepitem.SweepColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AccountHealthSweepItemClient) Hooks() []Hook {
+	return c.hooks.AccountHealthSweepItem
+}
+
+// Interceptors returns the client interceptors.
+func (c *AccountHealthSweepItemClient) Interceptors() []Interceptor {
+	return c.inters.AccountHealthSweepItem
+}
+
+func (c *AccountHealthSweepItemClient) mutate(ctx context.Context, m *AccountHealthSweepItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AccountHealthSweepItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AccountHealthSweepItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AccountHealthSweepItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AccountHealthSweepItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AccountHealthSweepItem mutation op: %q", m.Op())
 	}
 }
 
@@ -6841,9 +7155,10 @@ func (c *UserSubscriptionClient) mutate(ctx context.Context, m *UserSubscription
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
-		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
-		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
+		APIKey, Account, AccountGroup, AccountHealthSweep, AccountHealthSweepItem,
+		Announcement, AnnouncementRead, AuthIdentity, AuthIdentityChannel,
+		BatchImageEvent, BatchImageItem, BatchImageJob, ChannelMonitor,
+		ChannelMonitorDailyRollup, ChannelMonitorHistory,
 		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
 		Group, IdempotencyRecord, IdentityAdoptionDecision, PaymentAuditLog,
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
@@ -6853,9 +7168,10 @@ type (
 		UserSubscription []ent.Hook
 	}
 	inters struct {
-		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
-		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
-		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
+		APIKey, Account, AccountGroup, AccountHealthSweep, AccountHealthSweepItem,
+		Announcement, AnnouncementRead, AuthIdentity, AuthIdentityChannel,
+		BatchImageEvent, BatchImageItem, BatchImageJob, ChannelMonitor,
+		ChannelMonitorDailyRollup, ChannelMonitorHistory,
 		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
 		Group, IdempotencyRecord, IdentityAdoptionDecision, PaymentAuditLog,
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,

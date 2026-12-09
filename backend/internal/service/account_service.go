@@ -14,6 +14,9 @@ var (
 	ErrAccountNotFound      = infraerrors.NotFound("ACCOUNT_NOT_FOUND", "account not found")
 	ErrAccountNilInput      = infraerrors.BadRequest("ACCOUNT_NIL_INPUT", "account input cannot be nil")
 	ErrAccountNotInFallback = infraerrors.BadRequest("ACCOUNT_NOT_IN_FALLBACK", "account is not in proxy fallback state")
+
+	ErrAccountHealthSweepNotFound = infraerrors.NotFound("ACCOUNT_HEALTH_SWEEP_NOT_FOUND", "health sweep not found")
+	ErrAccountHealthSweepBusy     = infraerrors.Conflict("ACCOUNT_HEALTH_SWEEP_BUSY", "health sweep is still running")
 )
 
 const AccountListGroupUngrouped int64 = -1

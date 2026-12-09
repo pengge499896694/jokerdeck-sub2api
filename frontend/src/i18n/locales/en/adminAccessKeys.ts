@@ -170,6 +170,14 @@ export default {
       "label": "Delete accounts (affects shared groups)",
       "category": "Accounts"
     },
+    "accounts_dhealth_usweep_dread": {
+      "label": "Start a group health check and read its results",
+      "category": "Accounts"
+    },
+    "accounts_dhealth_usweep_dapply": {
+      "label": "Bulk disable or delete accounts based on a health check",
+      "category": "Accounts"
+    },
     "accounts_dgroups": {
       "label": "Change authorized group associations",
       "category": "Accounts"

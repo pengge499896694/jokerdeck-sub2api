@@ -444,6 +444,12 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		accounts.POST("/batch-clear-error", h.Admin.Account.BatchClearError)
 		accounts.POST("/batch-refresh", h.Admin.Account.BatchRefresh)
 
+		// 分组账号体检：对分组内全部账号并发探活，结果分桶后一键停用/删除。
+		// 静态段必须注册在 /:id 之前，否则会被 :id 捕获。
+		accounts.POST("/health-sweep", h.Admin.AccountHealthSweep.Create)
+		accounts.GET("/health-sweep/:id", h.Admin.AccountHealthSweep.Get)
+		accounts.POST("/health-sweep/:id/apply", h.Admin.AccountHealthSweep.Apply)
+
 		// Antigravity 默认模型映射
 		accounts.GET("/antigravity/default-model-mapping", h.Admin.Account.GetAntigravityDefaultModelMapping)
 

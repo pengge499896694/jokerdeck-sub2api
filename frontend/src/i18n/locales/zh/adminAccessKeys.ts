@@ -170,6 +170,14 @@ export default {
       "label": "删除账户（影响共享分组）",
       "category": "账户"
     },
+    "accounts_dhealth_usweep_dread": {
+      "label": "发起并读取分组账号体检结果",
+      "category": "账户"
+    },
+    "accounts_dhealth_usweep_dapply": {
+      "label": "按体检结果批量停用或删除账户",
+      "category": "账户"
+    },
     "accounts_dgroups": {
       "label": "调整授权分组关联",
       "category": "账户"

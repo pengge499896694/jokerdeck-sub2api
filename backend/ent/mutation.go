@@ -14,6 +14,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweep"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweepitem"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -67,6 +69,8 @@ const (
 	TypeAPIKey                        = "APIKey"
 	TypeAccount                       = "Account"
 	TypeAccountGroup                  = "AccountGroup"
+	TypeAccountHealthSweep            = "AccountHealthSweep"
+	TypeAccountHealthSweepItem        = "AccountHealthSweepItem"
 	TypeAnnouncement                  = "Announcement"
 	TypeAnnouncementRead              = "AnnouncementRead"
 	TypeAuthIdentity                  = "AuthIdentity"
@@ -5568,6 +5572,2995 @@ func (m *AccountGroupMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AccountGroup edge %s", name)
+}
+
+// AccountHealthSweepMutation represents an operation that mutates the AccountHealthSweep nodes in the graph.
+type AccountHealthSweepMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int64
+	group_id             *int64
+	addgroup_id          *int64
+	group_name           *string
+	status               *accounthealthsweep.Status
+	concurrency          *int
+	addconcurrency       *int
+	slow_threshold_ms    *int
+	addslow_threshold_ms *int
+	timeout_ms           *int
+	addtimeout_ms        *int
+	model_id             *string
+	total                *int
+	addtotal             *int
+	succeeded            *int
+	addsucceeded         *int
+	failed_count         *int
+	addfailed_count      *int
+	slow_count           *int
+	addslow_count        *int
+	healthy_count        *int
+	addhealthy_count     *int
+	skipped_count        *int
+	addskipped_count     *int
+	error_message        *string
+	created_by           *int64
+	addcreated_by        *int64
+	started_at           *time.Time
+	finished_at          *time.Time
+	created_at           *time.Time
+	updated_at           *time.Time
+	clearedFields        map[string]struct{}
+	items                map[int64]struct{}
+	removeditems         map[int64]struct{}
+	cleareditems         bool
+	done                 bool
+	oldValue             func(context.Context) (*AccountHealthSweep, error)
+	predicates           []predicate.AccountHealthSweep
+}
+
+var _ ent.Mutation = (*AccountHealthSweepMutation)(nil)
+
+// accounthealthsweepOption allows management of the mutation configuration using functional options.
+type accounthealthsweepOption func(*AccountHealthSweepMutation)
+
+// newAccountHealthSweepMutation creates new mutation for the AccountHealthSweep entity.
+func newAccountHealthSweepMutation(c config, op Op, opts ...accounthealthsweepOption) *AccountHealthSweepMutation {
+	m := &AccountHealthSweepMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAccountHealthSweep,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAccountHealthSweepID sets the ID field of the mutation.
+func withAccountHealthSweepID(id int64) accounthealthsweepOption {
+	return func(m *AccountHealthSweepMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AccountHealthSweep
+		)
+		m.oldValue = func(ctx context.Context) (*AccountHealthSweep, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AccountHealthSweep.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAccountHealthSweep sets the old AccountHealthSweep of the mutation.
+func withAccountHealthSweep(node *AccountHealthSweep) accounthealthsweepOption {
+	return func(m *AccountHealthSweepMutation) {
+		m.oldValue = func(context.Context) (*AccountHealthSweep, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AccountHealthSweepMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AccountHealthSweepMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AccountHealthSweepMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AccountHealthSweepMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AccountHealthSweep.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetGroupID sets the "group_id" field.
+func (m *AccountHealthSweepMutation) SetGroupID(i int64) {
+	m.group_id = &i
+	m.addgroup_id = nil
+}
+
+// GroupID returns the value of the "group_id" field in the mutation.
+func (m *AccountHealthSweepMutation) GroupID() (r int64, exists bool) {
+	v := m.group_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupID returns the old "group_id" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldGroupID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupID: %w", err)
+	}
+	return oldValue.GroupID, nil
+}
+
+// AddGroupID adds i to the "group_id" field.
+func (m *AccountHealthSweepMutation) AddGroupID(i int64) {
+	if m.addgroup_id != nil {
+		*m.addgroup_id += i
+	} else {
+		m.addgroup_id = &i
+	}
+}
+
+// AddedGroupID returns the value that was added to the "group_id" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedGroupID() (r int64, exists bool) {
+	v := m.addgroup_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetGroupID resets all changes to the "group_id" field.
+func (m *AccountHealthSweepMutation) ResetGroupID() {
+	m.group_id = nil
+	m.addgroup_id = nil
+}
+
+// SetGroupName sets the "group_name" field.
+func (m *AccountHealthSweepMutation) SetGroupName(s string) {
+	m.group_name = &s
+}
+
+// GroupName returns the value of the "group_name" field in the mutation.
+func (m *AccountHealthSweepMutation) GroupName() (r string, exists bool) {
+	v := m.group_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupName returns the old "group_name" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldGroupName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupName: %w", err)
+	}
+	return oldValue.GroupName, nil
+}
+
+// ResetGroupName resets all changes to the "group_name" field.
+func (m *AccountHealthSweepMutation) ResetGroupName() {
+	m.group_name = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *AccountHealthSweepMutation) SetStatus(a accounthealthsweep.Status) {
+	m.status = &a
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *AccountHealthSweepMutation) Status() (r accounthealthsweep.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldStatus(ctx context.Context) (v accounthealthsweep.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *AccountHealthSweepMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetConcurrency sets the "concurrency" field.
+func (m *AccountHealthSweepMutation) SetConcurrency(i int) {
+	m.concurrency = &i
+	m.addconcurrency = nil
+}
+
+// Concurrency returns the value of the "concurrency" field in the mutation.
+func (m *AccountHealthSweepMutation) Concurrency() (r int, exists bool) {
+	v := m.concurrency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConcurrency returns the old "concurrency" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldConcurrency(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConcurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConcurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConcurrency: %w", err)
+	}
+	return oldValue.Concurrency, nil
+}
+
+// AddConcurrency adds i to the "concurrency" field.
+func (m *AccountHealthSweepMutation) AddConcurrency(i int) {
+	if m.addconcurrency != nil {
+		*m.addconcurrency += i
+	} else {
+		m.addconcurrency = &i
+	}
+}
+
+// AddedConcurrency returns the value that was added to the "concurrency" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedConcurrency() (r int, exists bool) {
+	v := m.addconcurrency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetConcurrency resets all changes to the "concurrency" field.
+func (m *AccountHealthSweepMutation) ResetConcurrency() {
+	m.concurrency = nil
+	m.addconcurrency = nil
+}
+
+// SetSlowThresholdMs sets the "slow_threshold_ms" field.
+func (m *AccountHealthSweepMutation) SetSlowThresholdMs(i int) {
+	m.slow_threshold_ms = &i
+	m.addslow_threshold_ms = nil
+}
+
+// SlowThresholdMs returns the value of the "slow_threshold_ms" field in the mutation.
+func (m *AccountHealthSweepMutation) SlowThresholdMs() (r int, exists bool) {
+	v := m.slow_threshold_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlowThresholdMs returns the old "slow_threshold_ms" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldSlowThresholdMs(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlowThresholdMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlowThresholdMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlowThresholdMs: %w", err)
+	}
+	return oldValue.SlowThresholdMs, nil
+}
+
+// AddSlowThresholdMs adds i to the "slow_threshold_ms" field.
+func (m *AccountHealthSweepMutation) AddSlowThresholdMs(i int) {
+	if m.addslow_threshold_ms != nil {
+		*m.addslow_threshold_ms += i
+	} else {
+		m.addslow_threshold_ms = &i
+	}
+}
+
+// AddedSlowThresholdMs returns the value that was added to the "slow_threshold_ms" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedSlowThresholdMs() (r int, exists bool) {
+	v := m.addslow_threshold_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSlowThresholdMs resets all changes to the "slow_threshold_ms" field.
+func (m *AccountHealthSweepMutation) ResetSlowThresholdMs() {
+	m.slow_threshold_ms = nil
+	m.addslow_threshold_ms = nil
+}
+
+// SetTimeoutMs sets the "timeout_ms" field.
+func (m *AccountHealthSweepMutation) SetTimeoutMs(i int) {
+	m.timeout_ms = &i
+	m.addtimeout_ms = nil
+}
+
+// TimeoutMs returns the value of the "timeout_ms" field in the mutation.
+func (m *AccountHealthSweepMutation) TimeoutMs() (r int, exists bool) {
+	v := m.timeout_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeoutMs returns the old "timeout_ms" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldTimeoutMs(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeoutMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeoutMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeoutMs: %w", err)
+	}
+	return oldValue.TimeoutMs, nil
+}
+
+// AddTimeoutMs adds i to the "timeout_ms" field.
+func (m *AccountHealthSweepMutation) AddTimeoutMs(i int) {
+	if m.addtimeout_ms != nil {
+		*m.addtimeout_ms += i
+	} else {
+		m.addtimeout_ms = &i
+	}
+}
+
+// AddedTimeoutMs returns the value that was added to the "timeout_ms" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedTimeoutMs() (r int, exists bool) {
+	v := m.addtimeout_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimeoutMs resets all changes to the "timeout_ms" field.
+func (m *AccountHealthSweepMutation) ResetTimeoutMs() {
+	m.timeout_ms = nil
+	m.addtimeout_ms = nil
+}
+
+// SetModelID sets the "model_id" field.
+func (m *AccountHealthSweepMutation) SetModelID(s string) {
+	m.model_id = &s
+}
+
+// ModelID returns the value of the "model_id" field in the mutation.
+func (m *AccountHealthSweepMutation) ModelID() (r string, exists bool) {
+	v := m.model_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelID returns the old "model_id" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldModelID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelID: %w", err)
+	}
+	return oldValue.ModelID, nil
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (m *AccountHealthSweepMutation) ClearModelID() {
+	m.model_id = nil
+	m.clearedFields[accounthealthsweep.FieldModelID] = struct{}{}
+}
+
+// ModelIDCleared returns if the "model_id" field was cleared in this mutation.
+func (m *AccountHealthSweepMutation) ModelIDCleared() bool {
+	_, ok := m.clearedFields[accounthealthsweep.FieldModelID]
+	return ok
+}
+
+// ResetModelID resets all changes to the "model_id" field.
+func (m *AccountHealthSweepMutation) ResetModelID() {
+	m.model_id = nil
+	delete(m.clearedFields, accounthealthsweep.FieldModelID)
+}
+
+// SetTotal sets the "total" field.
+func (m *AccountHealthSweepMutation) SetTotal(i int) {
+	m.total = &i
+	m.addtotal = nil
+}
+
+// Total returns the value of the "total" field in the mutation.
+func (m *AccountHealthSweepMutation) Total() (r int, exists bool) {
+	v := m.total
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotal returns the old "total" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldTotal(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotal: %w", err)
+	}
+	return oldValue.Total, nil
+}
+
+// AddTotal adds i to the "total" field.
+func (m *AccountHealthSweepMutation) AddTotal(i int) {
+	if m.addtotal != nil {
+		*m.addtotal += i
+	} else {
+		m.addtotal = &i
+	}
+}
+
+// AddedTotal returns the value that was added to the "total" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedTotal() (r int, exists bool) {
+	v := m.addtotal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotal resets all changes to the "total" field.
+func (m *AccountHealthSweepMutation) ResetTotal() {
+	m.total = nil
+	m.addtotal = nil
+}
+
+// SetSucceeded sets the "succeeded" field.
+func (m *AccountHealthSweepMutation) SetSucceeded(i int) {
+	m.succeeded = &i
+	m.addsucceeded = nil
+}
+
+// Succeeded returns the value of the "succeeded" field in the mutation.
+func (m *AccountHealthSweepMutation) Succeeded() (r int, exists bool) {
+	v := m.succeeded
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSucceeded returns the old "succeeded" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldSucceeded(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSucceeded is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSucceeded requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSucceeded: %w", err)
+	}
+	return oldValue.Succeeded, nil
+}
+
+// AddSucceeded adds i to the "succeeded" field.
+func (m *AccountHealthSweepMutation) AddSucceeded(i int) {
+	if m.addsucceeded != nil {
+		*m.addsucceeded += i
+	} else {
+		m.addsucceeded = &i
+	}
+}
+
+// AddedSucceeded returns the value that was added to the "succeeded" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedSucceeded() (r int, exists bool) {
+	v := m.addsucceeded
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSucceeded resets all changes to the "succeeded" field.
+func (m *AccountHealthSweepMutation) ResetSucceeded() {
+	m.succeeded = nil
+	m.addsucceeded = nil
+}
+
+// SetFailedCount sets the "failed_count" field.
+func (m *AccountHealthSweepMutation) SetFailedCount(i int) {
+	m.failed_count = &i
+	m.addfailed_count = nil
+}
+
+// FailedCount returns the value of the "failed_count" field in the mutation.
+func (m *AccountHealthSweepMutation) FailedCount() (r int, exists bool) {
+	v := m.failed_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFailedCount returns the old "failed_count" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldFailedCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFailedCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFailedCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFailedCount: %w", err)
+	}
+	return oldValue.FailedCount, nil
+}
+
+// AddFailedCount adds i to the "failed_count" field.
+func (m *AccountHealthSweepMutation) AddFailedCount(i int) {
+	if m.addfailed_count != nil {
+		*m.addfailed_count += i
+	} else {
+		m.addfailed_count = &i
+	}
+}
+
+// AddedFailedCount returns the value that was added to the "failed_count" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedFailedCount() (r int, exists bool) {
+	v := m.addfailed_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFailedCount resets all changes to the "failed_count" field.
+func (m *AccountHealthSweepMutation) ResetFailedCount() {
+	m.failed_count = nil
+	m.addfailed_count = nil
+}
+
+// SetSlowCount sets the "slow_count" field.
+func (m *AccountHealthSweepMutation) SetSlowCount(i int) {
+	m.slow_count = &i
+	m.addslow_count = nil
+}
+
+// SlowCount returns the value of the "slow_count" field in the mutation.
+func (m *AccountHealthSweepMutation) SlowCount() (r int, exists bool) {
+	v := m.slow_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlowCount returns the old "slow_count" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldSlowCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlowCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlowCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlowCount: %w", err)
+	}
+	return oldValue.SlowCount, nil
+}
+
+// AddSlowCount adds i to the "slow_count" field.
+func (m *AccountHealthSweepMutation) AddSlowCount(i int) {
+	if m.addslow_count != nil {
+		*m.addslow_count += i
+	} else {
+		m.addslow_count = &i
+	}
+}
+
+// AddedSlowCount returns the value that was added to the "slow_count" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedSlowCount() (r int, exists bool) {
+	v := m.addslow_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSlowCount resets all changes to the "slow_count" field.
+func (m *AccountHealthSweepMutation) ResetSlowCount() {
+	m.slow_count = nil
+	m.addslow_count = nil
+}
+
+// SetHealthyCount sets the "healthy_count" field.
+func (m *AccountHealthSweepMutation) SetHealthyCount(i int) {
+	m.healthy_count = &i
+	m.addhealthy_count = nil
+}
+
+// HealthyCount returns the value of the "healthy_count" field in the mutation.
+func (m *AccountHealthSweepMutation) HealthyCount() (r int, exists bool) {
+	v := m.healthy_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHealthyCount returns the old "healthy_count" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldHealthyCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHealthyCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHealthyCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHealthyCount: %w", err)
+	}
+	return oldValue.HealthyCount, nil
+}
+
+// AddHealthyCount adds i to the "healthy_count" field.
+func (m *AccountHealthSweepMutation) AddHealthyCount(i int) {
+	if m.addhealthy_count != nil {
+		*m.addhealthy_count += i
+	} else {
+		m.addhealthy_count = &i
+	}
+}
+
+// AddedHealthyCount returns the value that was added to the "healthy_count" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedHealthyCount() (r int, exists bool) {
+	v := m.addhealthy_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHealthyCount resets all changes to the "healthy_count" field.
+func (m *AccountHealthSweepMutation) ResetHealthyCount() {
+	m.healthy_count = nil
+	m.addhealthy_count = nil
+}
+
+// SetSkippedCount sets the "skipped_count" field.
+func (m *AccountHealthSweepMutation) SetSkippedCount(i int) {
+	m.skipped_count = &i
+	m.addskipped_count = nil
+}
+
+// SkippedCount returns the value of the "skipped_count" field in the mutation.
+func (m *AccountHealthSweepMutation) SkippedCount() (r int, exists bool) {
+	v := m.skipped_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSkippedCount returns the old "skipped_count" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldSkippedCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSkippedCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSkippedCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSkippedCount: %w", err)
+	}
+	return oldValue.SkippedCount, nil
+}
+
+// AddSkippedCount adds i to the "skipped_count" field.
+func (m *AccountHealthSweepMutation) AddSkippedCount(i int) {
+	if m.addskipped_count != nil {
+		*m.addskipped_count += i
+	} else {
+		m.addskipped_count = &i
+	}
+}
+
+// AddedSkippedCount returns the value that was added to the "skipped_count" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedSkippedCount() (r int, exists bool) {
+	v := m.addskipped_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSkippedCount resets all changes to the "skipped_count" field.
+func (m *AccountHealthSweepMutation) ResetSkippedCount() {
+	m.skipped_count = nil
+	m.addskipped_count = nil
+}
+
+// SetErrorMessage sets the "error_message" field.
+func (m *AccountHealthSweepMutation) SetErrorMessage(s string) {
+	m.error_message = &s
+}
+
+// ErrorMessage returns the value of the "error_message" field in the mutation.
+func (m *AccountHealthSweepMutation) ErrorMessage() (r string, exists bool) {
+	v := m.error_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorMessage returns the old "error_message" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldErrorMessage(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorMessage: %w", err)
+	}
+	return oldValue.ErrorMessage, nil
+}
+
+// ClearErrorMessage clears the value of the "error_message" field.
+func (m *AccountHealthSweepMutation) ClearErrorMessage() {
+	m.error_message = nil
+	m.clearedFields[accounthealthsweep.FieldErrorMessage] = struct{}{}
+}
+
+// ErrorMessageCleared returns if the "error_message" field was cleared in this mutation.
+func (m *AccountHealthSweepMutation) ErrorMessageCleared() bool {
+	_, ok := m.clearedFields[accounthealthsweep.FieldErrorMessage]
+	return ok
+}
+
+// ResetErrorMessage resets all changes to the "error_message" field.
+func (m *AccountHealthSweepMutation) ResetErrorMessage() {
+	m.error_message = nil
+	delete(m.clearedFields, accounthealthsweep.FieldErrorMessage)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AccountHealthSweepMutation) SetCreatedBy(i int64) {
+	m.created_by = &i
+	m.addcreated_by = nil
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AccountHealthSweepMutation) CreatedBy() (r int64, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// AddCreatedBy adds i to the "created_by" field.
+func (m *AccountHealthSweepMutation) AddCreatedBy(i int64) {
+	if m.addcreated_by != nil {
+		*m.addcreated_by += i
+	} else {
+		m.addcreated_by = &i
+	}
+}
+
+// AddedCreatedBy returns the value that was added to the "created_by" field in this mutation.
+func (m *AccountHealthSweepMutation) AddedCreatedBy() (r int64, exists bool) {
+	v := m.addcreated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AccountHealthSweepMutation) ResetCreatedBy() {
+	m.created_by = nil
+	m.addcreated_by = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *AccountHealthSweepMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *AccountHealthSweepMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldStartedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ClearStartedAt clears the value of the "started_at" field.
+func (m *AccountHealthSweepMutation) ClearStartedAt() {
+	m.started_at = nil
+	m.clearedFields[accounthealthsweep.FieldStartedAt] = struct{}{}
+}
+
+// StartedAtCleared returns if the "started_at" field was cleared in this mutation.
+func (m *AccountHealthSweepMutation) StartedAtCleared() bool {
+	_, ok := m.clearedFields[accounthealthsweep.FieldStartedAt]
+	return ok
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *AccountHealthSweepMutation) ResetStartedAt() {
+	m.started_at = nil
+	delete(m.clearedFields, accounthealthsweep.FieldStartedAt)
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *AccountHealthSweepMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *AccountHealthSweepMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldFinishedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ClearFinishedAt clears the value of the "finished_at" field.
+func (m *AccountHealthSweepMutation) ClearFinishedAt() {
+	m.finished_at = nil
+	m.clearedFields[accounthealthsweep.FieldFinishedAt] = struct{}{}
+}
+
+// FinishedAtCleared returns if the "finished_at" field was cleared in this mutation.
+func (m *AccountHealthSweepMutation) FinishedAtCleared() bool {
+	_, ok := m.clearedFields[accounthealthsweep.FieldFinishedAt]
+	return ok
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *AccountHealthSweepMutation) ResetFinishedAt() {
+	m.finished_at = nil
+	delete(m.clearedFields, accounthealthsweep.FieldFinishedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AccountHealthSweepMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AccountHealthSweepMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AccountHealthSweepMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AccountHealthSweepMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AccountHealthSweepMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AccountHealthSweepMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// AddItemIDs adds the "items" edge to the AccountHealthSweepItem entity by ids.
+func (m *AccountHealthSweepMutation) AddItemIDs(ids ...int64) {
+	if m.items == nil {
+		m.items = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearItems clears the "items" edge to the AccountHealthSweepItem entity.
+func (m *AccountHealthSweepMutation) ClearItems() {
+	m.cleareditems = true
+}
+
+// ItemsCleared reports if the "items" edge to the AccountHealthSweepItem entity was cleared.
+func (m *AccountHealthSweepMutation) ItemsCleared() bool {
+	return m.cleareditems
+}
+
+// RemoveItemIDs removes the "items" edge to the AccountHealthSweepItem entity by IDs.
+func (m *AccountHealthSweepMutation) RemoveItemIDs(ids ...int64) {
+	if m.removeditems == nil {
+		m.removeditems = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.items, ids[i])
+		m.removeditems[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedItems returns the removed IDs of the "items" edge to the AccountHealthSweepItem entity.
+func (m *AccountHealthSweepMutation) RemovedItemsIDs() (ids []int64) {
+	for id := range m.removeditems {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ItemsIDs returns the "items" edge IDs in the mutation.
+func (m *AccountHealthSweepMutation) ItemsIDs() (ids []int64) {
+	for id := range m.items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetItems resets all changes to the "items" edge.
+func (m *AccountHealthSweepMutation) ResetItems() {
+	m.items = nil
+	m.cleareditems = false
+	m.removeditems = nil
+}
+
+// Where appends a list predicates to the AccountHealthSweepMutation builder.
+func (m *AccountHealthSweepMutation) Where(ps ...predicate.AccountHealthSweep) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AccountHealthSweepMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AccountHealthSweepMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AccountHealthSweep, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AccountHealthSweepMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AccountHealthSweepMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AccountHealthSweep).
+func (m *AccountHealthSweepMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AccountHealthSweepMutation) Fields() []string {
+	fields := make([]string, 0, 19)
+	if m.group_id != nil {
+		fields = append(fields, accounthealthsweep.FieldGroupID)
+	}
+	if m.group_name != nil {
+		fields = append(fields, accounthealthsweep.FieldGroupName)
+	}
+	if m.status != nil {
+		fields = append(fields, accounthealthsweep.FieldStatus)
+	}
+	if m.concurrency != nil {
+		fields = append(fields, accounthealthsweep.FieldConcurrency)
+	}
+	if m.slow_threshold_ms != nil {
+		fields = append(fields, accounthealthsweep.FieldSlowThresholdMs)
+	}
+	if m.timeout_ms != nil {
+		fields = append(fields, accounthealthsweep.FieldTimeoutMs)
+	}
+	if m.model_id != nil {
+		fields = append(fields, accounthealthsweep.FieldModelID)
+	}
+	if m.total != nil {
+		fields = append(fields, accounthealthsweep.FieldTotal)
+	}
+	if m.succeeded != nil {
+		fields = append(fields, accounthealthsweep.FieldSucceeded)
+	}
+	if m.failed_count != nil {
+		fields = append(fields, accounthealthsweep.FieldFailedCount)
+	}
+	if m.slow_count != nil {
+		fields = append(fields, accounthealthsweep.FieldSlowCount)
+	}
+	if m.healthy_count != nil {
+		fields = append(fields, accounthealthsweep.FieldHealthyCount)
+	}
+	if m.skipped_count != nil {
+		fields = append(fields, accounthealthsweep.FieldSkippedCount)
+	}
+	if m.error_message != nil {
+		fields = append(fields, accounthealthsweep.FieldErrorMessage)
+	}
+	if m.created_by != nil {
+		fields = append(fields, accounthealthsweep.FieldCreatedBy)
+	}
+	if m.started_at != nil {
+		fields = append(fields, accounthealthsweep.FieldStartedAt)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, accounthealthsweep.FieldFinishedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, accounthealthsweep.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, accounthealthsweep.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AccountHealthSweepMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		return m.GroupID()
+	case accounthealthsweep.FieldGroupName:
+		return m.GroupName()
+	case accounthealthsweep.FieldStatus:
+		return m.Status()
+	case accounthealthsweep.FieldConcurrency:
+		return m.Concurrency()
+	case accounthealthsweep.FieldSlowThresholdMs:
+		return m.SlowThresholdMs()
+	case accounthealthsweep.FieldTimeoutMs:
+		return m.TimeoutMs()
+	case accounthealthsweep.FieldModelID:
+		return m.ModelID()
+	case accounthealthsweep.FieldTotal:
+		return m.Total()
+	case accounthealthsweep.FieldSucceeded:
+		return m.Succeeded()
+	case accounthealthsweep.FieldFailedCount:
+		return m.FailedCount()
+	case accounthealthsweep.FieldSlowCount:
+		return m.SlowCount()
+	case accounthealthsweep.FieldHealthyCount:
+		return m.HealthyCount()
+	case accounthealthsweep.FieldSkippedCount:
+		return m.SkippedCount()
+	case accounthealthsweep.FieldErrorMessage:
+		return m.ErrorMessage()
+	case accounthealthsweep.FieldCreatedBy:
+		return m.CreatedBy()
+	case accounthealthsweep.FieldStartedAt:
+		return m.StartedAt()
+	case accounthealthsweep.FieldFinishedAt:
+		return m.FinishedAt()
+	case accounthealthsweep.FieldCreatedAt:
+		return m.CreatedAt()
+	case accounthealthsweep.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AccountHealthSweepMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		return m.OldGroupID(ctx)
+	case accounthealthsweep.FieldGroupName:
+		return m.OldGroupName(ctx)
+	case accounthealthsweep.FieldStatus:
+		return m.OldStatus(ctx)
+	case accounthealthsweep.FieldConcurrency:
+		return m.OldConcurrency(ctx)
+	case accounthealthsweep.FieldSlowThresholdMs:
+		return m.OldSlowThresholdMs(ctx)
+	case accounthealthsweep.FieldTimeoutMs:
+		return m.OldTimeoutMs(ctx)
+	case accounthealthsweep.FieldModelID:
+		return m.OldModelID(ctx)
+	case accounthealthsweep.FieldTotal:
+		return m.OldTotal(ctx)
+	case accounthealthsweep.FieldSucceeded:
+		return m.OldSucceeded(ctx)
+	case accounthealthsweep.FieldFailedCount:
+		return m.OldFailedCount(ctx)
+	case accounthealthsweep.FieldSlowCount:
+		return m.OldSlowCount(ctx)
+	case accounthealthsweep.FieldHealthyCount:
+		return m.OldHealthyCount(ctx)
+	case accounthealthsweep.FieldSkippedCount:
+		return m.OldSkippedCount(ctx)
+	case accounthealthsweep.FieldErrorMessage:
+		return m.OldErrorMessage(ctx)
+	case accounthealthsweep.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case accounthealthsweep.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case accounthealthsweep.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	case accounthealthsweep.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case accounthealthsweep.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AccountHealthSweep field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountHealthSweepMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupID(v)
+		return nil
+	case accounthealthsweep.FieldGroupName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupName(v)
+		return nil
+	case accounthealthsweep.FieldStatus:
+		v, ok := value.(accounthealthsweep.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case accounthealthsweep.FieldConcurrency:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConcurrency(v)
+		return nil
+	case accounthealthsweep.FieldSlowThresholdMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlowThresholdMs(v)
+		return nil
+	case accounthealthsweep.FieldTimeoutMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeoutMs(v)
+		return nil
+	case accounthealthsweep.FieldModelID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelID(v)
+		return nil
+	case accounthealthsweep.FieldTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotal(v)
+		return nil
+	case accounthealthsweep.FieldSucceeded:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSucceeded(v)
+		return nil
+	case accounthealthsweep.FieldFailedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFailedCount(v)
+		return nil
+	case accounthealthsweep.FieldSlowCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlowCount(v)
+		return nil
+	case accounthealthsweep.FieldHealthyCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHealthyCount(v)
+		return nil
+	case accounthealthsweep.FieldSkippedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSkippedCount(v)
+		return nil
+	case accounthealthsweep.FieldErrorMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorMessage(v)
+		return nil
+	case accounthealthsweep.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case accounthealthsweep.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case accounthealthsweep.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	case accounthealthsweep.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case accounthealthsweep.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweep field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AccountHealthSweepMutation) AddedFields() []string {
+	var fields []string
+	if m.addgroup_id != nil {
+		fields = append(fields, accounthealthsweep.FieldGroupID)
+	}
+	if m.addconcurrency != nil {
+		fields = append(fields, accounthealthsweep.FieldConcurrency)
+	}
+	if m.addslow_threshold_ms != nil {
+		fields = append(fields, accounthealthsweep.FieldSlowThresholdMs)
+	}
+	if m.addtimeout_ms != nil {
+		fields = append(fields, accounthealthsweep.FieldTimeoutMs)
+	}
+	if m.addtotal != nil {
+		fields = append(fields, accounthealthsweep.FieldTotal)
+	}
+	if m.addsucceeded != nil {
+		fields = append(fields, accounthealthsweep.FieldSucceeded)
+	}
+	if m.addfailed_count != nil {
+		fields = append(fields, accounthealthsweep.FieldFailedCount)
+	}
+	if m.addslow_count != nil {
+		fields = append(fields, accounthealthsweep.FieldSlowCount)
+	}
+	if m.addhealthy_count != nil {
+		fields = append(fields, accounthealthsweep.FieldHealthyCount)
+	}
+	if m.addskipped_count != nil {
+		fields = append(fields, accounthealthsweep.FieldSkippedCount)
+	}
+	if m.addcreated_by != nil {
+		fields = append(fields, accounthealthsweep.FieldCreatedBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AccountHealthSweepMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		return m.AddedGroupID()
+	case accounthealthsweep.FieldConcurrency:
+		return m.AddedConcurrency()
+	case accounthealthsweep.FieldSlowThresholdMs:
+		return m.AddedSlowThresholdMs()
+	case accounthealthsweep.FieldTimeoutMs:
+		return m.AddedTimeoutMs()
+	case accounthealthsweep.FieldTotal:
+		return m.AddedTotal()
+	case accounthealthsweep.FieldSucceeded:
+		return m.AddedSucceeded()
+	case accounthealthsweep.FieldFailedCount:
+		return m.AddedFailedCount()
+	case accounthealthsweep.FieldSlowCount:
+		return m.AddedSlowCount()
+	case accounthealthsweep.FieldHealthyCount:
+		return m.AddedHealthyCount()
+	case accounthealthsweep.FieldSkippedCount:
+		return m.AddedSkippedCount()
+	case accounthealthsweep.FieldCreatedBy:
+		return m.AddedCreatedBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountHealthSweepMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddGroupID(v)
+		return nil
+	case accounthealthsweep.FieldConcurrency:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddConcurrency(v)
+		return nil
+	case accounthealthsweep.FieldSlowThresholdMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSlowThresholdMs(v)
+		return nil
+	case accounthealthsweep.FieldTimeoutMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimeoutMs(v)
+		return nil
+	case accounthealthsweep.FieldTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotal(v)
+		return nil
+	case accounthealthsweep.FieldSucceeded:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSucceeded(v)
+		return nil
+	case accounthealthsweep.FieldFailedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFailedCount(v)
+		return nil
+	case accounthealthsweep.FieldSlowCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSlowCount(v)
+		return nil
+	case accounthealthsweep.FieldHealthyCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHealthyCount(v)
+		return nil
+	case accounthealthsweep.FieldSkippedCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSkippedCount(v)
+		return nil
+	case accounthealthsweep.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweep numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AccountHealthSweepMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(accounthealthsweep.FieldModelID) {
+		fields = append(fields, accounthealthsweep.FieldModelID)
+	}
+	if m.FieldCleared(accounthealthsweep.FieldErrorMessage) {
+		fields = append(fields, accounthealthsweep.FieldErrorMessage)
+	}
+	if m.FieldCleared(accounthealthsweep.FieldStartedAt) {
+		fields = append(fields, accounthealthsweep.FieldStartedAt)
+	}
+	if m.FieldCleared(accounthealthsweep.FieldFinishedAt) {
+		fields = append(fields, accounthealthsweep.FieldFinishedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AccountHealthSweepMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AccountHealthSweepMutation) ClearField(name string) error {
+	switch name {
+	case accounthealthsweep.FieldModelID:
+		m.ClearModelID()
+		return nil
+	case accounthealthsweep.FieldErrorMessage:
+		m.ClearErrorMessage()
+		return nil
+	case accounthealthsweep.FieldStartedAt:
+		m.ClearStartedAt()
+		return nil
+	case accounthealthsweep.FieldFinishedAt:
+		m.ClearFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweep nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AccountHealthSweepMutation) ResetField(name string) error {
+	switch name {
+	case accounthealthsweep.FieldGroupID:
+		m.ResetGroupID()
+		return nil
+	case accounthealthsweep.FieldGroupName:
+		m.ResetGroupName()
+		return nil
+	case accounthealthsweep.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case accounthealthsweep.FieldConcurrency:
+		m.ResetConcurrency()
+		return nil
+	case accounthealthsweep.FieldSlowThresholdMs:
+		m.ResetSlowThresholdMs()
+		return nil
+	case accounthealthsweep.FieldTimeoutMs:
+		m.ResetTimeoutMs()
+		return nil
+	case accounthealthsweep.FieldModelID:
+		m.ResetModelID()
+		return nil
+	case accounthealthsweep.FieldTotal:
+		m.ResetTotal()
+		return nil
+	case accounthealthsweep.FieldSucceeded:
+		m.ResetSucceeded()
+		return nil
+	case accounthealthsweep.FieldFailedCount:
+		m.ResetFailedCount()
+		return nil
+	case accounthealthsweep.FieldSlowCount:
+		m.ResetSlowCount()
+		return nil
+	case accounthealthsweep.FieldHealthyCount:
+		m.ResetHealthyCount()
+		return nil
+	case accounthealthsweep.FieldSkippedCount:
+		m.ResetSkippedCount()
+		return nil
+	case accounthealthsweep.FieldErrorMessage:
+		m.ResetErrorMessage()
+		return nil
+	case accounthealthsweep.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case accounthealthsweep.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case accounthealthsweep.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	case accounthealthsweep.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case accounthealthsweep.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweep field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AccountHealthSweepMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.items != nil {
+		edges = append(edges, accounthealthsweep.EdgeItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AccountHealthSweepMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case accounthealthsweep.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.items))
+		for id := range m.items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AccountHealthSweepMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removeditems != nil {
+		edges = append(edges, accounthealthsweep.EdgeItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AccountHealthSweepMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case accounthealthsweep.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.removeditems))
+		for id := range m.removeditems {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AccountHealthSweepMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareditems {
+		edges = append(edges, accounthealthsweep.EdgeItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AccountHealthSweepMutation) EdgeCleared(name string) bool {
+	switch name {
+	case accounthealthsweep.EdgeItems:
+		return m.cleareditems
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AccountHealthSweepMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AccountHealthSweep unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AccountHealthSweepMutation) ResetEdge(name string) error {
+	switch name {
+	case accounthealthsweep.EdgeItems:
+		m.ResetItems()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweep edge %s", name)
+}
+
+// AccountHealthSweepItemMutation represents an operation that mutates the AccountHealthSweepItem nodes in the graph.
+type AccountHealthSweepItemMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int64
+	account_id           *int64
+	addaccount_id        *int64
+	account_name         *string
+	platform             *string
+	snapshot_schedulable *bool
+	snapshot_status      *string
+	verdict              *accounthealthsweepitem.Verdict
+	http_status          *int
+	addhttp_status       *int
+	latency_ms           *int
+	addlatency_ms        *int
+	error_category       *string
+	error_message        *string
+	probe_model          *string
+	finished_at          *time.Time
+	clearedFields        map[string]struct{}
+	sweep                *int64
+	clearedsweep         bool
+	done                 bool
+	oldValue             func(context.Context) (*AccountHealthSweepItem, error)
+	predicates           []predicate.AccountHealthSweepItem
+}
+
+var _ ent.Mutation = (*AccountHealthSweepItemMutation)(nil)
+
+// accounthealthsweepitemOption allows management of the mutation configuration using functional options.
+type accounthealthsweepitemOption func(*AccountHealthSweepItemMutation)
+
+// newAccountHealthSweepItemMutation creates new mutation for the AccountHealthSweepItem entity.
+func newAccountHealthSweepItemMutation(c config, op Op, opts ...accounthealthsweepitemOption) *AccountHealthSweepItemMutation {
+	m := &AccountHealthSweepItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAccountHealthSweepItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAccountHealthSweepItemID sets the ID field of the mutation.
+func withAccountHealthSweepItemID(id int64) accounthealthsweepitemOption {
+	return func(m *AccountHealthSweepItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AccountHealthSweepItem
+		)
+		m.oldValue = func(ctx context.Context) (*AccountHealthSweepItem, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AccountHealthSweepItem.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAccountHealthSweepItem sets the old AccountHealthSweepItem of the mutation.
+func withAccountHealthSweepItem(node *AccountHealthSweepItem) accounthealthsweepitemOption {
+	return func(m *AccountHealthSweepItemMutation) {
+		m.oldValue = func(context.Context) (*AccountHealthSweepItem, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AccountHealthSweepItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AccountHealthSweepItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AccountHealthSweepItemMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AccountHealthSweepItemMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AccountHealthSweepItem.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSweepID sets the "sweep_id" field.
+func (m *AccountHealthSweepItemMutation) SetSweepID(i int64) {
+	m.sweep = &i
+}
+
+// SweepID returns the value of the "sweep_id" field in the mutation.
+func (m *AccountHealthSweepItemMutation) SweepID() (r int64, exists bool) {
+	v := m.sweep
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSweepID returns the old "sweep_id" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldSweepID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSweepID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSweepID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSweepID: %w", err)
+	}
+	return oldValue.SweepID, nil
+}
+
+// ResetSweepID resets all changes to the "sweep_id" field.
+func (m *AccountHealthSweepItemMutation) ResetSweepID() {
+	m.sweep = nil
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *AccountHealthSweepItemMutation) SetAccountID(i int64) {
+	m.account_id = &i
+	m.addaccount_id = nil
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *AccountHealthSweepItemMutation) AccountID() (r int64, exists bool) {
+	v := m.account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// AddAccountID adds i to the "account_id" field.
+func (m *AccountHealthSweepItemMutation) AddAccountID(i int64) {
+	if m.addaccount_id != nil {
+		*m.addaccount_id += i
+	} else {
+		m.addaccount_id = &i
+	}
+}
+
+// AddedAccountID returns the value that was added to the "account_id" field in this mutation.
+func (m *AccountHealthSweepItemMutation) AddedAccountID() (r int64, exists bool) {
+	v := m.addaccount_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *AccountHealthSweepItemMutation) ResetAccountID() {
+	m.account_id = nil
+	m.addaccount_id = nil
+}
+
+// SetAccountName sets the "account_name" field.
+func (m *AccountHealthSweepItemMutation) SetAccountName(s string) {
+	m.account_name = &s
+}
+
+// AccountName returns the value of the "account_name" field in the mutation.
+func (m *AccountHealthSweepItemMutation) AccountName() (r string, exists bool) {
+	v := m.account_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountName returns the old "account_name" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldAccountName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountName: %w", err)
+	}
+	return oldValue.AccountName, nil
+}
+
+// ResetAccountName resets all changes to the "account_name" field.
+func (m *AccountHealthSweepItemMutation) ResetAccountName() {
+	m.account_name = nil
+}
+
+// SetPlatform sets the "platform" field.
+func (m *AccountHealthSweepItemMutation) SetPlatform(s string) {
+	m.platform = &s
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *AccountHealthSweepItemMutation) Platform() (r string, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldPlatform(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *AccountHealthSweepItemMutation) ResetPlatform() {
+	m.platform = nil
+}
+
+// SetSnapshotSchedulable sets the "snapshot_schedulable" field.
+func (m *AccountHealthSweepItemMutation) SetSnapshotSchedulable(b bool) {
+	m.snapshot_schedulable = &b
+}
+
+// SnapshotSchedulable returns the value of the "snapshot_schedulable" field in the mutation.
+func (m *AccountHealthSweepItemMutation) SnapshotSchedulable() (r bool, exists bool) {
+	v := m.snapshot_schedulable
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotSchedulable returns the old "snapshot_schedulable" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldSnapshotSchedulable(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotSchedulable is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotSchedulable requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotSchedulable: %w", err)
+	}
+	return oldValue.SnapshotSchedulable, nil
+}
+
+// ResetSnapshotSchedulable resets all changes to the "snapshot_schedulable" field.
+func (m *AccountHealthSweepItemMutation) ResetSnapshotSchedulable() {
+	m.snapshot_schedulable = nil
+}
+
+// SetSnapshotStatus sets the "snapshot_status" field.
+func (m *AccountHealthSweepItemMutation) SetSnapshotStatus(s string) {
+	m.snapshot_status = &s
+}
+
+// SnapshotStatus returns the value of the "snapshot_status" field in the mutation.
+func (m *AccountHealthSweepItemMutation) SnapshotStatus() (r string, exists bool) {
+	v := m.snapshot_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotStatus returns the old "snapshot_status" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldSnapshotStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotStatus: %w", err)
+	}
+	return oldValue.SnapshotStatus, nil
+}
+
+// ResetSnapshotStatus resets all changes to the "snapshot_status" field.
+func (m *AccountHealthSweepItemMutation) ResetSnapshotStatus() {
+	m.snapshot_status = nil
+}
+
+// SetVerdict sets the "verdict" field.
+func (m *AccountHealthSweepItemMutation) SetVerdict(a accounthealthsweepitem.Verdict) {
+	m.verdict = &a
+}
+
+// Verdict returns the value of the "verdict" field in the mutation.
+func (m *AccountHealthSweepItemMutation) Verdict() (r accounthealthsweepitem.Verdict, exists bool) {
+	v := m.verdict
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVerdict returns the old "verdict" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldVerdict(ctx context.Context) (v accounthealthsweepitem.Verdict, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVerdict is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVerdict requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVerdict: %w", err)
+	}
+	return oldValue.Verdict, nil
+}
+
+// ResetVerdict resets all changes to the "verdict" field.
+func (m *AccountHealthSweepItemMutation) ResetVerdict() {
+	m.verdict = nil
+}
+
+// SetHTTPStatus sets the "http_status" field.
+func (m *AccountHealthSweepItemMutation) SetHTTPStatus(i int) {
+	m.http_status = &i
+	m.addhttp_status = nil
+}
+
+// HTTPStatus returns the value of the "http_status" field in the mutation.
+func (m *AccountHealthSweepItemMutation) HTTPStatus() (r int, exists bool) {
+	v := m.http_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHTTPStatus returns the old "http_status" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldHTTPStatus(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHTTPStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHTTPStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHTTPStatus: %w", err)
+	}
+	return oldValue.HTTPStatus, nil
+}
+
+// AddHTTPStatus adds i to the "http_status" field.
+func (m *AccountHealthSweepItemMutation) AddHTTPStatus(i int) {
+	if m.addhttp_status != nil {
+		*m.addhttp_status += i
+	} else {
+		m.addhttp_status = &i
+	}
+}
+
+// AddedHTTPStatus returns the value that was added to the "http_status" field in this mutation.
+func (m *AccountHealthSweepItemMutation) AddedHTTPStatus() (r int, exists bool) {
+	v := m.addhttp_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearHTTPStatus clears the value of the "http_status" field.
+func (m *AccountHealthSweepItemMutation) ClearHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	m.clearedFields[accounthealthsweepitem.FieldHTTPStatus] = struct{}{}
+}
+
+// HTTPStatusCleared returns if the "http_status" field was cleared in this mutation.
+func (m *AccountHealthSweepItemMutation) HTTPStatusCleared() bool {
+	_, ok := m.clearedFields[accounthealthsweepitem.FieldHTTPStatus]
+	return ok
+}
+
+// ResetHTTPStatus resets all changes to the "http_status" field.
+func (m *AccountHealthSweepItemMutation) ResetHTTPStatus() {
+	m.http_status = nil
+	m.addhttp_status = nil
+	delete(m.clearedFields, accounthealthsweepitem.FieldHTTPStatus)
+}
+
+// SetLatencyMs sets the "latency_ms" field.
+func (m *AccountHealthSweepItemMutation) SetLatencyMs(i int) {
+	m.latency_ms = &i
+	m.addlatency_ms = nil
+}
+
+// LatencyMs returns the value of the "latency_ms" field in the mutation.
+func (m *AccountHealthSweepItemMutation) LatencyMs() (r int, exists bool) {
+	v := m.latency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLatencyMs returns the old "latency_ms" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldLatencyMs(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLatencyMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLatencyMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLatencyMs: %w", err)
+	}
+	return oldValue.LatencyMs, nil
+}
+
+// AddLatencyMs adds i to the "latency_ms" field.
+func (m *AccountHealthSweepItemMutation) AddLatencyMs(i int) {
+	if m.addlatency_ms != nil {
+		*m.addlatency_ms += i
+	} else {
+		m.addlatency_ms = &i
+	}
+}
+
+// AddedLatencyMs returns the value that was added to the "latency_ms" field in this mutation.
+func (m *AccountHealthSweepItemMutation) AddedLatencyMs() (r int, exists bool) {
+	v := m.addlatency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLatencyMs resets all changes to the "latency_ms" field.
+func (m *AccountHealthSweepItemMutation) ResetLatencyMs() {
+	m.latency_ms = nil
+	m.addlatency_ms = nil
+}
+
+// SetErrorCategory sets the "error_category" field.
+func (m *AccountHealthSweepItemMutation) SetErrorCategory(s string) {
+	m.error_category = &s
+}
+
+// ErrorCategory returns the value of the "error_category" field in the mutation.
+func (m *AccountHealthSweepItemMutation) ErrorCategory() (r string, exists bool) {
+	v := m.error_category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorCategory returns the old "error_category" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldErrorCategory(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorCategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorCategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorCategory: %w", err)
+	}
+	return oldValue.ErrorCategory, nil
+}
+
+// ResetErrorCategory resets all changes to the "error_category" field.
+func (m *AccountHealthSweepItemMutation) ResetErrorCategory() {
+	m.error_category = nil
+}
+
+// SetErrorMessage sets the "error_message" field.
+func (m *AccountHealthSweepItemMutation) SetErrorMessage(s string) {
+	m.error_message = &s
+}
+
+// ErrorMessage returns the value of the "error_message" field in the mutation.
+func (m *AccountHealthSweepItemMutation) ErrorMessage() (r string, exists bool) {
+	v := m.error_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorMessage returns the old "error_message" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldErrorMessage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorMessage: %w", err)
+	}
+	return oldValue.ErrorMessage, nil
+}
+
+// ResetErrorMessage resets all changes to the "error_message" field.
+func (m *AccountHealthSweepItemMutation) ResetErrorMessage() {
+	m.error_message = nil
+}
+
+// SetProbeModel sets the "probe_model" field.
+func (m *AccountHealthSweepItemMutation) SetProbeModel(s string) {
+	m.probe_model = &s
+}
+
+// ProbeModel returns the value of the "probe_model" field in the mutation.
+func (m *AccountHealthSweepItemMutation) ProbeModel() (r string, exists bool) {
+	v := m.probe_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProbeModel returns the old "probe_model" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldProbeModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProbeModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProbeModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProbeModel: %w", err)
+	}
+	return oldValue.ProbeModel, nil
+}
+
+// ResetProbeModel resets all changes to the "probe_model" field.
+func (m *AccountHealthSweepItemMutation) ResetProbeModel() {
+	m.probe_model = nil
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *AccountHealthSweepItemMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *AccountHealthSweepItemMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the AccountHealthSweepItem entity.
+// If the AccountHealthSweepItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepItemMutation) OldFinishedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *AccountHealthSweepItemMutation) ResetFinishedAt() {
+	m.finished_at = nil
+}
+
+// ClearSweep clears the "sweep" edge to the AccountHealthSweep entity.
+func (m *AccountHealthSweepItemMutation) ClearSweep() {
+	m.clearedsweep = true
+	m.clearedFields[accounthealthsweepitem.FieldSweepID] = struct{}{}
+}
+
+// SweepCleared reports if the "sweep" edge to the AccountHealthSweep entity was cleared.
+func (m *AccountHealthSweepItemMutation) SweepCleared() bool {
+	return m.clearedsweep
+}
+
+// SweepIDs returns the "sweep" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SweepID instead. It exists only for internal usage by the builders.
+func (m *AccountHealthSweepItemMutation) SweepIDs() (ids []int64) {
+	if id := m.sweep; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSweep resets all changes to the "sweep" edge.
+func (m *AccountHealthSweepItemMutation) ResetSweep() {
+	m.sweep = nil
+	m.clearedsweep = false
+}
+
+// Where appends a list predicates to the AccountHealthSweepItemMutation builder.
+func (m *AccountHealthSweepItemMutation) Where(ps ...predicate.AccountHealthSweepItem) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AccountHealthSweepItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AccountHealthSweepItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AccountHealthSweepItem, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AccountHealthSweepItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AccountHealthSweepItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AccountHealthSweepItem).
+func (m *AccountHealthSweepItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AccountHealthSweepItemMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.sweep != nil {
+		fields = append(fields, accounthealthsweepitem.FieldSweepID)
+	}
+	if m.account_id != nil {
+		fields = append(fields, accounthealthsweepitem.FieldAccountID)
+	}
+	if m.account_name != nil {
+		fields = append(fields, accounthealthsweepitem.FieldAccountName)
+	}
+	if m.platform != nil {
+		fields = append(fields, accounthealthsweepitem.FieldPlatform)
+	}
+	if m.snapshot_schedulable != nil {
+		fields = append(fields, accounthealthsweepitem.FieldSnapshotSchedulable)
+	}
+	if m.snapshot_status != nil {
+		fields = append(fields, accounthealthsweepitem.FieldSnapshotStatus)
+	}
+	if m.verdict != nil {
+		fields = append(fields, accounthealthsweepitem.FieldVerdict)
+	}
+	if m.http_status != nil {
+		fields = append(fields, accounthealthsweepitem.FieldHTTPStatus)
+	}
+	if m.latency_ms != nil {
+		fields = append(fields, accounthealthsweepitem.FieldLatencyMs)
+	}
+	if m.error_category != nil {
+		fields = append(fields, accounthealthsweepitem.FieldErrorCategory)
+	}
+	if m.error_message != nil {
+		fields = append(fields, accounthealthsweepitem.FieldErrorMessage)
+	}
+	if m.probe_model != nil {
+		fields = append(fields, accounthealthsweepitem.FieldProbeModel)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, accounthealthsweepitem.FieldFinishedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AccountHealthSweepItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case accounthealthsweepitem.FieldSweepID:
+		return m.SweepID()
+	case accounthealthsweepitem.FieldAccountID:
+		return m.AccountID()
+	case accounthealthsweepitem.FieldAccountName:
+		return m.AccountName()
+	case accounthealthsweepitem.FieldPlatform:
+		return m.Platform()
+	case accounthealthsweepitem.FieldSnapshotSchedulable:
+		return m.SnapshotSchedulable()
+	case accounthealthsweepitem.FieldSnapshotStatus:
+		return m.SnapshotStatus()
+	case accounthealthsweepitem.FieldVerdict:
+		return m.Verdict()
+	case accounthealthsweepitem.FieldHTTPStatus:
+		return m.HTTPStatus()
+	case accounthealthsweepitem.FieldLatencyMs:
+		return m.LatencyMs()
+	case accounthealthsweepitem.FieldErrorCategory:
+		return m.ErrorCategory()
+	case accounthealthsweepitem.FieldErrorMessage:
+		return m.ErrorMessage()
+	case accounthealthsweepitem.FieldProbeModel:
+		return m.ProbeModel()
+	case accounthealthsweepitem.FieldFinishedAt:
+		return m.FinishedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AccountHealthSweepItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case accounthealthsweepitem.FieldSweepID:
+		return m.OldSweepID(ctx)
+	case accounthealthsweepitem.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case accounthealthsweepitem.FieldAccountName:
+		return m.OldAccountName(ctx)
+	case accounthealthsweepitem.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case accounthealthsweepitem.FieldSnapshotSchedulable:
+		return m.OldSnapshotSchedulable(ctx)
+	case accounthealthsweepitem.FieldSnapshotStatus:
+		return m.OldSnapshotStatus(ctx)
+	case accounthealthsweepitem.FieldVerdict:
+		return m.OldVerdict(ctx)
+	case accounthealthsweepitem.FieldHTTPStatus:
+		return m.OldHTTPStatus(ctx)
+	case accounthealthsweepitem.FieldLatencyMs:
+		return m.OldLatencyMs(ctx)
+	case accounthealthsweepitem.FieldErrorCategory:
+		return m.OldErrorCategory(ctx)
+	case accounthealthsweepitem.FieldErrorMessage:
+		return m.OldErrorMessage(ctx)
+	case accounthealthsweepitem.FieldProbeModel:
+		return m.OldProbeModel(ctx)
+	case accounthealthsweepitem.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AccountHealthSweepItem field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountHealthSweepItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case accounthealthsweepitem.FieldSweepID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSweepID(v)
+		return nil
+	case accounthealthsweepitem.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case accounthealthsweepitem.FieldAccountName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountName(v)
+		return nil
+	case accounthealthsweepitem.FieldPlatform:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case accounthealthsweepitem.FieldSnapshotSchedulable:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotSchedulable(v)
+		return nil
+	case accounthealthsweepitem.FieldSnapshotStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotStatus(v)
+		return nil
+	case accounthealthsweepitem.FieldVerdict:
+		v, ok := value.(accounthealthsweepitem.Verdict)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVerdict(v)
+		return nil
+	case accounthealthsweepitem.FieldHTTPStatus:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHTTPStatus(v)
+		return nil
+	case accounthealthsweepitem.FieldLatencyMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLatencyMs(v)
+		return nil
+	case accounthealthsweepitem.FieldErrorCategory:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorCategory(v)
+		return nil
+	case accounthealthsweepitem.FieldErrorMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorMessage(v)
+		return nil
+	case accounthealthsweepitem.FieldProbeModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProbeModel(v)
+		return nil
+	case accounthealthsweepitem.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AccountHealthSweepItemMutation) AddedFields() []string {
+	var fields []string
+	if m.addaccount_id != nil {
+		fields = append(fields, accounthealthsweepitem.FieldAccountID)
+	}
+	if m.addhttp_status != nil {
+		fields = append(fields, accounthealthsweepitem.FieldHTTPStatus)
+	}
+	if m.addlatency_ms != nil {
+		fields = append(fields, accounthealthsweepitem.FieldLatencyMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AccountHealthSweepItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case accounthealthsweepitem.FieldAccountID:
+		return m.AddedAccountID()
+	case accounthealthsweepitem.FieldHTTPStatus:
+		return m.AddedHTTPStatus()
+	case accounthealthsweepitem.FieldLatencyMs:
+		return m.AddedLatencyMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountHealthSweepItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case accounthealthsweepitem.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountID(v)
+		return nil
+	case accounthealthsweepitem.FieldHTTPStatus:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHTTPStatus(v)
+		return nil
+	case accounthealthsweepitem.FieldLatencyMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLatencyMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AccountHealthSweepItemMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(accounthealthsweepitem.FieldHTTPStatus) {
+		fields = append(fields, accounthealthsweepitem.FieldHTTPStatus)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AccountHealthSweepItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AccountHealthSweepItemMutation) ClearField(name string) error {
+	switch name {
+	case accounthealthsweepitem.FieldHTTPStatus:
+		m.ClearHTTPStatus()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AccountHealthSweepItemMutation) ResetField(name string) error {
+	switch name {
+	case accounthealthsweepitem.FieldSweepID:
+		m.ResetSweepID()
+		return nil
+	case accounthealthsweepitem.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case accounthealthsweepitem.FieldAccountName:
+		m.ResetAccountName()
+		return nil
+	case accounthealthsweepitem.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case accounthealthsweepitem.FieldSnapshotSchedulable:
+		m.ResetSnapshotSchedulable()
+		return nil
+	case accounthealthsweepitem.FieldSnapshotStatus:
+		m.ResetSnapshotStatus()
+		return nil
+	case accounthealthsweepitem.FieldVerdict:
+		m.ResetVerdict()
+		return nil
+	case accounthealthsweepitem.FieldHTTPStatus:
+		m.ResetHTTPStatus()
+		return nil
+	case accounthealthsweepitem.FieldLatencyMs:
+		m.ResetLatencyMs()
+		return nil
+	case accounthealthsweepitem.FieldErrorCategory:
+		m.ResetErrorCategory()
+		return nil
+	case accounthealthsweepitem.FieldErrorMessage:
+		m.ResetErrorMessage()
+		return nil
+	case accounthealthsweepitem.FieldProbeModel:
+		m.ResetProbeModel()
+		return nil
+	case accounthealthsweepitem.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AccountHealthSweepItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.sweep != nil {
+		edges = append(edges, accounthealthsweepitem.EdgeSweep)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AccountHealthSweepItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case accounthealthsweepitem.EdgeSweep:
+		if id := m.sweep; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AccountHealthSweepItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AccountHealthSweepItemMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AccountHealthSweepItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedsweep {
+		edges = append(edges, accounthealthsweepitem.EdgeSweep)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AccountHealthSweepItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case accounthealthsweepitem.EdgeSweep:
+		return m.clearedsweep
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AccountHealthSweepItemMutation) ClearEdge(name string) error {
+	switch name {
+	case accounthealthsweepitem.EdgeSweep:
+		m.ClearSweep()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AccountHealthSweepItemMutation) ResetEdge(name string) error {
+	switch name {
+	case accounthealthsweepitem.EdgeSweep:
+		m.ResetSweep()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountHealthSweepItem edge %s", name)
 }
 
 // AnnouncementMutation represents an operation that mutates the Announcement nodes in the graph.

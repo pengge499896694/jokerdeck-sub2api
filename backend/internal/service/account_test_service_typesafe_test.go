@@ -78,9 +78,10 @@ func TestTypeSafeAccountTestMarksRejectedKey(t *testing.T) {
 			svc, repo, _, c, rec := newTypeSafeAccountTestFixture(t, status, `{"detail":"invalid key"}`)
 			require.Error(t, svc.TestAccountConnection(c, 31, "", "", AccountTestModeDefault))
 			require.Equal(t, 1, repo.errorCalls)
-			responseText, errMsg := parseTestSSEOutput(rec.Body.String())
+			responseText, errMsg, httpStatus := parseTestSSEOutput(rec.Body.String())
 			require.Empty(t, responseText)
 			require.Contains(t, errMsg, "API returned")
+			require.Equal(t, status, httpStatus)
 		})
 	}
 }

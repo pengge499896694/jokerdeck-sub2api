@@ -93,6 +93,16 @@
                           <Icon name="sync" size="sm" />
                         </span>
                         <span class="flex-1 text-left">{{ t('admin.accounts.syncFromCrs') }}</span>
+                      </button>                      <button
+                        class="account-tools-menu-item"
+                        :disabled="!healthSweepGroupId"
+                        :title="healthSweepGroupId ? t('admin.accounts.healthSweep.button') : t('admin.accounts.healthSweep.pickGroupFirst')"
+                        @click="openHealthSweep"
+                      >
+                        <span class="account-tools-menu-icon bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
+                          <Icon name="beaker" size="sm" />
+                        </span>
+                        <span class="flex-1 text-left">{{ t('admin.accounts.healthSweep.button') }}</span>
                       </button>
                       <button class="account-tools-menu-item" @click="openImportData">
                         <span class="account-tools-menu-icon bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300">
@@ -475,6 +485,13 @@
     <ScheduledTestsPanel :show="showSchedulePanel" :account-id="scheduleAcc?.id ?? null" :model-options="scheduleModelOptions" @close="closeSchedulePanel" />
     <AccountActionMenu :show="menu.show" :account="menu.acc" :anchor-rect="menu.anchorRect" @close="menu.show = false" @test="handleTest" @stats="handleViewStats" @schedule="handleSchedule" @duplicate="handleDuplicateAccount" @reauth="handleReAuth" @refresh-token="handleRefresh" @recover-state="handleRecoverState" @reset-quota="handleResetQuota" @set-privacy="handleSetPrivacy" @create-spark-shadow="handleCreateSparkShadow" />
     <SyncFromCrsModal :show="showSync" @close="showSync = false" @synced="reload" />
+    <HealthSweepDrawer
+      :show="showHealthSweep"
+      :group-id="healthSweepGroupId"
+      :account-count="pagination.total"
+      @close="showHealthSweep = false"
+      @changed="reload"
+    />
     <ImportDataModal :show="showImportData" @close="showImportData = false" @imported="handleDataImported" />
     <BulkEditAccountModal
       :show="showBulkEdit"
@@ -522,6 +539,7 @@ import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { CreateAccountModal, EditAccountModal, BulkEditAccountModal, SyncFromCrsModal, TempUnschedStatusModal } from '@/components/account'
+import HealthSweepDrawer from '@/components/admin/account/HealthSweepDrawer.vue'
 import AccountTableActions from '@/components/admin/account/AccountTableActions.vue'
 import AccountTableFilters from '@/components/admin/account/AccountTableFilters.vue'
 import AccountBulkActionsBar from '@/components/admin/account/AccountBulkActionsBar.vue'
@@ -609,6 +627,7 @@ const selTypes = computed<AccountType[]>(() => {
 const showCreate = ref(false)
 const showEdit = ref(false)
 const showSync = ref(false)
+const showHealthSweep = ref(false)
 const showImportData = ref(false)
 const showExportDataDialog = ref(false)
 const includeProxyOnExport = ref(true)
@@ -2130,6 +2149,22 @@ const handleBulkToggleSchedulable = async (schedulable: boolean) => {
     console.error('Failed to bulk toggle schedulable:', error)
     appStore.showError(t('common.error'))
   }
+}
+// 分组体检：只在该分组筛选已选定且是真实分组时可用。
+const healthSweepGroupId = computed<number | null>(() => {
+  const rawGroup = (toRaw(params) as Record<string, unknown>).group
+  if (typeof rawGroup !== 'string' || rawGroup === '') return null
+  const parsed = Number(rawGroup)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+})
+
+const openHealthSweep = () => {
+  if (!healthSweepGroupId.value) {
+    appStore.showError(t('admin.accounts.healthSweep.pickGroupFirst'))
+    return
+  }
+  showAccountToolsDropdown.value = false
+  showHealthSweep.value = true
 }
 const buildBulkEditFilterSnapshot = () => {
   const rawParams = toRaw(params) as Record<string, unknown>

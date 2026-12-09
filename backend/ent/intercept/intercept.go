@@ -10,6 +10,8 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweep"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweepitem"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -185,6 +187,60 @@ func (f TraverseAccountGroup) Traverse(ctx context.Context, q ent.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *ent.AccountGroupQuery", q)
+}
+
+// The AccountHealthSweepFunc type is an adapter to allow the use of ordinary function as a Querier.
+type AccountHealthSweepFunc func(context.Context, *ent.AccountHealthSweepQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f AccountHealthSweepFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.AccountHealthSweepQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.AccountHealthSweepQuery", q)
+}
+
+// The TraverseAccountHealthSweep type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseAccountHealthSweep func(context.Context, *ent.AccountHealthSweepQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseAccountHealthSweep) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseAccountHealthSweep) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.AccountHealthSweepQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.AccountHealthSweepQuery", q)
+}
+
+// The AccountHealthSweepItemFunc type is an adapter to allow the use of ordinary function as a Querier.
+type AccountHealthSweepItemFunc func(context.Context, *ent.AccountHealthSweepItemQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f AccountHealthSweepItemFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.AccountHealthSweepItemQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.AccountHealthSweepItemQuery", q)
+}
+
+// The TraverseAccountHealthSweepItem type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseAccountHealthSweepItem func(context.Context, *ent.AccountHealthSweepItemQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseAccountHealthSweepItem) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseAccountHealthSweepItem) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.AccountHealthSweepItemQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.AccountHealthSweepItemQuery", q)
 }
 
 // The AnnouncementFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1168,6 +1224,10 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.AccountQuery, predicate.Account, account.OrderOption]{typ: ent.TypeAccount, tq: q}, nil
 	case *ent.AccountGroupQuery:
 		return &query[*ent.AccountGroupQuery, predicate.AccountGroup, accountgroup.OrderOption]{typ: ent.TypeAccountGroup, tq: q}, nil
+	case *ent.AccountHealthSweepQuery:
+		return &query[*ent.AccountHealthSweepQuery, predicate.AccountHealthSweep, accounthealthsweep.OrderOption]{typ: ent.TypeAccountHealthSweep, tq: q}, nil
+	case *ent.AccountHealthSweepItemQuery:
+		return &query[*ent.AccountHealthSweepItemQuery, predicate.AccountHealthSweepItem, accounthealthsweepitem.OrderOption]{typ: ent.TypeAccountHealthSweepItem, tq: q}, nil
 	case *ent.AnnouncementQuery:
 		return &query[*ent.AnnouncementQuery, predicate.Announcement, announcement.OrderOption]{typ: ent.TypeAnnouncement, tq: q}, nil
 	case *ent.AnnouncementReadQuery:

@@ -27,10 +27,13 @@ type ScheduledTestResult struct {
 	Status       string    `json:"status"`
 	ResponseText string    `json:"response_text"`
 	ErrorMessage string    `json:"error_message"`
-	LatencyMs    int64     `json:"latency_ms"`
-	StartedAt    time.Time `json:"started_at"`
-	FinishedAt   time.Time `json:"finished_at"`
-	CreatedAt    time.Time `json:"created_at"`
+	// HTTPStatus is the upstream HTTP status code observed by the probe, or 0
+	// when no upstream response was received (transport error / timeout).
+	HTTPStatus int       `json:"http_status"`
+	LatencyMs  int64     `json:"latency_ms"`
+	StartedAt  time.Time `json:"started_at"`
+	FinishedAt time.Time `json:"finished_at"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // ScheduledTestPlanRepository defines the data access interface for test plans.

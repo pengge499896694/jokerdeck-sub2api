@@ -1151,6 +1151,108 @@ export async function refreshOpenCodeGoUsage(id: number): Promise<OpenCodeGoUsag
   return data
 }
 
+// ========== 分组账号体检（health sweep） ==========
+
+export type HealthSweepVerdict = 'healthy' | 'slow' | 'failed' | 'skipped'
+export type HealthSweepAction = 'disable' | 'delete'
+
+export interface HealthSweep {
+  id: number
+  group_id: number
+  group_name: string
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+  concurrency: number
+  slow_threshold_ms: number
+  timeout_ms: number
+  model_id: string
+  total: number
+  succeeded: number
+  failed_count: number
+  slow_count: number
+  healthy_count: number
+  skipped_count: number
+  error_message?: string
+  created_by: number
+  started_at: string | null
+  finished_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface HealthSweepItem {
+  id: number
+  sweep_id: number
+  account_id: number
+  account_name: string
+  platform: string
+  snapshot_schedulable: boolean
+  snapshot_status: string
+  verdict: HealthSweepVerdict
+  http_status: number | null
+  latency_ms: number
+  error_category?: string
+  error_message?: string
+  probe_model?: string
+  finished_at: string
+}
+
+export interface HealthSweepDetail {
+  sweep: HealthSweep
+  progress: { total: number; completed: number; running: boolean }
+  items: HealthSweepItem[]
+}
+
+export interface ApplyHealthSweepResult {
+  sweep_id: number
+  action: HealthSweepAction
+  verdict: HealthSweepVerdict
+  dry_run: boolean
+  would_affect: number[]
+  applied_ids: number[]
+  skipped_ids: number[]
+  skipped_reasons: string[]
+}
+
+export interface CreateHealthSweepRequest {
+  group_id: number
+  concurrency?: number
+  slow_threshold_ms?: number
+  timeout_ms?: number
+  model_id?: string
+}
+
+/** 对分组内全部账号发起体检；立即返回，后台执行。 */
+export async function createHealthSweep(req: CreateHealthSweepRequest): Promise<HealthSweep> {
+  const { data } = await apiClient.post<HealthSweep>('/admin/accounts/health-sweep', req)
+  return data
+}
+
+/** 轮询体检进度与分桶结果。 */
+export async function getHealthSweep(id: number, options?: { signal?: AbortSignal }): Promise<HealthSweepDetail> {
+  const { data } = await apiClient.get<HealthSweepDetail>(`/admin/accounts/health-sweep/${id}`, {
+    signal: options?.signal
+  })
+  return data
+}
+
+/**
+ * 按桶停用或删除账号。
+ * dry_run=true 只返回将受影响的账号，不写库。
+ */
+export async function applyHealthSweep(
+  id: number,
+  req: {
+    verdict: Exclude<HealthSweepVerdict, 'skipped'>
+    action: HealthSweepAction
+    account_ids?: number[]
+    confirm_count?: number
+    dry_run?: boolean
+  }
+): Promise<ApplyHealthSweepResult> {
+  const { data } = await apiClient.post<ApplyHealthSweepResult>(`/admin/accounts/health-sweep/${id}/apply`, req)
+  return data
+}
+
 export const accountsAPI = {
   list,
   listWithEtag,
@@ -1220,7 +1322,10 @@ export const accountsAPI = {
   updateOpenCodeGoUsageSettings,
   getOpenCodeGoUsage,
   setOpenCodeGoUsageAutoRefresh,
-  refreshOpenCodeGoUsage
+  refreshOpenCodeGoUsage,
+  createHealthSweep,
+  getHealthSweep,
+  applyHealthSweep
 }
 
 export default accountsAPI

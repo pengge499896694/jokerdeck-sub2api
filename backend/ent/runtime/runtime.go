@@ -7,6 +7,8 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/accountgroup"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweep"
+	"github.com/Wei-Shaw/sub2api/ent/accounthealthsweepitem"
 	"github.com/Wei-Shaw/sub2api/ent/announcement"
 	"github.com/Wei-Shaw/sub2api/ent/announcementread"
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
@@ -266,6 +268,116 @@ func init() {
 	accountgroupDescCreatedAt := accountgroupFields[3].Descriptor()
 	// accountgroup.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accountgroup.DefaultCreatedAt = accountgroupDescCreatedAt.Default.(func() time.Time)
+	accounthealthsweepFields := schema.AccountHealthSweep{}.Fields()
+	_ = accounthealthsweepFields
+	// accounthealthsweepDescGroupName is the schema descriptor for group_name field.
+	accounthealthsweepDescGroupName := accounthealthsweepFields[1].Descriptor()
+	// accounthealthsweep.DefaultGroupName holds the default value on creation for the group_name field.
+	accounthealthsweep.DefaultGroupName = accounthealthsweepDescGroupName.Default.(string)
+	// accounthealthsweep.GroupNameValidator is a validator for the "group_name" field. It is called by the builders before save.
+	accounthealthsweep.GroupNameValidator = accounthealthsweepDescGroupName.Validators[0].(func(string) error)
+	// accounthealthsweepDescConcurrency is the schema descriptor for concurrency field.
+	accounthealthsweepDescConcurrency := accounthealthsweepFields[3].Descriptor()
+	// accounthealthsweep.DefaultConcurrency holds the default value on creation for the concurrency field.
+	accounthealthsweep.DefaultConcurrency = accounthealthsweepDescConcurrency.Default.(int)
+	// accounthealthsweepDescSlowThresholdMs is the schema descriptor for slow_threshold_ms field.
+	accounthealthsweepDescSlowThresholdMs := accounthealthsweepFields[4].Descriptor()
+	// accounthealthsweep.DefaultSlowThresholdMs holds the default value on creation for the slow_threshold_ms field.
+	accounthealthsweep.DefaultSlowThresholdMs = accounthealthsweepDescSlowThresholdMs.Default.(int)
+	// accounthealthsweepDescTimeoutMs is the schema descriptor for timeout_ms field.
+	accounthealthsweepDescTimeoutMs := accounthealthsweepFields[5].Descriptor()
+	// accounthealthsweep.DefaultTimeoutMs holds the default value on creation for the timeout_ms field.
+	accounthealthsweep.DefaultTimeoutMs = accounthealthsweepDescTimeoutMs.Default.(int)
+	// accounthealthsweepDescModelID is the schema descriptor for model_id field.
+	accounthealthsweepDescModelID := accounthealthsweepFields[6].Descriptor()
+	// accounthealthsweep.ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
+	accounthealthsweep.ModelIDValidator = accounthealthsweepDescModelID.Validators[0].(func(string) error)
+	// accounthealthsweepDescTotal is the schema descriptor for total field.
+	accounthealthsweepDescTotal := accounthealthsweepFields[7].Descriptor()
+	// accounthealthsweep.DefaultTotal holds the default value on creation for the total field.
+	accounthealthsweep.DefaultTotal = accounthealthsweepDescTotal.Default.(int)
+	// accounthealthsweepDescSucceeded is the schema descriptor for succeeded field.
+	accounthealthsweepDescSucceeded := accounthealthsweepFields[8].Descriptor()
+	// accounthealthsweep.DefaultSucceeded holds the default value on creation for the succeeded field.
+	accounthealthsweep.DefaultSucceeded = accounthealthsweepDescSucceeded.Default.(int)
+	// accounthealthsweepDescFailedCount is the schema descriptor for failed_count field.
+	accounthealthsweepDescFailedCount := accounthealthsweepFields[9].Descriptor()
+	// accounthealthsweep.DefaultFailedCount holds the default value on creation for the failed_count field.
+	accounthealthsweep.DefaultFailedCount = accounthealthsweepDescFailedCount.Default.(int)
+	// accounthealthsweepDescSlowCount is the schema descriptor for slow_count field.
+	accounthealthsweepDescSlowCount := accounthealthsweepFields[10].Descriptor()
+	// accounthealthsweep.DefaultSlowCount holds the default value on creation for the slow_count field.
+	accounthealthsweep.DefaultSlowCount = accounthealthsweepDescSlowCount.Default.(int)
+	// accounthealthsweepDescHealthyCount is the schema descriptor for healthy_count field.
+	accounthealthsweepDescHealthyCount := accounthealthsweepFields[11].Descriptor()
+	// accounthealthsweep.DefaultHealthyCount holds the default value on creation for the healthy_count field.
+	accounthealthsweep.DefaultHealthyCount = accounthealthsweepDescHealthyCount.Default.(int)
+	// accounthealthsweepDescSkippedCount is the schema descriptor for skipped_count field.
+	accounthealthsweepDescSkippedCount := accounthealthsweepFields[12].Descriptor()
+	// accounthealthsweep.DefaultSkippedCount holds the default value on creation for the skipped_count field.
+	accounthealthsweep.DefaultSkippedCount = accounthealthsweepDescSkippedCount.Default.(int)
+	// accounthealthsweepDescCreatedBy is the schema descriptor for created_by field.
+	accounthealthsweepDescCreatedBy := accounthealthsweepFields[14].Descriptor()
+	// accounthealthsweep.DefaultCreatedBy holds the default value on creation for the created_by field.
+	accounthealthsweep.DefaultCreatedBy = accounthealthsweepDescCreatedBy.Default.(int64)
+	// accounthealthsweepDescCreatedAt is the schema descriptor for created_at field.
+	accounthealthsweepDescCreatedAt := accounthealthsweepFields[17].Descriptor()
+	// accounthealthsweep.DefaultCreatedAt holds the default value on creation for the created_at field.
+	accounthealthsweep.DefaultCreatedAt = accounthealthsweepDescCreatedAt.Default.(func() time.Time)
+	// accounthealthsweepDescUpdatedAt is the schema descriptor for updated_at field.
+	accounthealthsweepDescUpdatedAt := accounthealthsweepFields[18].Descriptor()
+	// accounthealthsweep.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	accounthealthsweep.DefaultUpdatedAt = accounthealthsweepDescUpdatedAt.Default.(func() time.Time)
+	// accounthealthsweep.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	accounthealthsweep.UpdateDefaultUpdatedAt = accounthealthsweepDescUpdatedAt.UpdateDefault.(func() time.Time)
+	accounthealthsweepitemFields := schema.AccountHealthSweepItem{}.Fields()
+	_ = accounthealthsweepitemFields
+	// accounthealthsweepitemDescAccountName is the schema descriptor for account_name field.
+	accounthealthsweepitemDescAccountName := accounthealthsweepitemFields[2].Descriptor()
+	// accounthealthsweepitem.DefaultAccountName holds the default value on creation for the account_name field.
+	accounthealthsweepitem.DefaultAccountName = accounthealthsweepitemDescAccountName.Default.(string)
+	// accounthealthsweepitem.AccountNameValidator is a validator for the "account_name" field. It is called by the builders before save.
+	accounthealthsweepitem.AccountNameValidator = accounthealthsweepitemDescAccountName.Validators[0].(func(string) error)
+	// accounthealthsweepitemDescPlatform is the schema descriptor for platform field.
+	accounthealthsweepitemDescPlatform := accounthealthsweepitemFields[3].Descriptor()
+	// accounthealthsweepitem.DefaultPlatform holds the default value on creation for the platform field.
+	accounthealthsweepitem.DefaultPlatform = accounthealthsweepitemDescPlatform.Default.(string)
+	// accounthealthsweepitem.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	accounthealthsweepitem.PlatformValidator = accounthealthsweepitemDescPlatform.Validators[0].(func(string) error)
+	// accounthealthsweepitemDescSnapshotSchedulable is the schema descriptor for snapshot_schedulable field.
+	accounthealthsweepitemDescSnapshotSchedulable := accounthealthsweepitemFields[4].Descriptor()
+	// accounthealthsweepitem.DefaultSnapshotSchedulable holds the default value on creation for the snapshot_schedulable field.
+	accounthealthsweepitem.DefaultSnapshotSchedulable = accounthealthsweepitemDescSnapshotSchedulable.Default.(bool)
+	// accounthealthsweepitemDescSnapshotStatus is the schema descriptor for snapshot_status field.
+	accounthealthsweepitemDescSnapshotStatus := accounthealthsweepitemFields[5].Descriptor()
+	// accounthealthsweepitem.DefaultSnapshotStatus holds the default value on creation for the snapshot_status field.
+	accounthealthsweepitem.DefaultSnapshotStatus = accounthealthsweepitemDescSnapshotStatus.Default.(string)
+	// accounthealthsweepitem.SnapshotStatusValidator is a validator for the "snapshot_status" field. It is called by the builders before save.
+	accounthealthsweepitem.SnapshotStatusValidator = accounthealthsweepitemDescSnapshotStatus.Validators[0].(func(string) error)
+	// accounthealthsweepitemDescLatencyMs is the schema descriptor for latency_ms field.
+	accounthealthsweepitemDescLatencyMs := accounthealthsweepitemFields[8].Descriptor()
+	// accounthealthsweepitem.DefaultLatencyMs holds the default value on creation for the latency_ms field.
+	accounthealthsweepitem.DefaultLatencyMs = accounthealthsweepitemDescLatencyMs.Default.(int)
+	// accounthealthsweepitemDescErrorCategory is the schema descriptor for error_category field.
+	accounthealthsweepitemDescErrorCategory := accounthealthsweepitemFields[9].Descriptor()
+	// accounthealthsweepitem.DefaultErrorCategory holds the default value on creation for the error_category field.
+	accounthealthsweepitem.DefaultErrorCategory = accounthealthsweepitemDescErrorCategory.Default.(string)
+	// accounthealthsweepitem.ErrorCategoryValidator is a validator for the "error_category" field. It is called by the builders before save.
+	accounthealthsweepitem.ErrorCategoryValidator = accounthealthsweepitemDescErrorCategory.Validators[0].(func(string) error)
+	// accounthealthsweepitemDescErrorMessage is the schema descriptor for error_message field.
+	accounthealthsweepitemDescErrorMessage := accounthealthsweepitemFields[10].Descriptor()
+	// accounthealthsweepitem.DefaultErrorMessage holds the default value on creation for the error_message field.
+	accounthealthsweepitem.DefaultErrorMessage = accounthealthsweepitemDescErrorMessage.Default.(string)
+	// accounthealthsweepitemDescProbeModel is the schema descriptor for probe_model field.
+	accounthealthsweepitemDescProbeModel := accounthealthsweepitemFields[11].Descriptor()
+	// accounthealthsweepitem.DefaultProbeModel holds the default value on creation for the probe_model field.
+	accounthealthsweepitem.DefaultProbeModel = accounthealthsweepitemDescProbeModel.Default.(string)
+	// accounthealthsweepitem.ProbeModelValidator is a validator for the "probe_model" field. It is called by the builders before save.
+	accounthealthsweepitem.ProbeModelValidator = accounthealthsweepitemDescProbeModel.Validators[0].(func(string) error)
+	// accounthealthsweepitemDescFinishedAt is the schema descriptor for finished_at field.
+	accounthealthsweepitemDescFinishedAt := accounthealthsweepitemFields[12].Descriptor()
+	// accounthealthsweepitem.DefaultFinishedAt holds the default value on creation for the finished_at field.
+	accounthealthsweepitem.DefaultFinishedAt = accounthealthsweepitemDescFinishedAt.Default.(func() time.Time)
 	announcementFields := schema.Announcement{}.Fields()
 	_ = announcementFields
 	// announcementDescTitle is the schema descriptor for title field.

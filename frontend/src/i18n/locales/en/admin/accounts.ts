@@ -2,6 +2,52 @@ export default {
     accounts: {
       title: 'Account Management',
       description: 'Manage AI platform accounts and credentials',
+
+      // Group account health sweep
+      healthSweep: {
+        button: 'Group health check',
+        pickGroupFirst: 'Select a group in the filter bar first, then start the check.',
+        title: 'Group account health check',
+        intro: 'Probes every account in this group. Failing accounts can be deleted directly; accounts slower than the threshold are marked \"slow\" and can be disabled in one click.',
+        slowThreshold: 'Slow threshold',
+        slowThresholdHint: 'Accounts taking at least this long are marked \"slow\" (full response time included).',
+        seconds: 's',
+        concurrency: 'Concurrency',
+        concurrencyHint: 'This group has {count} accounts, so the same number of probe requests will be sent.',
+        model: 'Probe model',
+        modelPlaceholder: 'Leave empty to use each platform default test model',
+        modelHint: 'Leave empty normally; setting a model probes every account with that model.',
+        start: 'Start check',
+        progress: 'Probed {done} / {total}',
+        status: {
+          pending: 'Pending',
+          running: 'Running',
+          completed: 'Completed',
+          failed: 'Failed',
+          cancelled: 'Cancelled'
+        },
+        verdict: {
+          failed: 'Failing',
+          slow: 'Slow',
+          healthy: 'Healthy',
+          skipped: 'Skipped'
+        },
+        columns: {
+          account: 'Account',
+          status: 'Status',
+          latency: 'Latency',
+          error: 'Error'
+        },
+        noResponse: 'No response',
+        empty: 'No accounts in this bucket',
+        selectedCount: '{count} selected',
+        disableSelected: 'Disable selected',
+        deleteSelected: 'Delete selected',
+        confirmDisable: 'Disable the {count} selected accounts? You can re-enable them at any time.',
+        confirmDelete: 'Permanently delete the {count} selected accounts? This cannot be undone.',
+        nothingToApply: 'No accounts to act on.',
+        applyDone: 'Processed {count} accounts, skipped {skipped}.'
+      },
       createAccount: 'Create Account',
       autoRefresh: 'Auto Refresh',
       enableAutoRefresh: 'Enable auto refresh',
@@ -1763,7 +1809,7 @@ export default {
         upstreamErrors: 'Upstream Errors',
         totalUpstreamErrors: '30-Day Upstream Errors',
         usageTrend: '30-Day Cost & Request Trend',
-        noData: 'No usage data available for this account'
+        noData: 'No usage data available for this account',
       },
       usageWindow: {
         statsTitle: '5-Hour Window Usage Statistics',

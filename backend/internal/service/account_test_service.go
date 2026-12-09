@@ -55,7 +55,11 @@ type TestEvent struct {
 	Model    string `json:"model,omitempty"`
 	Status   string `json:"status,omitempty"`
 	Code     string `json:"code,omitempty"`
-	ImageURL string `json:"image_url,omitempty"`
+	// HTTPStatus carries the upstream HTTP status code when the failure was
+	// produced by an upstream response. Zero means no response was received
+	// (transport error, local validation, or never sent).
+	HTTPStatus int    `json:"http_status,omitempty"`
+	ImageURL   string `json:"image_url,omitempty"`
 	// AudioURL / VideoURL are data: or https URLs for in-browser media players.
 	AudioURL string `json:"audio_url,omitempty"`
 	VideoURL string `json:"video_url,omitempty"`
@@ -3357,10 +3361,19 @@ func (s *AccountTestService) sendEvent(c *gin.Context, event TestEvent) {
 	c.Writer.Flush()
 }
 
-// sendErrorAndEnd sends an error event and ends the stream
+// sendErrorAndEnd sends an error event and ends the stream.
+//
+// The upstream status code is recovered from the message text here rather than
+// at each of the ~170 call sites: every upstream failure branch already formats
+// its message as "... returned %d: <body>" or "... status=%d ...", so parsing in
+// one place keeps the SSE contract and the structured accounting in sync.
 func (s *AccountTestService) sendErrorAndEnd(c *gin.Context, errorMsg string) error {
 	logAccountTestError(c, errorMsg)
-	s.sendEvent(c, TestEvent{Type: "error", Error: errorMsg})
+	event := TestEvent{Type: "error", Error: errorMsg}
+	if status, ok := extractUpstreamHTTPStatus(errorMsg); ok {
+		event.HTTPStatus = status
+	}
+	s.sendEvent(c, event)
 	return fmt.Errorf("%s", errorMsg)
 }
 
@@ -3378,7 +3391,7 @@ func (s *AccountTestService) RunTestBackground(ctx context.Context, accountID in
 
 	finishedAt := time.Now()
 	body := w.Body.String()
-	responseText, errMsg := parseTestSSEOutput(body)
+	responseText, errMsg, httpStatus := parseTestSSEOutput(body)
 
 	status := "success"
 	if testErr != nil || errMsg != "" {
@@ -3392,14 +3405,16 @@ func (s *AccountTestService) RunTestBackground(ctx context.Context, accountID in
 		Status:       status,
 		ResponseText: responseText,
 		ErrorMessage: errMsg,
+		HTTPStatus:   httpStatus,
 		LatencyMs:    finishedAt.Sub(startedAt).Milliseconds(),
 		StartedAt:    startedAt,
 		FinishedAt:   finishedAt,
 	}, nil
 }
 
-// parseTestSSEOutput extracts response text and error message from captured SSE output.
-func parseTestSSEOutput(body string) (responseText, errMsg string) {
+// parseTestSSEOutput extracts response text, error message, and the upstream
+// HTTP status code from captured SSE output.
+func parseTestSSEOutput(body string) (responseText, errMsg string, httpStatus int) {
 	var texts []string
 	for _, line := range strings.Split(body, "\n") {
 		line = strings.TrimSpace(line)
@@ -3418,6 +3433,9 @@ func parseTestSSEOutput(body string) (responseText, errMsg string) {
 			}
 		case "error":
 			errMsg = event.Error
+			if event.HTTPStatus > 0 {
+				httpStatus = event.HTTPStatus
+			}
 		}
 	}
 	responseText = strings.Join(texts, "")

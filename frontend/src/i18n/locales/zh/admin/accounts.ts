@@ -1862,7 +1862,53 @@ export default {
         upstreamErrors: '上游错误',
         totalUpstreamErrors: '30天上游错误',
         usageTrend: '30天费用与请求趋势',
-        noData: '该账号暂无使用数据'
+        noData: '该账号暂无使用数据',
+      },
+
+      // 分组账号体检
+      healthSweep: {
+        button: '分组体检',
+        pickGroupFirst: '请先在筛选栏选择一个分组，再发起分组体检。',
+        title: '分组账号体检',
+        intro: '对该分组下的全部账号逐个探活。报错的账号可直接删除；响应超过阈值的账号标记为「慢」，可一键停用。',
+        slowThreshold: '慢阈值',
+        slowThresholdHint: '探活耗时达到该值的账号标记为「慢」（含完整响应时间）。',
+        seconds: '秒',
+        concurrency: '并发数',
+        concurrencyHint: '当前分组共 {count} 个账号，将发出等量探活请求。',
+        model: '探测模型',
+        modelPlaceholder: '留空使用各平台默认测试模型',
+        modelHint: '留空即可；指定后所有账号都用该模型探测。',
+        start: '开始体检',
+        progress: '已探活 {done} / {total}',
+        status: {
+          pending: '等待中',
+          running: '进行中',
+          completed: '已完成',
+          failed: '失败',
+          cancelled: '已取消'
+        },
+        verdict: {
+          failed: '报错',
+          slow: '慢',
+          healthy: '健康',
+          skipped: '已跳过'
+        },
+        columns: {
+          account: '账号',
+          status: '状态码',
+          latency: '耗时',
+          error: '错误分类'
+        },
+        noResponse: '无响应',
+        empty: '该分类下没有账号',
+        selectedCount: '已选择 {count} 个账号',
+        disableSelected: '一键停用',
+        deleteSelected: '一键删除',
+        confirmDisable: '确认停用选中的 {count} 个账号？停用后可随时重新启用。',
+        confirmDelete: '确认永久删除选中的 {count} 个账号？此操作不可撤销。',
+        nothingToApply: '没有可处置的账号。',
+        applyDone: '已处理 {count} 个账号，跳过 {skipped} 个。'
       }
     },
 

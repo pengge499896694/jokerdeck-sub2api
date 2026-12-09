@@ -45,6 +45,30 @@ func (f AccountGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountGroupMutation", m)
 }
 
+// The AccountHealthSweepFunc type is an adapter to allow the use of ordinary
+// function as AccountHealthSweep mutator.
+type AccountHealthSweepFunc func(context.Context, *ent.AccountHealthSweepMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AccountHealthSweepFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AccountHealthSweepMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountHealthSweepMutation", m)
+}
+
+// The AccountHealthSweepItemFunc type is an adapter to allow the use of ordinary
+// function as AccountHealthSweepItem mutator.
+type AccountHealthSweepItemFunc func(context.Context, *ent.AccountHealthSweepItemMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AccountHealthSweepItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AccountHealthSweepItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountHealthSweepItemMutation", m)
+}
+
 // The AnnouncementFunc type is an adapter to allow the use of ordinary
 // function as Announcement mutator.
 type AnnouncementFunc func(context.Context, *ent.AnnouncementMutation) (ent.Value, error)

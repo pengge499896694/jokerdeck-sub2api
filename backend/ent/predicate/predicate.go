@@ -15,6 +15,12 @@ type Account func(*sql.Selector)
 // AccountGroup is the predicate function for accountgroup builders.
 type AccountGroup func(*sql.Selector)
 
+// AccountHealthSweep is the predicate function for accounthealthsweep builders.
+type AccountHealthSweep func(*sql.Selector)
+
+// AccountHealthSweepItem is the predicate function for accounthealthsweepitem builders.
+type AccountHealthSweepItem func(*sql.Selector)
+
 // Announcement is the predicate function for announcement builders.
 type Announcement func(*sql.Selector)
 

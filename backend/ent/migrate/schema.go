@@ -259,6 +259,90 @@ var (
 			},
 		},
 	}
+	// AccountHealthSweepsColumns holds the columns for the "account_health_sweeps" table.
+	AccountHealthSweepsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "group_id", Type: field.TypeInt64},
+		{Name: "group_name", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "running", "completed", "failed", "cancelled"}, Default: "pending"},
+		{Name: "concurrency", Type: field.TypeInt, Default: 5},
+		{Name: "slow_threshold_ms", Type: field.TypeInt, Default: 20000},
+		{Name: "timeout_ms", Type: field.TypeInt, Default: 30000},
+		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "total", Type: field.TypeInt, Default: 0},
+		{Name: "succeeded", Type: field.TypeInt, Default: 0},
+		{Name: "failed_count", Type: field.TypeInt, Default: 0},
+		{Name: "slow_count", Type: field.TypeInt, Default: 0},
+		{Name: "healthy_count", Type: field.TypeInt, Default: 0},
+		{Name: "skipped_count", Type: field.TypeInt, Default: 0},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "created_by", Type: field.TypeInt64, Default: 0},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// AccountHealthSweepsTable holds the schema information for the "account_health_sweeps" table.
+	AccountHealthSweepsTable = &schema.Table{
+		Name:       "account_health_sweeps",
+		Columns:    AccountHealthSweepsColumns,
+		PrimaryKey: []*schema.Column{AccountHealthSweepsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "accounthealthsweep_group_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AccountHealthSweepsColumns[1], AccountHealthSweepsColumns[18]},
+			},
+			{
+				Name:    "accounthealthsweep_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AccountHealthSweepsColumns[18]},
+			},
+		},
+	}
+	// AccountHealthSweepItemsColumns holds the columns for the "account_health_sweep_items" table.
+	AccountHealthSweepItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "account_name", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "platform", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "snapshot_schedulable", Type: field.TypeBool, Default: true},
+		{Name: "snapshot_status", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "verdict", Type: field.TypeEnum, Enums: []string{"healthy", "slow", "failed", "skipped"}, Default: "skipped"},
+		{Name: "http_status", Type: field.TypeInt, Nullable: true},
+		{Name: "latency_ms", Type: field.TypeInt, Default: 0},
+		{Name: "error_category", Type: field.TypeString, Size: 40, Default: ""},
+		{Name: "error_message", Type: field.TypeString, Default: "", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "probe_model", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "sweep_id", Type: field.TypeInt64},
+	}
+	// AccountHealthSweepItemsTable holds the schema information for the "account_health_sweep_items" table.
+	AccountHealthSweepItemsTable = &schema.Table{
+		Name:       "account_health_sweep_items",
+		Columns:    AccountHealthSweepItemsColumns,
+		PrimaryKey: []*schema.Column{AccountHealthSweepItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "account_health_sweep_items_account_health_sweeps_items",
+				Columns:    []*schema.Column{AccountHealthSweepItemsColumns[13]},
+				RefColumns: []*schema.Column{AccountHealthSweepsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "accounthealthsweepitem_sweep_id_account_id",
+				Unique:  true,
+				Columns: []*schema.Column{AccountHealthSweepItemsColumns[13], AccountHealthSweepItemsColumns[1]},
+			},
+			{
+				Name:    "accounthealthsweepitem_sweep_id_verdict",
+				Unique:  false,
+				Columns: []*schema.Column{AccountHealthSweepItemsColumns[13], AccountHealthSweepItemsColumns[6]},
+			},
+		},
+	}
 	// AnnouncementsColumns holds the columns for the "announcements" table.
 	AnnouncementsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2097,6 +2181,8 @@ var (
 		APIKeysTable,
 		AccountsTable,
 		AccountGroupsTable,
+		AccountHealthSweepsTable,
+		AccountHealthSweepItemsTable,
 		AnnouncementsTable,
 		AnnouncementReadsTable,
 		AuthIdentitiesTable,
@@ -2151,6 +2237,13 @@ func init() {
 	AccountGroupsTable.ForeignKeys[1].RefTable = GroupsTable
 	AccountGroupsTable.Annotation = &entsql.Annotation{
 		Table: "account_groups",
+	}
+	AccountHealthSweepsTable.Annotation = &entsql.Annotation{
+		Table: "account_health_sweeps",
+	}
+	AccountHealthSweepItemsTable.ForeignKeys[0].RefTable = AccountHealthSweepsTable
+	AccountHealthSweepItemsTable.Annotation = &entsql.Annotation{
+		Table: "account_health_sweep_items",
 	}
 	AnnouncementsTable.Annotation = &entsql.Annotation{
 		Table: "announcements",

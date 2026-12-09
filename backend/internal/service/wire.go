@@ -688,6 +688,19 @@ func ProvideScheduledTestRunnerService(
 	return svc
 }
 
+// ProvideAccountHealthSweepService creates AccountHealthSweepService and clears
+// any sweeps left "running" by a previous process.
+func ProvideAccountHealthSweepService(
+	sweepRepo AccountHealthSweepRepository,
+	accountRepo AccountRepository,
+	groupRepo GroupRepository,
+	accountTestSvc *AccountTestService,
+) *AccountHealthSweepService {
+	svc := NewAccountHealthSweepService(sweepRepo, accountRepo, groupRepo, accountTestSvc)
+	svc.RecoverInterruptedSweeps(context.Background())
+	return svc
+}
+
 // ProvideOpsScheduledReportService creates and starts OpsScheduledReportService.
 func ProvideOpsScheduledReportService(
 	opsService *OpsService,
@@ -996,6 +1009,7 @@ var ProviderSet = wire.NewSet(
 	ProvideIdempotencyCleanupService,
 	ProvideScheduledTestService,
 	ProvideScheduledTestRunnerService,
+	ProvideAccountHealthSweepService,
 	NewGroupCapacityService,
 	NewChannelService,
 	wire.Bind(new(ChannelCacheInvalidator), new(*ChannelService)),

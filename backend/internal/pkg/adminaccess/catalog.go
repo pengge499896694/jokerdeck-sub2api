@@ -43,6 +43,8 @@ var definitions = []permissionDefinition{
 	{Permission{"accounts.refresh", "刷新 OAuth 凭证", "账户", "account"}, []string{"POST /accounts/:id/refresh"}},
 	{Permission{"accounts.recover", "清除账户错误与限流状态", "账户", "account"}, []string{"POST /accounts/:id/clear-error"}},
 	{Permission{"accounts.delete", "删除账户（影响共享分组）", "账户", "account"}, []string{"DELETE /accounts/:id"}},
+	{Permission{"accounts.health_sweep.read", "发起并读取分组账号体检结果", "账户", "account"}, []string{"POST /accounts/health-sweep", "GET /accounts/health-sweep/:id"}},
+	{Permission{"accounts.health_sweep.apply", "按体检结果批量停用或删除账户", "账户", "account"}, []string{"POST /accounts/health-sweep/:id/apply"}},
 	{Permission{"accounts.groups", "调整授权分组关联", "账户", "account"}, []string{"PUT /accounts/:id"}},
 	{Permission{"groups.models.read", "读取所选分组模型白名单与候选 ID", "分组模型", "group"}, []string{"GET /groups", "GET /groups/all", "GET /groups/:id", "GET /groups/:id/model-allowlist-candidates"}},
 	{Permission{"groups.models.write", "编辑所选分组模型白名单（影响整个分组）", "分组模型", "group"}, []string{"PUT /groups/:id"}},
