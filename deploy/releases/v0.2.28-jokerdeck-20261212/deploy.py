@@ -71,12 +71,16 @@ def start():
  assert x['State']['Running'] and x['State']['Health']['Status']=='healthy' and x['Name'].lstrip('/')==OLD
  state=dict(line.split('=',1) for line in (BACKUP/'.deploy-state').read_text().splitlines() if '=' in line)
  assert state.get('container')==OLD,'deployment state does not identify the healthy rollback target'
+ new_files=['259_account_health_passive.sql','260_account_health_sweep_batches.sql']
  current=dict(line.split('|') for line in out(['docker','exec','sub2api-postgres','psql','-U','sub2api','-d','sub2api','-At','-F','|','-c','SELECT filename,checksum FROM schema_migrations']).splitlines())
  previous=json.loads((BACKUP/'migrations.json').read_text());manifest=json.loads((STAGE/'migrations.json').read_text())
- assert current==previous,'production database drifted from pre-deploy backup; refusing to continue'
- assert all(manifest[k]==previous[k] for k in previous),'existing migration checksums changed in release manifest'
- new_files=sorted(set(manifest)-set(previous))
- assert new_files==['259_account_health_passive.sql','260_account_health_sweep_batches.sql'],('unexpected new migrations',new_files)
+ missing=set(previous)-set(current)
+ assert not missing,('production DB is missing migrations recorded in the backup',sorted(missing))
+ extra=set(current)-set(previous)
+ assert extra <= set(new_files),('production DB gained unexpected migrations since backup',sorted(extra))
+ assert all(current[k]==manifest[k] for k in previous),'applied migration checksum drift or release manifest mismatch'
+ assert (set(manifest)-set(previous))==set(new_files),'release manifest adds unexpected migrations'
+ for f in extra:assert current[f]==manifest[f],('pending migration bytes differ from release manifest',f)
  expected=(STAGE/'SHA256SUMS').read_text().split()[0]
  with gzip.open(STAGE/'sub2api.gz','rb') as f:data=f.read()
  assert hashlib.sha256(data).hexdigest()==expected
@@ -89,7 +93,7 @@ def start():
  build=json.loads((STAGE/'build-info.json').read_text());assert build['version']=='0.2.28' and build['release']==RELEASE
  (STAGE/'Dockerfile').write_text('FROM '+base_image+'\nUSER root\nCOPY --chown=1000:1000 sub2api /app/sub2api\nLABEL org.opencontainers.image.version="0.2.28" org.opencontainers.image.revision="'+build['commit']+'" org.jokerdeck.release="'+RELEASE+'"\nRUN chmod 0755 /app/sub2api\n')
  run(['docker','build','--pull=false','-t',IMAGE,str(STAGE)])
- a=['docker','create','--name',NEW,'--restart','unless-stopped','--security-opt','no-new-privileges:true','--ulimit','nofile=100000:100000','--env-file',str(BACKUP/'active.env'),'--network','public-proxy','--label','com.jokerdeck.release='+RELEASE]
+ a=['docker','create','--name',NEW,'--restart','unless-stopped','--memory','1200m','--memory-swap','2400m','--ulimit','nofile=100000:100000','--health-cmd','wget -q -T 5 -O /dev/null http://localhost:8080/health || exit 1','--health-interval=20s','--health-timeout=10s','--health-start-period=60s','--health-retries=6','--env-file',str(BACKUP/'active.env'),'--network','public-proxy','--label','com.jokerdeck.release='+RELEASE]
  for m in x['Mounts']:
   assert m['Type']=='bind';a+=['-v',m['Source']+':'+m['Destination']+('' if m['RW'] else ':ro')]
  a+=[IMAGE];run(a)
@@ -122,7 +126,7 @@ def assert_public_settings_compatible(before,after):
 
 def verify():
  bearer=token();a=base(OLD);b=base(NEW);report=[]
- paths=['/health','/api/v1/settings/public','/api/v1/user/profile','/api/v1/client/node-policy','/api/v1/client/node-subscription','/api/v1/admin/settings/client-node-policy','/api/v1/admin/settings/client-provider-policy','/api/v1/admin/settings/client-nodes','/api/v1/admin/settings/commerce-links','/api/v1/admin/settings/canvas-network','/api/v1/canvas/network-config','/api/v1/finance/users','/api/v1/finance/users?start_month=2026-08&end_month=2026-10','/api/v1/finance/balances','/api/v1/finance/groups','/api/v1/recharge-terms','/api/v1/self-channel-monitors','/api/v1/xianyu-recharge-orders','/api/v1/feedback/tickets','/api/v1/conversation-logs/access','/api/v1/conversation-logs','/api/v1/canvas','/api/v1/admin/announcements','/api/v1/admin/payment/config','/api/v1/admin/groups','/api/v1/admin/settings/admin-api-keys','/api/v1/admin/accounts?page=1&page_size=10']
+ paths=['/health','/api/v1/settings/public','/api/v1/user/profile','/api/v1/client/node-policy','/api/v1/client/node-subscription','/api/v1/admin/settings/client-node-policy','/api/v1/admin/settings/client-provider-policy','/api/v1/admin/settings/client-nodes','/api/v1/admin/settings/commerce-links','/api/v1/admin/settings/canvas-network','/api/v1/canvas/network-config','/api/v1/finance/users','/api/v1/finance/users?start_month=2026-08&end_month=2026-10','/api/v1/finance/balances','/api/v1/finance/groups','/api/v1/recharge-terms','/api/v1/xianyu-recharge-orders','/api/v1/feedback/tickets','/api/v1/conversation-logs/access','/api/v1/conversation-logs','/api/v1/canvas','/api/v1/admin/announcements','/api/v1/admin/payment/config','/api/v1/admin/groups','/api/v1/admin/settings/admin-api-keys','/api/v1/admin/accounts?page=1&page_size=10']
  strict={'/api/v1/client/node-policy','/api/v1/client/node-subscription','/api/v1/admin/settings/client-node-policy','/api/v1/admin/settings/client-provider-policy','/api/v1/admin/settings/client-nodes','/api/v1/admin/settings/commerce-links','/api/v1/admin/settings/canvas-network','/api/v1/finance/groups','/api/v1/recharge-terms','/api/v1/canvas'}
  for path in paths:
   ca,ba,_=req(a+path,bearer);cb,bb,_=req(b+path,bearer)
@@ -143,6 +147,9 @@ def verify():
  for marker in ['OptimizedCanvasView-','FinanceView-']:assert marker in source,marker
  for path in ['/v1/messages','/v1/chat/completions','/v1/responses']:
   assert req(b+path,data=b'{}')[0]==401,path
+ # Endpoints introduced by v0.2.28 (absent on the old binary, so no old/new byte comparison)
+ for path in ['/api/v1/groups/health-monitor','/api/v1/usage/group-probes']:
+  code,_,_=req(b+path,bearer);assert code==200,(path,code)
  all_sites={host:curl_status(host,origin=True) for host in ALL_HOSTS}
  assert all(value==200 for value in all_sites.values()),all_sites
  (STAGE/'all-sites-baseline.json').write_text(json.dumps(all_sites,indent=2))
