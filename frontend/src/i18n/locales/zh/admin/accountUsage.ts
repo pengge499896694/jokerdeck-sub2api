@@ -3,7 +3,9 @@ export default {
     title: '账号消费明细',
     description: '按日期、账号、API Key 与模型查看 Token 用量和费用，可查询并导出 Excel。',
     accountEmail: '账号',
-    accountEmailPlaceholder: '搜索账号邮箱，如 hry@163.com',
+    // vue-i18n treats a bare "@" as linked-message syntax; a literal must be
+    // wrapped: {'@'}. Without this the locale fails to compile at runtime.
+    accountEmailPlaceholder: "搜索账号邮箱，如 hry{'@'}163.com",
     dateRange: '时间范围',
     apiKeyFilter: 'API Key',
     allApiKeys: '全部 API Key',

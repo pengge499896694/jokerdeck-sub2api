@@ -2830,19 +2830,19 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		// retain the legacy local catalog below so the test dialog remains usable.
 		if h.accountTestService != nil {
 			if models, fetchErr := h.accountTestService.FetchOpenAIAccountModels(c.Request.Context(), account); fetchErr == nil {
-				response.Success(c, models)
+				respondHealthFilteredModels(c, account, models)
 				return
 			}
 		}
 		// OpenAI 自动透传会绕过常规模型改写，测试/模型列表也应回落到默认模型集。
 		if account.IsOpenAIPassthroughEnabled() {
-			response.Success(c, openai.DefaultModels)
+			respondHealthFilteredModels(c, account, openai.DefaultModels)
 			return
 		}
 
 		mapping := account.GetModelMapping()
 		if len(mapping) == 0 {
-			response.Success(c, openai.DefaultModels)
+			respondHealthFilteredModels(c, account, openai.DefaultModels)
 			return
 		}
 
@@ -2866,7 +2866,7 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 				})
 			}
 		}
-		response.Success(c, models)
+		respondHealthFilteredModels(c, account, models)
 		return
 	}
 
@@ -2877,17 +2877,17 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		// channel cannot serve.
 		if account.IsOAuth() {
 			if account.IsGeminiGoogleOne() {
-				response.Success(c, geminicli.GoogleOneModels)
+				respondHealthFilteredModels(c, account, geminicli.GoogleOneModels)
 				return
 			}
-			response.Success(c, geminicli.DefaultModels)
+			respondHealthFilteredModels(c, account, geminicli.DefaultModels)
 			return
 		}
 
 		// For API Key accounts: return models based on model_mapping
 		mapping := account.GetModelMapping()
 		if len(mapping) == 0 {
-			response.Success(c, geminicli.DefaultModels)
+			respondHealthFilteredModels(c, account, geminicli.DefaultModels)
 			return
 		}
 
@@ -2910,13 +2910,13 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 				})
 			}
 		}
-		response.Success(c, models)
+		respondHealthFilteredModels(c, account, models)
 		return
 	}
 
 	// Explicit account mappings expose their request-side names to connectivity tests.
 	if account.Platform == service.PlatformAntigravity {
-		response.Success(c, antigravityAccountTestModels(account.Credentials["model_mapping"]))
+		respondHealthFilteredModels(c, account, antigravityAccountTestModels(account.Credentials["model_mapping"]))
 		return
 	}
 
@@ -2932,13 +2932,13 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 			hasExplicitMapping = len(rawMapping) > 0
 		}
 		if !hasExplicitMapping {
-			response.Success(c, defaultModels)
+			respondHealthFilteredModels(c, account, defaultModels)
 			return
 		}
 
 		mapping := account.GetModelMapping()
 		if len(mapping) == 0 {
-			response.Success(c, defaultModels)
+			respondHealthFilteredModels(c, account, defaultModels)
 			return
 		}
 
@@ -2966,13 +2966,13 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 				DisplayName: requestedModel,
 			})
 		}
-		response.Success(c, models)
+		respondHealthFilteredModels(c, account, models)
 		return
 	}
 
 	// TypeSafe accounts serve only the native System One model.
 	if account.IsTypeSafe() {
-		response.Success(c, []claude.Model{{ID: typesafe.JevLatestModel, Type: "model", DisplayName: typesafe.JevLatestModel}})
+		respondHealthFilteredModels(c, account, []claude.Model{{ID: typesafe.JevLatestModel, Type: "model", DisplayName: typesafe.JevLatestModel}})
 		return
 	}
 
@@ -2985,14 +2985,14 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		for _, id := range allowed {
 			models = append(models, claude.Model{ID: id, Type: "model", DisplayName: id})
 		}
-		response.Success(c, models)
+		respondHealthFilteredModels(c, account, models)
 		return
 	}
 
 	// Handle Claude/Anthropic accounts
 	// For OAuth and Setup-Token accounts: return default models
 	if account.IsOAuth() {
-		response.Success(c, claude.DefaultModels)
+		respondHealthFilteredModels(c, account, claude.DefaultModels)
 		return
 	}
 
@@ -3000,7 +3000,7 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 	mapping := account.GetModelMapping()
 	if len(mapping) == 0 {
 		// No mapping configured, return default models
-		response.Success(c, claude.DefaultModels)
+		respondHealthFilteredModels(c, account, claude.DefaultModels)
 		return
 	}
 
@@ -3027,7 +3027,7 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		}
 	}
 
-	response.Success(c, models)
+	respondHealthFilteredModels(c, account, models)
 }
 
 // antigravityAccountTestModels uses the stored mapping rather than GetModelMapping,

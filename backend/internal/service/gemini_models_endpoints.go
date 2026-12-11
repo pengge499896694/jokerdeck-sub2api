@@ -106,6 +106,9 @@ func (s *GeminiMessagesCompatService) DeclaredModelIDs(ctx context.Context, grou
 			return nil, nil
 		}
 		for model := range mapping {
+			if accounts[i].IsHealthProbeModelBlocked(model) {
+				continue
+			}
 			seen[model] = struct{}{}
 		}
 	}

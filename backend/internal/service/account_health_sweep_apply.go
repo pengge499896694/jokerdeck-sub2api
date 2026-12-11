@@ -30,14 +30,14 @@ type ApplyHealthSweepInput struct {
 
 // ApplyHealthSweepResult reports what a dry run would touch, or what it did.
 type ApplyHealthSweepResult struct {
-	SweepID      int64   `json:"sweep_id"`
-	Action       string  `json:"action"`
-	Verdict      string  `json:"verdict"`
-	DryRun       bool    `json:"dry_run"`
-	WouldAffect  []int64 `json:"would_affect"`
-	AppliedIDs   []int64 `json:"applied_ids"`
-	SkippedIDs   []int64 `json:"skipped_ids"`
-	SkippedWhy   []string `json:"skipped_reasons"`
+	SweepID     int64    `json:"sweep_id"`
+	Action      string   `json:"action"`
+	Verdict     string   `json:"verdict"`
+	DryRun      bool     `json:"dry_run"`
+	WouldAffect []int64  `json:"would_affect"`
+	AppliedIDs  []int64  `json:"applied_ids"`
+	SkippedIDs  []int64  `json:"skipped_ids"`
+	SkippedWhy  []string `json:"skipped_reasons"`
 }
 
 // ApplySweep disables or deletes the accounts that landed in a given bucket.
@@ -50,19 +50,23 @@ type ApplyHealthSweepResult struct {
 //     that changed since the probe are skipped rather than mishandled.
 func (s *AccountHealthSweepService) ApplySweep(ctx context.Context, input ApplyHealthSweepInput) (*ApplyHealthSweepResult, error) {
 	verdict := strings.TrimSpace(input.Verdict)
-	switch verdict {
-	case HealthSweepVerdictFailed, HealthSweepVerdictSlow, HealthSweepVerdictHealthy:
-	default:
-		return nil, infraerrors.BadRequest("ACCOUNT_HEALTH_SWEEP_INVALID_VERDICT",
-			"verdict must be one of failed, slow, healthy")
-	}
-
 	action := strings.TrimSpace(input.Action)
 	switch action {
 	case HealthSweepActionDisable, HealthSweepActionDelete:
 	default:
 		return nil, infraerrors.BadRequest("ACCOUNT_HEALTH_SWEEP_INVALID_ACTION",
 			"action must be disable or delete")
+	}
+	switch verdict {
+	case HealthSweepVerdictFailed, HealthSweepVerdictSlow, HealthSweepVerdictHealthy:
+	case HealthSweepVerdictSkipped:
+		if action != HealthSweepActionDelete {
+			return nil, infraerrors.BadRequest("ACCOUNT_HEALTH_SWEEP_INVALID_VERDICT",
+				"skipped accounts can only be deleted")
+		}
+	default:
+		return nil, infraerrors.BadRequest("ACCOUNT_HEALTH_SWEEP_INVALID_VERDICT",
+			"verdict must be one of failed, slow, healthy, skipped")
 	}
 
 	sweep, err := s.sweepRepo.GetSweep(ctx, input.SweepID)
@@ -85,9 +89,9 @@ func (s *AccountHealthSweepService) ApplySweep(ctx context.Context, input ApplyH
 		Action:      action,
 		Verdict:     verdict,
 		DryRun:      input.DryRun,
-		WouldAffect: targets,
-		SkippedIDs:  skippedIDs,
-		SkippedWhy:  skippedWhy,
+		WouldAffect: append([]int64{}, targets...),
+		SkippedIDs:  append([]int64{}, skippedIDs...),
+		SkippedWhy:  append([]string{}, skippedWhy...),
 		AppliedIDs:  []int64{},
 	}
 

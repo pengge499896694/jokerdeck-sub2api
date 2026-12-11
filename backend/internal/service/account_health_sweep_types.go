@@ -16,37 +16,40 @@ const (
 
 // Health sweep defaults.
 const (
-	HealthSweepDefaultConcurrency      = 5
-	HealthSweepMaxConcurrency          = 20
-	HealthSweepDefaultSlowThresholdMs  = 20000
-	HealthSweepDefaultTimeoutMs        = 30000
-	HealthSweepMaxTimeoutMs            = 300000
-	HealthSweepMaxErrorLength          = 2000
-	HealthSweepRetention               = 30 * 24 * time.Hour
+	HealthSweepDefaultConcurrency     = 5
+	HealthSweepMaxConcurrency         = 20
+	HealthSweepDefaultSlowThresholdMs = 20000
+	HealthSweepDefaultTimeoutMs       = 30000
+	HealthSweepMaxTimeoutMs           = 300000
+	HealthSweepMaxErrorLength         = 2000
+	HealthSweepRetention              = 30 * 24 * time.Hour
 )
 
 // AccountHealthSweep is one "test every account in this group" run.
 type AccountHealthSweep struct {
-	ID              int64      `json:"id"`
-	GroupID         int64      `json:"group_id"`
-	GroupName       string     `json:"group_name"`
-	Status          string     `json:"status"`
-	Concurrency     int        `json:"concurrency"`
-	SlowThresholdMs int        `json:"slow_threshold_ms"`
-	TimeoutMs       int        `json:"timeout_ms"`
-	ModelID         string     `json:"model_id"`
-	Total           int        `json:"total"`
-	Succeeded       int        `json:"succeeded"`
-	FailedCount     int        `json:"failed_count"`
-	SlowCount       int        `json:"slow_count"`
-	HealthyCount    int        `json:"healthy_count"`
-	SkippedCount    int        `json:"skipped_count"`
-	ErrorMessage    string     `json:"error_message,omitempty"`
-	CreatedBy       int64      `json:"created_by"`
-	StartedAt       *time.Time `json:"started_at"`
-	FinishedAt      *time.Time `json:"finished_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID              int64             `json:"id"`
+	GroupID         int64             `json:"group_id"`
+	GroupName       string            `json:"group_name"`
+	// BatchID 非空表示这是"巡检所选分组"批次中的一个子任务。
+	BatchID         string            `json:"batch_id,omitempty"`
+	Status          string            `json:"status"`
+	Concurrency     int               `json:"concurrency"`
+	SlowThresholdMs int               `json:"slow_threshold_ms"`
+	TimeoutMs       int               `json:"timeout_ms"`
+	ModelID         string            `json:"model_id"`
+	AccountModelIDs map[string]string `json:"account_model_ids"`
+	Total           int               `json:"total"`
+	Succeeded       int               `json:"succeeded"`
+	FailedCount     int               `json:"failed_count"`
+	SlowCount       int               `json:"slow_count"`
+	HealthyCount    int               `json:"healthy_count"`
+	SkippedCount    int               `json:"skipped_count"`
+	ErrorMessage    string            `json:"error_message,omitempty"`
+	CreatedBy       int64             `json:"created_by"`
+	StartedAt       *time.Time        `json:"started_at"`
+	FinishedAt      *time.Time        `json:"finished_at"`
+	CreatedAt       time.Time         `json:"created_at"`
+	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
 // AccountHealthSweepItem is the per-account outcome of a probe.
@@ -69,12 +72,18 @@ type AccountHealthSweepItem struct {
 
 // CreateAccountHealthSweepInput is the validated input for a new sweep.
 type CreateAccountHealthSweepInput struct {
-	GroupID         int64
-	Concurrency     int
-	SlowThresholdMs int
-	TimeoutMs       int
-	ModelID         string
-	CreatedBy       int64
+	GroupID int64
+	// BatchID 由多分组巡检传入，用于把各分组的子任务归到同一批次。
+	BatchID string
+	// Nil tests the whole group; a non-empty list tests only these accounts.
+	AccountIDs             []int64
+	Concurrency            int
+	SlowThresholdMs        int
+	TimeoutMs              int
+	ModelID                string
+	AccountModelIDs        map[string]string
+	AccountModelCandidates map[string][]string
+	CreatedBy              int64
 }
 
 // AccountHealthSweepRepository persists sweeps and their items.

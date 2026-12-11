@@ -6,12 +6,40 @@ import (
 	"io"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/stretchr/testify/require"
 )
+
+// The dumper tests need *some* child process that writes a known payload to
+// stdout and optionally exits non-zero. Hard-coding `sh -c ...` made these
+// tests fail on Windows, where no such executable exists.
+//
+// The helper therefore picks a shell per platform. Payloads are alphanumeric
+// and hyphen-free, so neither shell needs quoting.
+func isWindowsShell() bool { return runtime.GOOS == "windows" }
+
+// dumperCommand returns a command that writes payload to stdout, exiting with
+// status 7 when fail is set.
+func dumperCommand(ctx context.Context, payload string, fail bool) *exec.Cmd {
+	if isWindowsShell() {
+		// cmd 的 echo 带换行、set /p 退出码为 1，都不适合做字节精确断言；
+		// PowerShell 的 [Console]::Write 精确且退出码干净。
+		script := "[Console]::Write('" + payload + "')"
+		if fail {
+			script += "; exit 7"
+		}
+		return exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command", script)
+	}
+	script := "printf " + payload
+	if fail {
+		script += "; exit 7"
+	}
+	return exec.CommandContext(ctx, "sh", "-c", script)
+}
 
 func newTestPgDumper(t *testing.T, commandContext func(context.Context, string, ...string) *exec.Cmd) (*PgDumper, sqlmock.Sqlmock) {
 	t.Helper()
@@ -52,7 +80,7 @@ func TestPgDumperHoldsMigrationLockThroughReaderClose(t *testing.T) {
 		require.Equal(t, "pg_dump", name)
 		require.Contains(t, args, "--clean")
 		require.NoError(t, mock.ExpectationsWereMet(), "migration lock must be acquired before pg_dump is created")
-		return exec.CommandContext(ctx, "sh", "-c", "printf backup-data")
+		return dumperCommand(ctx, "backup-data", false)
 	})
 	mock = createdMock
 	expectBackupMigrationLock(mock)
@@ -101,7 +129,7 @@ func TestPgDumperReleasesMigrationLockWhenProcessStartFails(t *testing.T) {
 
 func TestPgDumperReleasesMigrationLockWhenProcessFails(t *testing.T) {
 	dumper, mock := newTestPgDumper(t, func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-		return exec.CommandContext(ctx, "sh", "-c", "printf partial-backup; exit 7")
+		return dumperCommand(ctx, "partial-backup", true)
 	})
 	expectBackupMigrationLock(mock)
 
@@ -117,7 +145,7 @@ func TestPgDumperReleasesMigrationLockWhenProcessFails(t *testing.T) {
 
 func TestPgDumperReportsUnlockFailureAndDiscardsConnection(t *testing.T) {
 	dumper, mock := newTestPgDumper(t, func(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-		return exec.CommandContext(ctx, "sh", "-c", "printf backup-data")
+		return dumperCommand(ctx, "backup-data", false)
 	})
 	expectBackupMigrationLock(mock)
 

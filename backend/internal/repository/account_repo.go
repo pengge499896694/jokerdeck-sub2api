@@ -2821,10 +2821,11 @@ func (r *accountRepository) SetSchedulable(ctx context.Context, id int64, schedu
 	if scoped := r.accountTransactionScope(ctx); scoped != r {
 		return scoped.SetSchedulable(ctx, id, schedulable)
 	}
-	_, err := r.client.Account.Update().
-		Where(dbaccount.IDEQ(id)).
-		SetSchedulable(schedulable).
-		Save(ctx)
+	_, err := clientFromContext(ctx, r.client).ExecContext(ctx, `
+		UPDATE accounts SET schedulable = $1,
+			extra = COALESCE(extra, '{}'::jsonb) || '{"health_probe_auto_disabled":false}'::jsonb,
+			updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL`, schedulable, id)
 	if err != nil {
 		return err
 	}
@@ -2835,6 +2836,35 @@ func (r *accountRepository) SetSchedulable(ctx context.Context, id int64, schedu
 		r.syncSchedulerAccountSnapshot(ctx, id)
 	}
 	return nil
+}
+
+// SetHealthProbeSchedulable applies ownership and scheduling in one statement.
+// A concurrent manual stop (false + no ownership) prevents automatic recovery.
+func (r *accountRepository) SetHealthProbeSchedulable(ctx context.Context, id int64, schedulable bool) (bool, error) {
+	if scoped := r.accountTransactionScope(ctx); scoped != r {
+		return scoped.SetHealthProbeSchedulable(ctx, id, schedulable)
+	}
+	result, err := clientFromContext(ctx, r.client).ExecContext(ctx, `
+		UPDATE accounts SET schedulable = $1,
+			status = CASE WHEN $1::boolean THEN 'active' ELSE status END,
+			error_message = CASE WHEN $1::boolean THEN '' ELSE error_message END,
+			extra = COALESCE(extra, '{}'::jsonb) || jsonb_build_object('health_probe_auto_disabled', NOT $1::boolean),
+			updated_at = NOW()
+		WHERE id = $2 AND deleted_at IS NULL AND status IN ('active', 'error')
+			AND (expires_at IS NULL OR expires_at > NOW())
+			AND (schedulable = TRUE OR extra->>'health_probe_auto_disabled' = 'true')`, schedulable, id)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	if err != nil || n == 0 {
+		return false, err
+	}
+	if err := enqueueSchedulerOutbox(ctx, r.sql, service.SchedulerOutboxEventAccountChanged, &id, nil, nil); err != nil {
+		logger.LegacyPrintf("repository.account", "health scheduling outbox: account=%d err=%v", id, err)
+	}
+	r.syncSchedulerAccountSnapshot(ctx, id)
+	return true, nil
 }
 
 func (r *accountRepository) AutoPauseExpiredAccounts(ctx context.Context, now time.Time) (int64, error) {

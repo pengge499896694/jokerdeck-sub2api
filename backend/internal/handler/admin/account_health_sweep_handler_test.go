@@ -1,4 +1,4 @@
-﻿package admin
+package admin
 
 import (
 	"bytes"
@@ -63,8 +63,12 @@ func (r *handlerSweepRepo) SaveItem(_ context.Context, item *service.AccountHeal
 	return nil
 }
 
-func (r *handlerSweepRepo) RecoverInterruptedSweeps(context.Context, string) (int64, error) { return 0, nil }
-func (r *handlerSweepRepo) DeleteSweepsBefore(context.Context, time.Time) (int64, error)     { return 0, nil }
+func (r *handlerSweepRepo) RecoverInterruptedSweeps(context.Context, string) (int64, error) {
+	return 0, nil
+}
+func (r *handlerSweepRepo) DeleteSweepsBefore(context.Context, time.Time) (int64, error) {
+	return 0, nil
+}
 
 type handlerAccountRepo struct {
 	service.AccountRepository
@@ -144,6 +148,30 @@ func TestHealthSweepHandlerCreateRejectsMissingGroup(t *testing.T) {
 	router, _, _, _ := newSweepRouter(t)
 	rec := doSweepJSON(t, router, http.MethodPost, "/accounts/health-sweep", `{}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestHealthSweepHandlerCreateUsesAccountSelection(t *testing.T) {
+	router, _, repo, accounts := newSweepRouter(t)
+	accounts.accounts[2] = &service.Account{ID: 2, Name: "selected", Platform: service.PlatformOpenAI, Status: service.StatusActive, Schedulable: true}
+	rec := doSweepJSON(t, router, http.MethodPost, "/accounts/health-sweep", `{"group_id":3,"account_ids":[2],"account_model_ids":{"2":"gpt-test"}}`)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	require.Eventually(t, func() bool {
+		current, _ := repo.GetSweep(context.Background(), 7)
+		return current != nil && current.Status == service.HealthSweepStatusCompleted
+	}, 5*time.Second, 10*time.Millisecond)
+	items, err := repo.ListItems(context.Background(), 7)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, int64(2), items[0].AccountID)
+}
+
+func TestHealthSweepHandlerCreateRejectsEmptyOrForeignSelection(t *testing.T) {
+	for _, body := range []string{`{"group_id":3,"account_ids":[]}`, `{"group_id":3,"account_ids":[99]}`} {
+		router, _, repo, _ := newSweepRouter(t)
+		rec := doSweepJSON(t, router, http.MethodPost, "/accounts/health-sweep", body)
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		require.Nil(t, repo.sweep)
+	}
 }
 
 func TestHealthSweepHandlerRejectsInvalidSweepID(t *testing.T) {

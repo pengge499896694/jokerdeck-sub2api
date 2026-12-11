@@ -22,11 +22,12 @@ type ScheduledTestPlan struct {
 
 // ScheduledTestResult represents a single test execution result.
 type ScheduledTestResult struct {
-	ID           int64     `json:"id"`
-	PlanID       int64     `json:"plan_id"`
-	Status       string    `json:"status"`
-	ResponseText string    `json:"response_text"`
-	ErrorMessage string    `json:"error_message"`
+	Usage        HealthProbeUsage `json:"usage"`
+	ID           int64            `json:"id"`
+	PlanID       int64            `json:"plan_id"`
+	Status       string           `json:"status"`
+	ResponseText string           `json:"response_text"`
+	ErrorMessage string           `json:"error_message"`
 	// HTTPStatus is the upstream HTTP status code observed by the probe, or 0
 	// when no upstream response was received (transport error / timeout).
 	HTTPStatus int       `json:"http_status"`

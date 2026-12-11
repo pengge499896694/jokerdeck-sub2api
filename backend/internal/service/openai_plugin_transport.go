@@ -31,9 +31,11 @@ func (s *AccountTestService) doOpenAIAccountTestUpstream(
 	account *Account,
 	useTLSFallback bool,
 ) (*http.Response, error) {
+	prepareHealthProbeRequest(request)
 	if s.pluginManager != nil {
 		response, handled, err := s.pluginManager.RoundTripOpenAIOAuth(request.Context(), request, proxyURL, account)
 		if handled {
+			captureHealthProbeResponse(request.Context(), response)
 			return response, err
 		}
 	}

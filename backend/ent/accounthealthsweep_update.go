@@ -161,6 +161,12 @@ func (_u *AccountHealthSweepUpdate) ClearModelID() *AccountHealthSweepUpdate {
 	return _u
 }
 
+// SetAccountModelIds sets the "account_model_ids" field.
+func (_u *AccountHealthSweepUpdate) SetAccountModelIds(v map[string]string) *AccountHealthSweepUpdate {
+	_u.mutation.SetAccountModelIds(v)
+	return _u
+}
+
 // SetTotal sets the "total" field.
 func (_u *AccountHealthSweepUpdate) SetTotal(v int) *AccountHealthSweepUpdate {
 	_u.mutation.ResetTotal()
@@ -519,6 +525,9 @@ func (_u *AccountHealthSweepUpdate) sqlSave(ctx context.Context) (_node int, err
 	if _u.mutation.ModelIDCleared() {
 		_spec.ClearField(accounthealthsweep.FieldModelID, field.TypeString)
 	}
+	if value, ok := _u.mutation.AccountModelIds(); ok {
+		_spec.SetField(accounthealthsweep.FieldAccountModelIds, field.TypeJSON, value)
+	}
 	if value, ok := _u.mutation.Total(); ok {
 		_spec.SetField(accounthealthsweep.FieldTotal, field.TypeInt, value)
 	}
@@ -776,6 +785,12 @@ func (_u *AccountHealthSweepUpdateOne) SetNillableModelID(v *string) *AccountHea
 // ClearModelID clears the value of the "model_id" field.
 func (_u *AccountHealthSweepUpdateOne) ClearModelID() *AccountHealthSweepUpdateOne {
 	_u.mutation.ClearModelID()
+	return _u
+}
+
+// SetAccountModelIds sets the "account_model_ids" field.
+func (_u *AccountHealthSweepUpdateOne) SetAccountModelIds(v map[string]string) *AccountHealthSweepUpdateOne {
+	_u.mutation.SetAccountModelIds(v)
 	return _u
 }
 
@@ -1166,6 +1181,9 @@ func (_u *AccountHealthSweepUpdateOne) sqlSave(ctx context.Context) (_node *Acco
 	}
 	if _u.mutation.ModelIDCleared() {
 		_spec.ClearField(accounthealthsweep.FieldModelID, field.TypeString)
+	}
+	if value, ok := _u.mutation.AccountModelIds(); ok {
+		_spec.SetField(accounthealthsweep.FieldAccountModelIds, field.TypeJSON, value)
 	}
 	if value, ok := _u.mutation.Total(); ok {
 		_spec.SetField(accounthealthsweep.FieldTotal, field.TypeInt, value)

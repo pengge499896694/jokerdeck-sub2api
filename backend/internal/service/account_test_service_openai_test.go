@@ -531,6 +531,19 @@ func TestAccountTestService_OpenAI401SetsPermanentErrorOnly(t *testing.T) {
 	require.Nil(t, account.RateLimitResetAt)
 }
 
+func TestAccountTestService_HealthProbeDoesNotSetAccountError(t *testing.T) {
+	ctx, _ := newTestContext()
+	ctx.Request = ctx.Request.WithContext(context.WithValue(ctx.Request.Context(), accountHealthProbeContextKey{}, true))
+	repo := &openAIAccountTestRepo{}
+	upstream := &queuedHTTPUpstream{responses: []*http.Response{newJSONResponse(http.StatusUnauthorized, `{"error":"model token rejected"}`)}}
+	svc := &AccountTestService{accountRepo: repo, httpUpstream: upstream}
+	account := &Account{ID: 80, Platform: PlatformOpenAI, Type: AccountTypeOAuth, Status: StatusActive, Concurrency: 1, Credentials: map[string]any{"access_token": "test-token"}}
+	require.Error(t, svc.testOpenAIAccountConnection(ctx, account, "gpt-6.1-sol", "", ""))
+	require.Zero(t, repo.setErrorID)
+	svc.reconcileOpenAI429State(ctx.Request.Context(), account, http.Header{}, []byte(`{"error":{"reset_at":1234567890}}`))
+	require.Zero(t, repo.rateLimitedID)
+}
+
 func TestAccountTestService_OpenAIAPIKeyResponsesUsesCodexProbeHeaders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	ctx, _ := newTestContext()

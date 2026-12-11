@@ -603,8 +603,11 @@ export async function setSchedulable(id: number, schedulable: boolean): Promise<
  * @param id - Account ID
  * @returns List of available models for this account
  */
-export async function getAvailableModels(id: number): Promise<ClaudeModel[]> {
-  const { data } = await apiClient.get<ClaudeModel[]>(`/admin/accounts/${id}/models`)
+export async function getAvailableModels(id: number, options?: { signal?: AbortSignal; includeBlocked?: boolean }): Promise<ClaudeModel[]> {
+  const { data } = await apiClient.get<ClaudeModel[]>(`/admin/accounts/${id}/models`, {
+    params: options?.includeBlocked ? { include_blocked: true } : undefined,
+    signal: options?.signal
+  })
   return data
 }
 
@@ -1165,6 +1168,8 @@ export interface HealthSweep {
   slow_threshold_ms: number
   timeout_ms: number
   model_id: string
+  account_model_ids: Record<string, string>
+  account_model_candidates?: Record<string, string[]>
   total: number
   succeeded: number
   failed_count: number
@@ -1207,21 +1212,24 @@ export interface ApplyHealthSweepResult {
   action: HealthSweepAction
   verdict: HealthSweepVerdict
   dry_run: boolean
-  would_affect: number[]
-  applied_ids: number[]
-  skipped_ids: number[]
-  skipped_reasons: string[]
+  would_affect: number[] | null
+  applied_ids: number[] | null
+  skipped_ids: number[] | null
+  skipped_reasons: string[] | null
 }
 
 export interface CreateHealthSweepRequest {
   group_id: number
+  account_ids?: number[]
   concurrency?: number
   slow_threshold_ms?: number
   timeout_ms?: number
   model_id?: string
+  account_model_ids: Record<string, string>
+  account_model_candidates?: Record<string, string[]>
 }
 
-/** 对分组内全部账号发起体检；立即返回，后台执行。 */
+/** 对分组内全部或指定账号发起体检；立即返回，后台执行。 */
 export async function createHealthSweep(req: CreateHealthSweepRequest): Promise<HealthSweep> {
   const { data } = await apiClient.post<HealthSweep>('/admin/accounts/health-sweep', req)
   return data
@@ -1242,7 +1250,7 @@ export async function getHealthSweep(id: number, options?: { signal?: AbortSigna
 export async function applyHealthSweep(
   id: number,
   req: {
-    verdict: Exclude<HealthSweepVerdict, 'skipped'>
+    verdict: HealthSweepVerdict
     action: HealthSweepAction
     account_ids?: number[]
     confirm_count?: number
@@ -1250,6 +1258,74 @@ export async function applyHealthSweep(
   }
 ): Promise<ApplyHealthSweepResult> {
   const { data } = await apiClient.post<ApplyHealthSweepResult>(`/admin/accounts/health-sweep/${id}/apply`, req)
+  return data
+}
+
+/** 多分组巡检：批次内每个分组各一条子任务。 */
+export interface HealthSweepBatch {
+  id: string
+  initiator: 'admin' | 'user'
+  initiator_id: number
+  status: 'running' | 'completed' | 'failed' | 'cancelled'
+  /** 整批共享预算上限（美元）。 */
+  budget_usd: number
+  /** 实际发出的探测请求数。 */
+  requests: number
+  /** 按上游返回 token 计算的实际费用（美元）。 */
+  cost_usd: number
+  error_message?: string
+  created_at: string
+  finished_at: string | null
+}
+
+export interface HealthSweepBatchGroup {
+  group_id: number
+  group_name: string
+  sweep_id: number
+  status: string
+  total: number
+  completed: number
+  healthy: number
+  failed: number
+  slow: number
+  skipped: number
+  error_message?: string
+}
+
+export interface HealthSweepBatchDetail {
+  batch: HealthSweepBatch
+  groups: HealthSweepBatchGroup[]
+  progress: {
+    groups_total: number
+    groups_completed: number
+    accounts_total: number
+    accounts_done: number
+    running: boolean
+  }
+}
+
+export interface CreateHealthSweepBatchRequest {
+  /** 空数组表示当前可见的全部启用分组。 */
+  group_ids: number[]
+  concurrency?: number
+  slow_threshold_ms?: number
+  timeout_ms?: number
+  model_id?: string
+  /** 整批共享预算上限；0 使用后端默认值。 */
+  budget_usd?: number
+}
+
+/** 发起"巡检所选分组"，立即返回批次，后台逐组执行。 */
+export async function createHealthSweepBatch(req: CreateHealthSweepBatchRequest): Promise<HealthSweepBatch> {
+  const { data } = await apiClient.post<HealthSweepBatch>('/admin/accounts/health-sweep/batches', req)
+  return data
+}
+
+/** 轮询批次进度与账单。 */
+export async function getHealthSweepBatch(batchId: string, options?: { signal?: AbortSignal }): Promise<HealthSweepBatchDetail> {
+  const { data } = await apiClient.get<HealthSweepBatchDetail>(`/admin/accounts/health-sweep/batches/${encodeURIComponent(batchId)}`, {
+    signal: options?.signal
+  })
   return data
 }
 

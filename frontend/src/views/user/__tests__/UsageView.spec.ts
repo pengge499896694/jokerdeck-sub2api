@@ -166,12 +166,23 @@ function mountUsageView() {
         GroupDistributionChart: chartStub,
         EndpointDistributionChart: chartStub,
         TokenUsageTrend: chartStub,
+        PaidProbeHistory: { name: 'PaidProbeHistory', props: ['startDate', 'endDate', 'groups'], template: '<div data-testid="probe-history-view" />' },
       },
     },
   })
 }
 
 describe('user UsageView', () => {
+  it('opens paid group probe records from usage history without the error view flag', async () => {
+    appStoreState.cachedPublicSettings.allow_user_view_error_requests = false
+    const wrapper = mountUsageView(); await flushPromises()
+    await wrapper.get('[data-testid="usage-probes-tab"]').trigger('click')
+    expect(wrapper.find('[data-testid="probe-history-view"]').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'UserErrorRequestsTable' }).exists()).toBe(false)
+    expect(wrapper.findComponent(UsageTable).exists()).toBe(false)
+    wrapper.unmount()
+    appStoreState.cachedPublicSettings.allow_user_view_error_requests = true
+  })
   beforeEach(() => {
     query.mockReset()
     getStats.mockReset()

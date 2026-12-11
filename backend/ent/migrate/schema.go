@@ -269,6 +269,7 @@ var (
 		{Name: "slow_threshold_ms", Type: field.TypeInt, Default: 20000},
 		{Name: "timeout_ms", Type: field.TypeInt, Default: 30000},
 		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "account_model_ids", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "total", Type: field.TypeInt, Default: 0},
 		{Name: "succeeded", Type: field.TypeInt, Default: 0},
 		{Name: "failed_count", Type: field.TypeInt, Default: 0},
@@ -291,12 +292,12 @@ var (
 			{
 				Name:    "accounthealthsweep_group_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{AccountHealthSweepsColumns[1], AccountHealthSweepsColumns[18]},
+				Columns: []*schema.Column{AccountHealthSweepsColumns[1], AccountHealthSweepsColumns[19]},
 			},
 			{
 				Name:    "accounthealthsweep_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{AccountHealthSweepsColumns[18]},
+				Columns: []*schema.Column{AccountHealthSweepsColumns[19]},
 			},
 		},
 	}

@@ -3,6 +3,7 @@ package admin
 import (
 	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -20,11 +21,14 @@ func NewAccountHealthSweepHandler(sweepService *service.AccountHealthSweepServic
 }
 
 type createHealthSweepRequest struct {
-	GroupID         int64  `json:"group_id" binding:"required"`
-	Concurrency     int    `json:"concurrency"`
-	SlowThresholdMs int    `json:"slow_threshold_ms"`
-	TimeoutMs       int    `json:"timeout_ms"`
-	ModelID         string `json:"model_id"`
+	GroupID                int64               `json:"group_id" binding:"required"`
+	AccountIDs             []int64             `json:"account_ids"`
+	Concurrency            int                 `json:"concurrency"`
+	SlowThresholdMs        int                 `json:"slow_threshold_ms"`
+	TimeoutMs              int                 `json:"timeout_ms"`
+	ModelID                string              `json:"model_id"`
+	AccountModelIDs        map[string]string   `json:"account_model_ids"`
+	AccountModelCandidates map[string][]string `json:"account_model_candidates"`
 }
 
 type applyHealthSweepRequest struct {
@@ -45,12 +49,15 @@ func (h *AccountHealthSweepHandler) Create(c *gin.Context) {
 	}
 
 	sweep, err := h.sweepService.CreateAndStart(c.Request.Context(), service.CreateAccountHealthSweepInput{
-		GroupID:         req.GroupID,
-		Concurrency:     req.Concurrency,
-		SlowThresholdMs: req.SlowThresholdMs,
-		TimeoutMs:       req.TimeoutMs,
-		ModelID:         req.ModelID,
-		CreatedBy:       currentActorID(c),
+		GroupID:                req.GroupID,
+		AccountIDs:             req.AccountIDs,
+		Concurrency:            req.Concurrency,
+		SlowThresholdMs:        req.SlowThresholdMs,
+		TimeoutMs:              req.TimeoutMs,
+		ModelID:                req.ModelID,
+		AccountModelIDs:        req.AccountModelIDs,
+		AccountModelCandidates: req.AccountModelCandidates,
+		CreatedBy:              currentActorID(c),
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -113,6 +120,66 @@ func parseHealthSweepID(c *gin.Context) (int64, bool) {
 		return 0, false
 	}
 	return sweepID, true
+}
+
+type createHealthSweepBatchRequest struct {
+	// 空表示当前可见的全部启用分组。
+	GroupIDs        []int64 `json:"group_ids"`
+	Concurrency     int     `json:"concurrency"`
+	SlowThresholdMs int     `json:"slow_threshold_ms"`
+	TimeoutMs       int     `json:"timeout_ms"`
+	ModelID         string  `json:"model_id"`
+	// BudgetUSD 为整批共享预算上限；0 使用默认值。
+	BudgetUSD float64 `json:"budget_usd"`
+}
+
+// CreateBatch 巡检所选分组（可多选），立即返回批次 ID 并在后台执行。
+// POST /api/v1/admin/accounts/health-sweep/batches
+func (h *AccountHealthSweepHandler) CreateBatch(c *gin.Context) {
+	if h.sweepService == nil || h.sweepService.Batch == nil {
+		response.InternalError(c, "Health sweep batch is unavailable")
+		return
+	}
+	var req createHealthSweepBatchRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid request: "+err.Error())
+		return
+	}
+	batch, err := h.sweepService.Batch.StartBatch(c.Request.Context(), service.CreateHealthSweepBatchInput{
+		GroupIDs:        req.GroupIDs,
+		Concurrency:     req.Concurrency,
+		SlowThresholdMs: req.SlowThresholdMs,
+		TimeoutMs:       req.TimeoutMs,
+		ModelID:         req.ModelID,
+		BudgetUSD:       req.BudgetUSD,
+		Initiator:       service.HealthSweepInitiatorAdmin,
+		InitiatorID:     currentActorID(c),
+	})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Created(c, batch)
+}
+
+// GetBatch 轮询批次进度与账单。
+// GET /api/v1/admin/accounts/health-sweep/batches/:batchID
+func (h *AccountHealthSweepHandler) GetBatch(c *gin.Context) {
+	if h.sweepService == nil || h.sweepService.Batch == nil {
+		response.InternalError(c, "Health sweep batch is unavailable")
+		return
+	}
+	id := strings.TrimSpace(c.Param("batchID"))
+	if id == "" {
+		response.BadRequest(c, "Invalid batch ID")
+		return
+	}
+	detail, err := h.sweepService.Batch.GetBatch(c.Request.Context(), id)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, detail)
 }
 
 // currentActorID reads the authenticated admin id for audit attribution.

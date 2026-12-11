@@ -113,6 +113,12 @@ func (_c *AccountHealthSweepCreate) SetNillableModelID(v *string) *AccountHealth
 	return _c
 }
 
+// SetAccountModelIds sets the "account_model_ids" field.
+func (_c *AccountHealthSweepCreate) SetAccountModelIds(v map[string]string) *AccountHealthSweepCreate {
+	_c.mutation.SetAccountModelIds(v)
+	return _c
+}
+
 // SetTotal sets the "total" field.
 func (_c *AccountHealthSweepCreate) SetTotal(v int) *AccountHealthSweepCreate {
 	_c.mutation.SetTotal(v)
@@ -351,6 +357,10 @@ func (_c *AccountHealthSweepCreate) defaults() {
 		v := accounthealthsweep.DefaultTimeoutMs
 		_c.mutation.SetTimeoutMs(v)
 	}
+	if _, ok := _c.mutation.AccountModelIds(); !ok {
+		v := accounthealthsweep.DefaultAccountModelIds
+		_c.mutation.SetAccountModelIds(v)
+	}
 	if _, ok := _c.mutation.Total(); !ok {
 		v := accounthealthsweep.DefaultTotal
 		_c.mutation.SetTotal(v)
@@ -423,6 +433,9 @@ func (_c *AccountHealthSweepCreate) check() error {
 		if err := accounthealthsweep.ModelIDValidator(v); err != nil {
 			return &ValidationError{Name: "model_id", err: fmt.Errorf(`ent: validator failed for field "AccountHealthSweep.model_id": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.AccountModelIds(); !ok {
+		return &ValidationError{Name: "account_model_ids", err: errors.New(`ent: missing required field "AccountHealthSweep.account_model_ids"`)}
 	}
 	if _, ok := _c.mutation.Total(); !ok {
 		return &ValidationError{Name: "total", err: errors.New(`ent: missing required field "AccountHealthSweep.total"`)}
@@ -505,6 +518,10 @@ func (_c *AccountHealthSweepCreate) createSpec() (*AccountHealthSweep, *sqlgraph
 	if value, ok := _c.mutation.ModelID(); ok {
 		_spec.SetField(accounthealthsweep.FieldModelID, field.TypeString, value)
 		_node.ModelID = &value
+	}
+	if value, ok := _c.mutation.AccountModelIds(); ok {
+		_spec.SetField(accounthealthsweep.FieldAccountModelIds, field.TypeJSON, value)
+		_node.AccountModelIds = value
 	}
 	if value, ok := _c.mutation.Total(); ok {
 		_spec.SetField(accounthealthsweep.FieldTotal, field.TypeInt, value)
@@ -733,6 +750,18 @@ func (u *AccountHealthSweepUpsert) UpdateModelID() *AccountHealthSweepUpsert {
 // ClearModelID clears the value of the "model_id" field.
 func (u *AccountHealthSweepUpsert) ClearModelID() *AccountHealthSweepUpsert {
 	u.SetNull(accounthealthsweep.FieldModelID)
+	return u
+}
+
+// SetAccountModelIds sets the "account_model_ids" field.
+func (u *AccountHealthSweepUpsert) SetAccountModelIds(v map[string]string) *AccountHealthSweepUpsert {
+	u.Set(accounthealthsweep.FieldAccountModelIds, v)
+	return u
+}
+
+// UpdateAccountModelIds sets the "account_model_ids" field to the value that was provided on create.
+func (u *AccountHealthSweepUpsert) UpdateAccountModelIds() *AccountHealthSweepUpsert {
+	u.SetExcluded(accounthealthsweep.FieldAccountModelIds)
 	return u
 }
 
@@ -1103,6 +1132,20 @@ func (u *AccountHealthSweepUpsertOne) UpdateModelID() *AccountHealthSweepUpsertO
 func (u *AccountHealthSweepUpsertOne) ClearModelID() *AccountHealthSweepUpsertOne {
 	return u.Update(func(s *AccountHealthSweepUpsert) {
 		s.ClearModelID()
+	})
+}
+
+// SetAccountModelIds sets the "account_model_ids" field.
+func (u *AccountHealthSweepUpsertOne) SetAccountModelIds(v map[string]string) *AccountHealthSweepUpsertOne {
+	return u.Update(func(s *AccountHealthSweepUpsert) {
+		s.SetAccountModelIds(v)
+	})
+}
+
+// UpdateAccountModelIds sets the "account_model_ids" field to the value that was provided on create.
+func (u *AccountHealthSweepUpsertOne) UpdateAccountModelIds() *AccountHealthSweepUpsertOne {
+	return u.Update(func(s *AccountHealthSweepUpsert) {
+		s.UpdateAccountModelIds()
 	})
 }
 
@@ -1671,6 +1714,20 @@ func (u *AccountHealthSweepUpsertBulk) UpdateModelID() *AccountHealthSweepUpsert
 func (u *AccountHealthSweepUpsertBulk) ClearModelID() *AccountHealthSweepUpsertBulk {
 	return u.Update(func(s *AccountHealthSweepUpsert) {
 		s.ClearModelID()
+	})
+}
+
+// SetAccountModelIds sets the "account_model_ids" field.
+func (u *AccountHealthSweepUpsertBulk) SetAccountModelIds(v map[string]string) *AccountHealthSweepUpsertBulk {
+	return u.Update(func(s *AccountHealthSweepUpsert) {
+		s.SetAccountModelIds(v)
+	})
+}
+
+// UpdateAccountModelIds sets the "account_model_ids" field to the value that was provided on create.
+func (u *AccountHealthSweepUpsertBulk) UpdateAccountModelIds() *AccountHealthSweepUpsertBulk {
+	return u.Update(func(s *AccountHealthSweepUpsert) {
+		s.UpdateAccountModelIds()
 	})
 }
 

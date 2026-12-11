@@ -115,6 +115,10 @@ func RegisterUserRoutes(
 		groups := authenticated.Group("/groups")
 		{
 			groups.GET("/available", h.APIKey.GetAvailableGroups)
+			groups.GET("/health-monitor", h.AccountHealthMonitor.Overview)
+			groups.GET("/health-monitor/paid/quote", h.AccountHealthMonitor.QuotePaid)
+			groups.POST("/health-monitor/paid", h.AccountHealthMonitor.RunPaid)
+			groups.GET("/health-monitor/paid/:id", h.AccountHealthMonitor.PaidResult)
 			groups.GET("/health", h.ChannelMonitorV2.GroupHealth)
 			groups.GET("/rates", h.APIKey.GetUserGroupRates)
 		}
@@ -130,6 +134,7 @@ func RegisterUserRoutes(
 		usage.Use(panelRateLimiter.Heavy())
 		{
 			usage.GET("", h.Usage.List)
+			usage.GET("/group-probes", h.AccountHealthMonitor.PaidHistory)
 			usage.GET("/errors", h.Usage.ListErrors)
 			usage.GET("/errors/:id", h.Usage.GetErrorDetail)
 			usage.GET("/:id", h.Usage.GetByID)
@@ -187,10 +192,6 @@ func RegisterUserRoutes(
 
 		// 渠道监控（用户只读）
 		monitors := authenticated.Group("/channel-monitors")
-		selfMonitors := authenticated.Group("/self-channel-monitors")
-		selfMonitors.GET("", h.ChannelMonitor.SelfList)
-		selfMonitors.PUT("/switch", h.ChannelMonitor.SelfToggle)
-		selfMonitors.POST("/run", h.ChannelMonitor.SelfRun)
 		{
 			monitors.GET("", h.ChannelMonitor.List)
 			monitors.GET("/:id/status", h.ChannelMonitor.GetStatus)

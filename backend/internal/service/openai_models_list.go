@@ -231,6 +231,9 @@ func projectAccountModelAliases(body []byte, account *Account, group *Group, cod
 	seen := make(map[string]struct{}, len(candidates))
 	for _, id := range candidates {
 		id = strings.TrimSpace(id)
+		if account.IsHealthProbeModelBlocked(id) {
+			continue
+		}
 		if id == "" || strings.Contains(id, "*") {
 			continue
 		}

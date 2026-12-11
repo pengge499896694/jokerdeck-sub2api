@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -60,7 +61,9 @@ func (r *fakeSweepRepo) SaveItem(_ context.Context, item *AccountHealthSweepItem
 	return nil
 }
 
-func (r *fakeSweepRepo) RecoverInterruptedSweeps(context.Context, string) (int64, error) { return 0, nil }
+func (r *fakeSweepRepo) RecoverInterruptedSweeps(context.Context, string) (int64, error) {
+	return 0, nil
+}
 
 func (r *fakeSweepRepo) DeleteSweepsBefore(context.Context, time.Time) (int64, error) { return 0, nil }
 
@@ -129,6 +132,57 @@ func failedResult(message string, status int) (*ScheduledTestResult, error) {
 
 // ---------- tests ----------
 
+func TestHealthSweepProbesOnlySelectedGroupAccounts(t *testing.T) {
+	accounts := []Account{
+		{ID: 1, Name: "healthy", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
+		{ID: 2, Name: "selected", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
+		{ID: 3, Name: "also selected", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
+	}
+	for _, ids := range [][]int64{{2}, {2, 3, 2}} {
+		t.Run(fmt.Sprint(ids), func(t *testing.T) {
+			var mu sync.Mutex
+			probed := []int64{}
+			svc, repo, _ := newSweepFixture(t, accounts, func(_ context.Context, id int64, model string) (*ScheduledTestResult, error) {
+				mu.Lock()
+				probed = append(probed, id)
+				mu.Unlock()
+				return okResult(100)
+			})
+			_, err := svc.CreateAndStart(context.Background(), CreateAccountHealthSweepInput{GroupID: 9, AccountIDs: ids})
+			require.NoError(t, err)
+			require.Eventually(t, func() bool {
+				current, _ := repo.GetSweep(context.Background(), 1)
+				return current != nil && current.Status == HealthSweepStatusCompleted
+			}, 5*time.Second, 10*time.Millisecond)
+			want := []int64{2}
+			if len(ids) > 1 {
+				want = append(want, 3)
+			}
+			mu.Lock()
+			require.ElementsMatch(t, want, probed)
+			mu.Unlock()
+			detail, err := svc.GetDetail(context.Background(), 1)
+			require.NoError(t, err)
+			require.Equal(t, len(want), detail.Progress.Total)
+			require.Len(t, detail.Items, len(want))
+		})
+	}
+}
+
+func TestHealthSweepRejectsInvalidSelectionBeforeStarting(t *testing.T) {
+	for _, ids := range [][]int64{{}, {0}, {-1}, {99}, {1, 99}} {
+		t.Run(fmt.Sprint(ids), func(t *testing.T) {
+			svc, repo, _ := newSweepFixture(t, []Account{{ID: 1}}, func(context.Context, int64, string) (*ScheduledTestResult, error) {
+				t.Error("invalid selection must not send any probe")
+				return okResult(100)
+			})
+			_, err := svc.CreateAndStart(context.Background(), CreateAccountHealthSweepInput{GroupID: 9, AccountIDs: ids})
+			require.Error(t, err)
+			require.Nil(t, repo.sweep)
+		})
+	}
+}
+
 func TestHealthSweepBucketsByOutcome(t *testing.T) {
 	accounts := []Account{
 		{ID: 1, Name: "fast", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
@@ -187,6 +241,48 @@ func TestHealthSweepBucketsByOutcome(t *testing.T) {
 	require.Equal(t, 403, *byAccount[3].HTTPStatus)
 	require.Equal(t, HealthSweepVerdictSkipped, byAccount[4].Verdict)
 	require.Equal(t, "not_schedulable", byAccount[4].ErrorCategory)
+}
+
+func TestHealthSweepUsesPerAccountProbeModelsAndSkipsMissingSelections(t *testing.T) {
+	accounts := []Account{
+		{ID: 21, Name: "selected", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
+		{ID: 22, Name: "unmatched", Platform: PlatformOpenAI, Status: StatusActive, Schedulable: true},
+	}
+	var probedModels sync.Map
+	probe := func(_ context.Context, accountID int64, modelID string) (*ScheduledTestResult, error) {
+		probedModels.Store(accountID, modelID)
+		return okResult(100)
+	}
+	svc, repo, _ := newSweepFixture(t, accounts, probe)
+	_, err := svc.CreateAndStart(context.Background(), CreateAccountHealthSweepInput{
+		GroupID: 9,
+		AccountModelIDs: map[string]string{
+			"21": "gpt-5.5",
+			"22": "",
+		},
+	})
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		current, _ := repo.GetSweep(context.Background(), 1)
+		return current != nil && current.Status == HealthSweepStatusCompleted
+	}, 5*time.Second, 10*time.Millisecond)
+
+	model, found := probedModels.Load(int64(21))
+	require.True(t, found)
+	require.Equal(t, "gpt-5.5", model)
+	_, found = probedModels.Load(int64(22))
+	require.False(t, found, "an account without a resolved model must not send a probe")
+
+	items, err := repo.ListItems(context.Background(), 1)
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	byAccount := map[int64]AccountHealthSweepItem{}
+	for _, item := range items {
+		byAccount[item.AccountID] = item
+	}
+	require.Equal(t, "gpt-5.5", byAccount[21].ProbeModel)
+	require.Equal(t, HealthSweepVerdictSkipped, byAccount[22].Verdict)
+	require.Equal(t, "no_compatible_model", byAccount[22].ErrorCategory)
 }
 
 func TestHealthSweepIsolatesProbePanics(t *testing.T) {
@@ -305,6 +401,53 @@ func TestApplySweepRejectsBucketsOutsideAllowedList(t *testing.T) {
 	require.Empty(t, targets)
 	require.Equal(t, []int64{2}, skipped)
 	require.Len(t, reasons, 1)
+}
+
+func TestApplySweepCanDeleteSkippedUnschedulableAccounts(t *testing.T) {
+	accounts := []Account{{
+		ID: 31, Name: "disabled", Status: StatusDisabled, Schedulable: false,
+	}}
+	probe := func(context.Context, int64, string) (*ScheduledTestResult, error) {
+		t.Fatal("a disabled account must not be probed")
+		return nil, nil
+	}
+	svc, repo, accountRepo := newSweepFixture(t, accounts, probe)
+	_, err := svc.CreateAndStart(context.Background(), CreateAccountHealthSweepInput{GroupID: 9})
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		current, _ := repo.GetSweep(context.Background(), 1)
+		return current != nil && current.Status == HealthSweepStatusCompleted
+	}, 5*time.Second, 10*time.Millisecond)
+
+	preview, err := svc.ApplySweep(context.Background(), ApplyHealthSweepInput{
+		SweepID: 1, Verdict: HealthSweepVerdictSkipped, AccountIDs: []int64{31},
+		Action: HealthSweepActionDelete, DryRun: true,
+	})
+	require.NoError(t, err)
+	require.Equal(t, []int64{31}, preview.WouldAffect)
+	require.Empty(t, accountRepo.deleted)
+
+	result, err := svc.ApplySweep(context.Background(), ApplyHealthSweepInput{
+		SweepID: 1, Verdict: HealthSweepVerdictSkipped, AccountIDs: []int64{31},
+		Action: HealthSweepActionDelete, ConfirmCount: 1,
+	})
+	require.NoError(t, err)
+	require.Equal(t, []int64{31}, result.AppliedIDs)
+	require.Equal(t, []int64{31}, accountRepo.deleted)
+}
+
+func TestApplySweepReturnsEmptyArraysInsteadOfNull(t *testing.T) {
+	svc, repo, _ := newSweepFixture(t, nil, nil)
+	repo.sweep = &AccountHealthSweep{ID: 1, Status: HealthSweepStatusCompleted}
+	repo.items = []AccountHealthSweepItem{{AccountID: 1, Verdict: HealthSweepVerdictFailed}}
+	result, err := svc.ApplySweep(context.Background(), ApplyHealthSweepInput{
+		SweepID: 1, Verdict: HealthSweepVerdictFailed, AccountIDs: []int64{1},
+		Action: HealthSweepActionDelete, DryRun: true,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, result.WouldAffect)
+	require.NotNil(t, result.SkippedIDs)
+	require.NotNil(t, result.SkippedWhy)
 }
 
 func TestNormalizeHealthSweepInputKeepsTimeoutAboveThreshold(t *testing.T) {

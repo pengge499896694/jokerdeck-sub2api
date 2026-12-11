@@ -574,6 +574,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/health-monitor',
+    name: 'AdminHealthMonitor',
+    component: () => import('@/views/admin/HealthMonitorView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Automatic Group Health Checks', titleKey: 'admin.accounts.healthMonitor.title' }
+  },
+  {
+    path: '/health-monitor',
+    name: 'GroupHealth',
+    component: () => import('@/views/user/GroupHealthView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: false, title: 'Group Health', titleKey: 'admin.accounts.healthMonitor.title' }
+  },
+  {
     path: '/admin/channels',
     redirect: '/admin/channels/pricing'
   },
@@ -600,12 +612,6 @@ const routes: RouteRecordRaw[] = [
       titleKey: 'admin.channelMonitor.title',
       descriptionKey: 'admin.channelMonitor.description'
     }
-  },
-  {
-    path: '/self-monitor',
-    name: 'SelfChannelMonitor',
-    component: () => import('@/views/user/SelfChannelMonitorView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: false, title: '自助渠道监控' }
   },
   {
     path: '/monitor',

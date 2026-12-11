@@ -695,9 +695,63 @@ func ProvideAccountHealthSweepService(
 	accountRepo AccountRepository,
 	groupRepo GroupRepository,
 	accountTestSvc *AccountTestService,
+	settings SettingRepository,
+	email *EmailService,
+	lock LeaderLockCache,
+	db *sql.DB,
+	pricing *PricingService,
+	payments HealthProbePaymentRepository,
+	billingCache *BillingCacheService,
+	usageService *AccountUsageService,
 ) *AccountHealthSweepService {
 	svc := NewAccountHealthSweepService(sweepRepo, accountRepo, groupRepo, accountTestSvc)
 	svc.RecoverInterruptedSweeps(context.Background())
+	svc.Monitor = NewAccountHealthMonitorService(settings, groupRepo, accountRepo, accountTestSvc, email, lock, db)
+	// 被动健康监控：用真实请求的首字耗时做零成本探针，不额外发探测请求。
+	// 转发路径通过 ObservePassiveAccountHealth 访问它，因此这里是唯一的装配点。
+	passive := NewPassiveHealthMonitor(db, accountRepo, groupRepo, email, DefaultPassiveHealthConfig())
+	passive.SetSettings(settings)
+	passive.StartBaselineRefresher(context.Background(), 5*time.Minute)
+	SetActivePassiveHealth(passive)
+	svc.Passive = passive
+	// 多分组巡检：批次共享预算与账单，逐组复用单分组巡检逻辑。
+	batchRunner := NewHealthSweepBatchRunner(db, svc, groupRepo)
+	svc.batchRunner = batchRunner
+	svc.Batch = batchRunner
+	svc.Monitor.pricing = pricing
+	svc.Monitor.payments = payments
+	svc.Monitor.invalidateBalance = billingCache.InvalidateUserBalance
+	svc.Monitor.freeProbe = func(ctx context.Context, a *Account) (string, string) {
+		if a.IsOpenAI() {
+			_, err := accountTestSvc.FetchOpenAIAccountModels(ctx, accountWithoutHealthIsolation(a))
+			if err != nil {
+				return "failed", truncateHealthSweepMessage(err.Error())
+			}
+			return "catalog_ok", ""
+		}
+		if a.Platform == PlatformAntigravity {
+			info, err := usageService.getAntigravityUsage(ctx, a, true)
+			if err != nil {
+				return "failed", truncateHealthSweepMessage(err.Error())
+			}
+			if info == nil || info.ErrorCode != "" {
+				if info != nil {
+					return "failed", info.Error
+				}
+				return "unsupported", ""
+			}
+			return "quota_ok", ""
+		}
+		if a.CanGetUsage() && a.Platform == PlatformAnthropic {
+			_, err := usageService.fetchOAuthUsageRaw(ctx, a)
+			if err != nil {
+				return "failed", truncateHealthSweepMessage(err.Error())
+			}
+			return "quota_ok", ""
+		}
+		return "unsupported", ""
+	}
+	svc.Monitor.Start()
 	return svc
 }
 

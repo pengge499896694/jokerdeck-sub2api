@@ -735,6 +735,10 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		delete(normalizedExtra, UpstreamModelMetadataExtraKey)
 		// 保留配额用量和专用服务受管字段，防止普通账号编辑意外覆盖。
 		for _, key := range []string{
+			AccountHealthBlockedModelsKey,
+			AccountHealthAutoDisabledKey,
+			accountHealthResultsKey,
+			"health_probe_checked_at",
 			"quota_used",
 			"quota_daily_used",
 			"quota_daily_start",
@@ -760,6 +764,9 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		}
 		normalizedExtra = prepareCodexFingerprintExtraForUpdate(account, normalizedExtra)
 		account.Extra = normalizedExtra
+		if input.Status != "" {
+			account.Extra[AccountHealthAutoDisabledKey] = false
+		}
 		if account.Platform == PlatformAntigravity && wasOveragesEnabled && !account.IsOveragesEnabled() {
 			delete(account.Extra, "antigravity_credits_overages") // 清理旧版 overages 运行态
 			// 清除 AICredits 限流 key
@@ -893,6 +900,10 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 	}
 	if input.Status != "" {
 		account.Status = input.Status
+		if account.Extra == nil {
+			account.Extra = map[string]any{}
+		}
+		account.Extra[AccountHealthAutoDisabledKey] = false
 	}
 	if input.ExpiresAt != nil {
 		if *input.ExpiresAt <= 0 {
@@ -1268,9 +1279,17 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 	}
 	if input.Status != "" {
 		repoUpdates.Status = &input.Status
+		if repoUpdates.Extra == nil {
+			repoUpdates.Extra = map[string]any{}
+		}
+		repoUpdates.Extra[AccountHealthAutoDisabledKey] = false
 	}
 	if input.Schedulable != nil {
 		repoUpdates.Schedulable = input.Schedulable
+		if repoUpdates.Extra == nil {
+			repoUpdates.Extra = map[string]any{}
+		}
+		repoUpdates.Extra[AccountHealthAutoDisabledKey] = false
 	}
 
 	// B2-③ 保存期无价门禁：批量路径同样不可绕过（评审收口）。先按仓库的同款合并

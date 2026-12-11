@@ -29,6 +29,8 @@ const (
 	FieldTimeoutMs = "timeout_ms"
 	// FieldModelID holds the string denoting the model_id field in the database.
 	FieldModelID = "model_id"
+	// FieldAccountModelIds holds the string denoting the account_model_ids field in the database.
+	FieldAccountModelIds = "account_model_ids"
 	// FieldTotal holds the string denoting the total field in the database.
 	FieldTotal = "total"
 	// FieldSucceeded holds the string denoting the succeeded field in the database.
@@ -76,6 +78,7 @@ var Columns = []string{
 	FieldSlowThresholdMs,
 	FieldTimeoutMs,
 	FieldModelID,
+	FieldAccountModelIds,
 	FieldTotal,
 	FieldSucceeded,
 	FieldFailedCount,
@@ -113,6 +116,8 @@ var (
 	DefaultTimeoutMs int
 	// ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
 	ModelIDValidator func(string) error
+	// DefaultAccountModelIds holds the default value on creation for the "account_model_ids" field.
+	DefaultAccountModelIds map[string]string
 	// DefaultTotal holds the default value on creation for the "total" field.
 	DefaultTotal int
 	// DefaultSucceeded holds the default value on creation for the "succeeded" field.

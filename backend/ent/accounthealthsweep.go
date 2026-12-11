@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -31,6 +32,8 @@ type AccountHealthSweep struct {
 	TimeoutMs int `json:"timeout_ms,omitempty"`
 	// ModelID holds the value of the "model_id" field.
 	ModelID *string `json:"model_id,omitempty"`
+	// AccountModelIds holds the value of the "account_model_ids" field.
+	AccountModelIds map[string]string `json:"account_model_ids,omitempty"`
 	// Total holds the value of the "total" field.
 	Total int `json:"total,omitempty"`
 	// Succeeded holds the value of the "succeeded" field.
@@ -84,6 +87,8 @@ func (*AccountHealthSweep) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case accounthealthsweep.FieldAccountModelIds:
+			values[i] = new([]byte)
 		case accounthealthsweep.FieldID, accounthealthsweep.FieldGroupID, accounthealthsweep.FieldConcurrency, accounthealthsweep.FieldSlowThresholdMs, accounthealthsweep.FieldTimeoutMs, accounthealthsweep.FieldTotal, accounthealthsweep.FieldSucceeded, accounthealthsweep.FieldFailedCount, accounthealthsweep.FieldSlowCount, accounthealthsweep.FieldHealthyCount, accounthealthsweep.FieldSkippedCount, accounthealthsweep.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case accounthealthsweep.FieldGroupName, accounthealthsweep.FieldStatus, accounthealthsweep.FieldModelID, accounthealthsweep.FieldErrorMessage:
@@ -153,6 +158,14 @@ func (_m *AccountHealthSweep) assignValues(columns []string, values []any) error
 			} else if value.Valid {
 				_m.ModelID = new(string)
 				*_m.ModelID = value.String
+			}
+		case accounthealthsweep.FieldAccountModelIds:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field account_model_ids", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AccountModelIds); err != nil {
+					return fmt.Errorf("unmarshal field account_model_ids: %w", err)
+				}
 			}
 		case accounthealthsweep.FieldTotal:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -292,6 +305,9 @@ func (_m *AccountHealthSweep) String() string {
 		builder.WriteString("model_id=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("account_model_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AccountModelIds))
 	builder.WriteString(", ")
 	builder.WriteString("total=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Total))

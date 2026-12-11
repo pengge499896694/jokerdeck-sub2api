@@ -1538,7 +1538,7 @@ func (s *GatewayService) listModelCatalogAccounts(ctx context.Context, groupID *
 	return s.accountRepo.ListSchedulable(ctx)
 }
 
-func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64, platform string) []string {
+func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64, platform string) (result []string) {
 	cacheKey := modelsListCacheKey(groupID, platform)
 	if s.modelsListCache != nil {
 		if cached, found := s.modelsListCache.Get(cacheKey); found {
@@ -1570,6 +1570,26 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 	}
 
 	// Collect unique models from all accounts
+	defer func() {
+		hasIsolation := false
+		for i := range accounts {
+			if len(accountHealthBlockedModels(&accounts[i])) > 0 {
+				hasIsolation = true
+				break
+			}
+		}
+		if !hasIsolation {
+			return
+		}
+		if result == nil {
+			for i := range accounts {
+				models, _ := discoverAccountHealthModels(ctx, nil, &accounts[i])
+				result = append(result, models...)
+			}
+			result = uniqueHealthModels(result)
+		}
+		result = filterHealthBlockedModelIDs(accounts, result)
+	}()
 	modelSet := make(map[string]struct{})
 	hasAnyMapping := false
 
@@ -1585,7 +1605,11 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 
 		mapping := acc.GetModelMapping()
 		if len(mapping) > 0 {
+			hasAnyMapping = true
 			for model := range mapping {
+				if acc.IsHealthProbeModelBlocked(model) {
+					continue
+				}
 				// Accounts pulled in through mixed scheduling only contribute the
 				// models that belong to the listing platform (e.g. an antigravity
 				// account's claude-* mappings must not surface on a gemini group).
@@ -1602,6 +1626,9 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 			if allowed := ollamaCloudOutboundModelNames(&acc); len(allowed) > 0 {
 				hasAnyMapping = true
 				for _, model := range allowed {
+					if acc.IsHealthProbeModelBlocked(model) {
+						continue
+					}
 					modelSet[model] = struct{}{}
 				}
 			}

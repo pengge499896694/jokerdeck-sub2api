@@ -5591,6 +5591,7 @@ type AccountHealthSweepMutation struct {
 	timeout_ms           *int
 	addtimeout_ms        *int
 	model_id             *string
+	account_model_ids    *map[string]string
 	total                *int
 	addtotal             *int
 	succeeded            *int
@@ -6060,6 +6061,42 @@ func (m *AccountHealthSweepMutation) ModelIDCleared() bool {
 func (m *AccountHealthSweepMutation) ResetModelID() {
 	m.model_id = nil
 	delete(m.clearedFields, accounthealthsweep.FieldModelID)
+}
+
+// SetAccountModelIds sets the "account_model_ids" field.
+func (m *AccountHealthSweepMutation) SetAccountModelIds(value map[string]string) {
+	m.account_model_ids = &value
+}
+
+// AccountModelIds returns the value of the "account_model_ids" field in the mutation.
+func (m *AccountHealthSweepMutation) AccountModelIds() (r map[string]string, exists bool) {
+	v := m.account_model_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountModelIds returns the old "account_model_ids" field's value of the AccountHealthSweep entity.
+// If the AccountHealthSweep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountHealthSweepMutation) OldAccountModelIds(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountModelIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountModelIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountModelIds: %w", err)
+	}
+	return oldValue.AccountModelIds, nil
+}
+
+// ResetAccountModelIds resets all changes to the "account_model_ids" field.
+func (m *AccountHealthSweepMutation) ResetAccountModelIds() {
+	m.account_model_ids = nil
 }
 
 // SetTotal sets the "total" field.
@@ -6761,7 +6798,7 @@ func (m *AccountHealthSweepMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccountHealthSweepMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.group_id != nil {
 		fields = append(fields, accounthealthsweep.FieldGroupID)
 	}
@@ -6782,6 +6819,9 @@ func (m *AccountHealthSweepMutation) Fields() []string {
 	}
 	if m.model_id != nil {
 		fields = append(fields, accounthealthsweep.FieldModelID)
+	}
+	if m.account_model_ids != nil {
+		fields = append(fields, accounthealthsweep.FieldAccountModelIds)
 	}
 	if m.total != nil {
 		fields = append(fields, accounthealthsweep.FieldTotal)
@@ -6841,6 +6881,8 @@ func (m *AccountHealthSweepMutation) Field(name string) (ent.Value, bool) {
 		return m.TimeoutMs()
 	case accounthealthsweep.FieldModelID:
 		return m.ModelID()
+	case accounthealthsweep.FieldAccountModelIds:
+		return m.AccountModelIds()
 	case accounthealthsweep.FieldTotal:
 		return m.Total()
 	case accounthealthsweep.FieldSucceeded:
@@ -6888,6 +6930,8 @@ func (m *AccountHealthSweepMutation) OldField(ctx context.Context, name string) 
 		return m.OldTimeoutMs(ctx)
 	case accounthealthsweep.FieldModelID:
 		return m.OldModelID(ctx)
+	case accounthealthsweep.FieldAccountModelIds:
+		return m.OldAccountModelIds(ctx)
 	case accounthealthsweep.FieldTotal:
 		return m.OldTotal(ctx)
 	case accounthealthsweep.FieldSucceeded:
@@ -6969,6 +7013,13 @@ func (m *AccountHealthSweepMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetModelID(v)
+		return nil
+	case accounthealthsweep.FieldAccountModelIds:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountModelIds(v)
 		return nil
 	case accounthealthsweep.FieldTotal:
 		v, ok := value.(int)
@@ -7285,6 +7336,9 @@ func (m *AccountHealthSweepMutation) ResetField(name string) error {
 		return nil
 	case accounthealthsweep.FieldModelID:
 		m.ResetModelID()
+		return nil
+	case accounthealthsweep.FieldAccountModelIds:
+		m.ResetAccountModelIds()
 		return nil
 	case accounthealthsweep.FieldTotal:
 		m.ResetTotal()

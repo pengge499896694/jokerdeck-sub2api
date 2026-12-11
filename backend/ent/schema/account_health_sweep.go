@@ -39,6 +39,9 @@ func (AccountHealthSweep) Fields() []ent.Field {
 		field.Int("timeout_ms").Default(30000),
 		// model_id 为空表示使用各平台的默认测试模型。
 		field.String("model_id").MaxLen(100).Optional().Nillable(),
+		field.JSON("account_model_ids", map[string]string{}).
+			Default(map[string]string{}).
+			SchemaType(map[string]string{"postgres": "jsonb"}),
 		field.Int("total").Default(0),
 		field.Int("succeeded").Default(0),
 		field.Int("failed_count").Default(0),

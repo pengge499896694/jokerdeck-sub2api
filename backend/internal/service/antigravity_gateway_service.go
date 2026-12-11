@@ -446,6 +446,12 @@ func (s *AntigravityGatewayService) TestConnectionWithPrompt(ctx context.Context
 		proxyURL = account.Proxy.URL()
 	}
 
+	// Health checks collect usage from every real retry response, without
+	// changing the shared gateway transport or required identity payload.
+	testUpstream := s.httpUpstream
+	if isAccountHealthProbe(ctx) {
+		testUpstream = wrapHealthProbeUpstream(testUpstream)
+	}
 	// 复用 antigravityRetryLoop：完整的重试 / credits overages / 智能重试
 	prefix := fmt.Sprintf("[antigravity-Test] account=%d(%s)", account.ID, account.Name)
 	p := antigravityRetryLoopParams{
@@ -457,7 +463,7 @@ func (s *AntigravityGatewayService) TestConnectionWithPrompt(ctx context.Context
 		action:         "streamGenerateContent",
 		body:           requestBody,
 		c:              nil, // 无 gin.Context → 跳过 ops 追踪
-		httpUpstream:   s.httpUpstream,
+		httpUpstream:   testUpstream,
 		settingService: s.settingService,
 		accountRepo:    s.accountRepo,
 		requestedModel: modelID,

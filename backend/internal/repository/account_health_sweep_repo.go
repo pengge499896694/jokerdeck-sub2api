@@ -18,13 +18,17 @@ import (
 //   - 全部走 ent：查询简单，没有需要手工优化的聚合
 //   - 明细写入是逐行 upsert（同一 sweep 内 account_id 唯一），
 //     使执行过程中就能轮询到部分结果
+//   - batch_id 是后加的列且不进 ent schema，故用原生 SQL 读写，
+//     避免为单个聚合字段重新生成整套 ent 代码。
 type accountHealthSweepRepository struct {
 	client *dbent.Client
+	// sqlDB 用于 batch_id 这类未纳入 ent schema 的列。
+	sqlDB *sql.DB
 }
 
 // NewAccountHealthSweepRepository 创建仓储实例。
-func NewAccountHealthSweepRepository(client *dbent.Client) service.AccountHealthSweepRepository {
-	return &accountHealthSweepRepository{client: client}
+func NewAccountHealthSweepRepository(client *dbent.Client, sqlDB *sql.DB) service.AccountHealthSweepRepository {
+	return &accountHealthSweepRepository{client: client, sqlDB: sqlDB}
 }
 
 func (r *accountHealthSweepRepository) CreateSweep(ctx context.Context, sweep *service.AccountHealthSweep) (*service.AccountHealthSweep, error) {
@@ -39,11 +43,23 @@ func (r *accountHealthSweepRepository) CreateSweep(ctx context.Context, sweep *s
 	if sweep.ModelID != "" {
 		create = create.SetModelID(sweep.ModelID)
 	}
+	if len(sweep.AccountModelIDs) > 0 {
+		create = create.SetAccountModelIds(sweep.AccountModelIDs)
+	}
 	created, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return sweepEntityToService(created), nil
+	// batch_id 不在 ent schema 内，单独回写。
+	if sweep.BatchID != "" && r.sqlDB != nil {
+		if _, err := r.sqlDB.ExecContext(ctx,
+			`UPDATE account_health_sweeps SET batch_id = $1::uuid WHERE id = $2`, sweep.BatchID, created.ID); err != nil {
+			return nil, err
+		}
+	}
+	result := sweepEntityToService(created)
+	result.BatchID = sweep.BatchID
+	return result, nil
 }
 
 func (r *accountHealthSweepRepository) GetSweep(ctx context.Context, id int64) (*service.AccountHealthSweep, error) {
@@ -187,6 +203,7 @@ func sweepEntityToService(entity *dbent.AccountHealthSweep) *service.AccountHeal
 		SlowThresholdMs: entity.SlowThresholdMs,
 		TimeoutMs:       entity.TimeoutMs,
 		ModelID:         derefString(entity.ModelID),
+		AccountModelIDs: entity.AccountModelIds,
 		Total:           entity.Total,
 		Succeeded:       entity.Succeeded,
 		FailedCount:     entity.FailedCount,

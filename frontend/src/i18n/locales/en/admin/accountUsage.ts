@@ -3,7 +3,9 @@ export default {
     title: 'Account Consumption Detail',
     description: 'Inspect token usage and cost by day, account, API key and model, then export to Excel.',
     accountEmail: 'Account',
-    accountEmailPlaceholder: 'Search account email, e.g. hry@163.com',
+    // vue-i18n treats a bare "@" as linked-message syntax; a literal must be
+    // wrapped: {'@'}. Without this the locale fails to compile at runtime.
+    accountEmailPlaceholder: "Search account email, e.g. hry{'@'}163.com",
     dateRange: 'Date range',
     apiKeyFilter: 'API key',
     allApiKeys: 'All API keys',

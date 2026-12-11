@@ -52,34 +52,35 @@ type AdminHandlers struct {
 
 // Handlers contains all HTTP handlers
 type Handlers struct {
-	Auth             *AuthHandler
-	User             *UserHandler
-	MCPOAuth         *MCPOAuthHandler
-	APIKey           *APIKeyHandler
-	Usage            *UsageHandler
-	Redeem           *RedeemHandler
-	Subscription     *SubscriptionHandler
-	Announcement     *AnnouncementHandler
-	Feedback         *FeedbackHandler
-	Finance          *financeHandler.Handler
-	ChannelMonitor   *ChannelMonitorUserHandler
-	ChannelMonitorV2 *ChannelMonitorV2Handler
-	Admin            *AdminHandlers
-	Gateway          *GatewayHandler
-	OpenAIGateway    *OpenAIGatewayHandler
-	Setting          *SettingHandler
-	Totp             *TotpHandler
-	Passkey          *PasskeyHandler
-	Payment          *PaymentHandler
-	PaymentWebhook   *PaymentWebhookHandler
-	AvailableChannel *AvailableChannelHandler
-	ModelPlaza       *ModelPlazaHandler
-	AsyncImage       *AsyncImageHandler
-	BatchImage       *BatchImageHandler
-	XianyuRecharge   *XianyuRechargeHandler
-	ConversationLog  *ConversationLogHandler
-	Canvas           *CanvasHandler
-	CanvasNetwork    *CanvasNetworkHandler
+	Auth                 *AuthHandler
+	User                 *UserHandler
+	MCPOAuth             *MCPOAuthHandler
+	APIKey               *APIKeyHandler
+	Usage                *UsageHandler
+	Redeem               *RedeemHandler
+	Subscription         *SubscriptionHandler
+	Announcement         *AnnouncementHandler
+	Feedback             *FeedbackHandler
+	Finance              *financeHandler.Handler
+	ChannelMonitor       *ChannelMonitorUserHandler
+	ChannelMonitorV2     *ChannelMonitorV2Handler
+	AccountHealthMonitor *AccountHealthMonitorHandler
+	Admin                *AdminHandlers
+	Gateway              *GatewayHandler
+	OpenAIGateway        *OpenAIGatewayHandler
+	Setting              *SettingHandler
+	Totp                 *TotpHandler
+	Passkey              *PasskeyHandler
+	Payment              *PaymentHandler
+	PaymentWebhook       *PaymentWebhookHandler
+	AvailableChannel     *AvailableChannelHandler
+	ModelPlaza           *ModelPlazaHandler
+	AsyncImage           *AsyncImageHandler
+	BatchImage           *BatchImageHandler
+	XianyuRecharge       *XianyuRechargeHandler
+	ConversationLog      *ConversationLogHandler
+	Canvas               *CanvasHandler
+	CanvasNetwork        *CanvasNetworkHandler
 }
 
 // BuildInfo contains build-time information

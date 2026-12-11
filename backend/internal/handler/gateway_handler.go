@@ -574,6 +574,10 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 				return
 			}
 
+			if result != nil && !result.ClientDisconnect {
+				service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
+				service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+			}
 			// RPM 计数递增（Forward 成功后）
 			// 注意：TOCTOU 竞态是已知且可接受的设计权衡，与 WindowCost 一致的 soft-limit 模式。
 			// 在高并发下可能短暂超出 RPM 限制，但不会导致请求失败。
@@ -1118,6 +1122,13 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 			}
 			// 清理回调引用，防止 failover 重试时旧回调被错误调用
 			attemptParsedReq.OnUpstreamAccepted = nil
+			if err != nil {
+				service.ObserveFailedAccountRequest(account.ID, reqModel, err)
+			}
+			if err == nil && result != nil && !result.ClientDisconnect {
+				service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
+				service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+			}
 
 			if accountReleaseFunc != nil {
 				accountReleaseFunc()
@@ -1425,7 +1436,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		source := availableModels
 		if group != nil && group.ModelAllowlistEnabled() {
 			source = modelListingSource(platform, availableModels, defaultModelIDsForPlatform(platform))
-		} else if len(source) == 0 {
+		} else if source == nil {
 			source = defaultModelIDsForPlatform(platform)
 		}
 		expanded := h.gatewayService.ExpandAnthropicLongContextModels(c.Request.Context(), group, source)
@@ -1439,7 +1450,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		return
 	}
 
-	if len(availableModels) > 0 || (platform == service.PlatformOpenAI && availableModels != nil) {
+	if availableModels != nil {
 		writeModelsList(c, platform, availableModels)
 		return
 	}

@@ -292,40 +292,44 @@ func init() {
 	accounthealthsweepDescModelID := accounthealthsweepFields[6].Descriptor()
 	// accounthealthsweep.ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
 	accounthealthsweep.ModelIDValidator = accounthealthsweepDescModelID.Validators[0].(func(string) error)
+	// accounthealthsweepDescAccountModelIds is the schema descriptor for account_model_ids field.
+	accounthealthsweepDescAccountModelIds := accounthealthsweepFields[7].Descriptor()
+	// accounthealthsweep.DefaultAccountModelIds holds the default value on creation for the account_model_ids field.
+	accounthealthsweep.DefaultAccountModelIds = accounthealthsweepDescAccountModelIds.Default.(map[string]string)
 	// accounthealthsweepDescTotal is the schema descriptor for total field.
-	accounthealthsweepDescTotal := accounthealthsweepFields[7].Descriptor()
+	accounthealthsweepDescTotal := accounthealthsweepFields[8].Descriptor()
 	// accounthealthsweep.DefaultTotal holds the default value on creation for the total field.
 	accounthealthsweep.DefaultTotal = accounthealthsweepDescTotal.Default.(int)
 	// accounthealthsweepDescSucceeded is the schema descriptor for succeeded field.
-	accounthealthsweepDescSucceeded := accounthealthsweepFields[8].Descriptor()
+	accounthealthsweepDescSucceeded := accounthealthsweepFields[9].Descriptor()
 	// accounthealthsweep.DefaultSucceeded holds the default value on creation for the succeeded field.
 	accounthealthsweep.DefaultSucceeded = accounthealthsweepDescSucceeded.Default.(int)
 	// accounthealthsweepDescFailedCount is the schema descriptor for failed_count field.
-	accounthealthsweepDescFailedCount := accounthealthsweepFields[9].Descriptor()
+	accounthealthsweepDescFailedCount := accounthealthsweepFields[10].Descriptor()
 	// accounthealthsweep.DefaultFailedCount holds the default value on creation for the failed_count field.
 	accounthealthsweep.DefaultFailedCount = accounthealthsweepDescFailedCount.Default.(int)
 	// accounthealthsweepDescSlowCount is the schema descriptor for slow_count field.
-	accounthealthsweepDescSlowCount := accounthealthsweepFields[10].Descriptor()
+	accounthealthsweepDescSlowCount := accounthealthsweepFields[11].Descriptor()
 	// accounthealthsweep.DefaultSlowCount holds the default value on creation for the slow_count field.
 	accounthealthsweep.DefaultSlowCount = accounthealthsweepDescSlowCount.Default.(int)
 	// accounthealthsweepDescHealthyCount is the schema descriptor for healthy_count field.
-	accounthealthsweepDescHealthyCount := accounthealthsweepFields[11].Descriptor()
+	accounthealthsweepDescHealthyCount := accounthealthsweepFields[12].Descriptor()
 	// accounthealthsweep.DefaultHealthyCount holds the default value on creation for the healthy_count field.
 	accounthealthsweep.DefaultHealthyCount = accounthealthsweepDescHealthyCount.Default.(int)
 	// accounthealthsweepDescSkippedCount is the schema descriptor for skipped_count field.
-	accounthealthsweepDescSkippedCount := accounthealthsweepFields[12].Descriptor()
+	accounthealthsweepDescSkippedCount := accounthealthsweepFields[13].Descriptor()
 	// accounthealthsweep.DefaultSkippedCount holds the default value on creation for the skipped_count field.
 	accounthealthsweep.DefaultSkippedCount = accounthealthsweepDescSkippedCount.Default.(int)
 	// accounthealthsweepDescCreatedBy is the schema descriptor for created_by field.
-	accounthealthsweepDescCreatedBy := accounthealthsweepFields[14].Descriptor()
+	accounthealthsweepDescCreatedBy := accounthealthsweepFields[15].Descriptor()
 	// accounthealthsweep.DefaultCreatedBy holds the default value on creation for the created_by field.
 	accounthealthsweep.DefaultCreatedBy = accounthealthsweepDescCreatedBy.Default.(int64)
 	// accounthealthsweepDescCreatedAt is the schema descriptor for created_at field.
-	accounthealthsweepDescCreatedAt := accounthealthsweepFields[17].Descriptor()
+	accounthealthsweepDescCreatedAt := accounthealthsweepFields[18].Descriptor()
 	// accounthealthsweep.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accounthealthsweep.DefaultCreatedAt = accounthealthsweepDescCreatedAt.Default.(func() time.Time)
 	// accounthealthsweepDescUpdatedAt is the schema descriptor for updated_at field.
-	accounthealthsweepDescUpdatedAt := accounthealthsweepFields[18].Descriptor()
+	accounthealthsweepDescUpdatedAt := accounthealthsweepFields[19].Descriptor()
 	// accounthealthsweep.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	accounthealthsweep.DefaultUpdatedAt = accounthealthsweepDescUpdatedAt.Default.(func() time.Time)
 	// accounthealthsweep.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
