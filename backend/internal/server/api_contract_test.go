@@ -2753,6 +2753,10 @@ func (r *stubUsageLogRepo) GetAccountStatsAggregated(ctx context.Context, accoun
 	return nil, errors.New("not implemented")
 }
 
+func (r *stubUsageLogRepo) GetAccountUsageDetail(ctx context.Context, filters usagestats.AccountUsageDetailFilters, timezoneName string) (*usagestats.AccountUsageDetailResponse, error) {
+	return nil, errors.New("not implemented")
+}
+
 func (r *stubUsageLogRepo) GetModelStatsAggregated(ctx context.Context, modelName string, startTime, endTime time.Time) (*usagestats.UsageStats, error) {
 	return nil, errors.New("not implemented")
 }
