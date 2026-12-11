@@ -1,0 +1,23 @@
+[
+  {
+    "host": "jokerdeck.de5.net",
+    "status": 200,
+    "main": "/assets/index-CpFmt2jH.js",
+    "sha256": "e8c5291964faf193f58a53a235c0802450e84acae35304c6bc142b3ff140a62c",
+    "new_feature_routes_in_bundle": true
+  },
+  {
+    "host": "jokerdeck.cc.cd",
+    "status": 200,
+    "main": "/assets/index-CpFmt2jH.js",
+    "sha256": "e8c5291964faf193f58a53a235c0802450e84acae35304c6bc142b3ff140a62c",
+    "new_feature_routes_in_bundle": true
+  },
+  {
+    "host": "api.jokere.asia",
+    "status": 200,
+    "main": "/assets/index-CpFmt2jH.js",
+    "sha256": "e8c5291964faf193f58a53a235c0802450e84acae35304c6bc142b3ff140a62c",
+    "new_feature_routes_in_bundle": true
+  }
+]

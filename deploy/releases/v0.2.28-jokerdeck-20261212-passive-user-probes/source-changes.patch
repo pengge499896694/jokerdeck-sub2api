@@ -1,0 +1,2073 @@
+diff --git a/backend/internal/handler/admin/account_health_monitor_handler.go b/backend/internal/handler/admin/account_health_monitor_handler.go
+index b215f189e..1c3959c5a 100644
+--- a/backend/internal/handler/admin/account_health_monitor_handler.go
++++ b/backend/internal/handler/admin/account_health_monitor_handler.go
+@@ -38,7 +38,12 @@ func (h *AccountHealthSweepHandler) ConfigureMonitor(c *gin.Context) {
+ 	if !h.monitorAuthorized(c) {
+ 		return
+ 	}
+-	var config service.AccountHealthMonitorConfig
++	current, err := h.sweepService.Monitor.Get(c.Request.Context())
++	if err != nil {
++		response.ErrorFrom(c, err)
++		return
++	}
++	config := current.Config
+ 	if err := c.ShouldBindJSON(&config); err != nil {
+ 		response.BadRequest(c, "Invalid monitor configuration")
+ 		return
+diff --git a/backend/internal/handler/admin/usage_account_detail_handler.go b/backend/internal/handler/admin/usage_account_detail_handler.go
+index efa56412d..5cd49c47c 100644
+--- a/backend/internal/handler/admin/usage_account_detail_handler.go
++++ b/backend/internal/handler/admin/usage_account_detail_handler.go
+@@ -8,6 +8,7 @@ import (
+ 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+ 	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
+ 	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
++	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
+ 
+ 	"github.com/gin-gonic/gin"
+ )
+@@ -20,6 +21,17 @@ const accountUsageDetailMaxRangeDays = 366
+ // 过滤条件：user_id 或 email（至少一个）、api_key_id、model、start_date、end_date、timezone。
+ // 返回按「日期 + 用户 + API Key + 模型」聚合的 Token 与费用明细。
+ func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
++	subject, authenticated := middleware.GetAuthSubjectFromContext(c)
++	if !authenticated || subject.UserID <= 0 {
++		response.Unauthorized(c, "User not authenticated")
++		return
++	}
++	role, _ := middleware.GetUserRoleFromContext(c)
++	isAdmin := role == "admin"
++	if !isAdmin && !strings.EqualFold(strings.TrimSpace(c.GetString(middleware.ContextKeyAuthEmail)), "hry@163.com") {
++		response.Forbidden(c, "Account consumption detail is not available to this user")
++		return
++	}
+ 	var userID int64
+ 	if raw := strings.TrimSpace(c.Query("user_id")); raw != "" {
+ 		id, err := strconv.ParseInt(raw, 10, 64)
+@@ -31,6 +43,14 @@ func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
+ 	}
+ 
+ 	email := strings.TrimSpace(c.Query("email"))
++	if !isAdmin {
++		if (userID > 0 && userID != subject.UserID) || (email != "" && !strings.EqualFold(email, "hry@163.com")) {
++			response.Forbidden(c, "Only your own consumption detail is available")
++			return
++		}
++		userID = subject.UserID
++		email = ""
++	}
+ 	if userID <= 0 && email == "" {
+ 		response.BadRequest(c, "user_id or email is required")
+ 		return
+@@ -99,5 +119,11 @@ func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
+ 		return
+ 	}
+ 
++	if !isAdmin {
++		detail.Summary.TotalAccountCost = 0
++		for i := range detail.Rows {
++			detail.Rows[i].AccountCost = 0
++		}
++	}
+ 	response.Success(c, detail)
+ }
+diff --git a/backend/internal/pkg/usagestats/account_usage_detail.go b/backend/internal/pkg/usagestats/account_usage_detail.go
+index 86f7d5e80..60533d925 100644
+--- a/backend/internal/pkg/usagestats/account_usage_detail.go
++++ b/backend/internal/pkg/usagestats/account_usage_detail.go
+@@ -51,6 +51,13 @@ type AccountUsageDetailSummary struct {
+ 
+ // AccountUsageDetailResponse 是账号消费明细接口的响应体。
+ type AccountUsageDetailResponse struct {
++	Models  []string                  `json:"models"`
++	APIKeys []AccountUsageDetailKey   `json:"api_keys"`
+ 	Summary AccountUsageDetailSummary `json:"summary"`
+ 	Rows    []AccountUsageDetailRow   `json:"rows"`
+ }
++
++type AccountUsageDetailKey struct {
++	Value int64  `json:"value"`
++	Label string `json:"label"`
++}
+diff --git a/backend/internal/server/routes/admin.go b/backend/internal/server/routes/admin.go
+index ba25210d3..c17cc93b5 100644
+--- a/backend/internal/server/routes/admin.go
++++ b/backend/internal/server/routes/admin.go
+@@ -447,6 +447,8 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
+ 		// 分组账号体检：对分组内全部账号并发探活，结果分桶后一键停用/删除。
+ 		// 静态段必须注册在 /:id 之前，否则会被 :id 捕获。
+ 		accounts.GET("/health-monitor", h.Admin.AccountHealthSweep.GetMonitor)
++		accounts.GET("/passive-health-monitor", h.Admin.AccountHealthSweep.GetPassiveMonitor)
++		accounts.PUT("/passive-health-monitor", h.Admin.AccountHealthSweep.ConfigurePassiveMonitor)
+ 		accounts.PUT("/health-monitor", h.Admin.AccountHealthSweep.ConfigureMonitor)
+ 		accounts.POST("/health-monitor/run", h.Admin.AccountHealthSweep.RunMonitor)
+ 		accounts.POST("/health-monitor/test-email", h.Admin.AccountHealthSweep.SendMonitorTestEmail)
+diff --git a/backend/internal/server/routes/user.go b/backend/internal/server/routes/user.go
+index 7e207f7f6..8bb64def2 100644
+--- a/backend/internal/server/routes/user.go
++++ b/backend/internal/server/routes/user.go
+@@ -135,6 +135,7 @@ func RegisterUserRoutes(
+ 		{
+ 			usage.GET("", h.Usage.List)
+ 			usage.GET("/group-probes", h.AccountHealthMonitor.PaidHistory)
++			usage.GET("/account-detail", h.Admin.Usage.AccountUsageDetail)
+ 			usage.GET("/errors", h.Usage.ListErrors)
+ 			usage.GET("/errors/:id", h.Usage.GetErrorDetail)
+ 			usage.GET("/:id", h.Usage.GetByID)
+diff --git a/backend/internal/service/account_health_monitor.go b/backend/internal/service/account_health_monitor.go
+index dc98b3b88..80fe6cb82 100644
+--- a/backend/internal/service/account_health_monitor.go
++++ b/backend/internal/service/account_health_monitor.go
+@@ -155,6 +155,7 @@ type AccountHealthMonitorService struct {
+ 	mu                  sync.Mutex
+ 	busy                bool
+ 	cancel              context.CancelFunc
++	cancelPaid          bool
+ 	lifecycleCtx        context.Context
+ 	stop                context.CancelFunc
+ 	done                chan struct{}
+@@ -243,8 +244,7 @@ func (s *AccountHealthMonitorService) Get(ctx context.Context) (*AccountHealthMo
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	// 定时巡检已取消：不再计算"下次巡检时间"，前端据此也不显示该字段。
+-	state.NextRunAt = nil
++	state.NextRunAt = healthMonitorNextRun(config, state)
+ 	if s.groups != nil && s.accounts != nil {
+ 		groups, err := s.groups.ListActive(ctx)
+ 		if err != nil {
+@@ -303,7 +303,7 @@ func (s *AccountHealthMonitorService) Configure(ctx context.Context, config Acco
+ 	}
+ 	if !config.Enabled {
+ 		s.mu.Lock()
+-		if s.cancel != nil {
++		if s.cancel != nil && !s.cancelPaid {
+ 			s.cancel()
+ 		}
+ 		s.mu.Unlock()
+@@ -342,9 +342,6 @@ func (s *AccountHealthMonitorService) Stop() {
+ func (s *AccountHealthMonitorService) tick() {
+ 	ctx, cancel := context.WithTimeout(s.lifecycleCtx, 5*time.Second)
+ 	defer cancel()
+-	// 定时巡检已取消：健康判定改由真实请求的首字耗时被动驱动
+-	// （见 PassiveHealthMonitor），不再周期性发起探测。
+-	// 这里只保留与巡检无关的付款恢复，避免用户已付的探测款长期悬挂。
+ 	if s.payments != nil && time.Since(s.lastPaymentRecovery) > time.Minute {
+ 		s.lastPaymentRecovery = time.Now()
+ 		ids, recoverErr := s.payments.Recover(ctx)
+@@ -355,6 +352,41 @@ func (s *AccountHealthMonitorService) tick() {
+ 			s.invalidateProbeBalance(id)
+ 		}
+ 	}
++	config, state, err := s.read(ctx)
++	if err != nil || !config.Enabled {
++		return
++	}
++	if state.InitializedAt == nil && state.StartedAt == nil {
++		// Coordinate initialization with scans so an empty snapshot cannot
++		// overwrite a manual or paid scan started by another request/replica.
++		s.mu.Lock()
++		defer s.mu.Unlock()
++		if s.busy {
++			return
++		}
++		release, acquired := tryAcquireSingletonLeaderLock(ctx, s.lock, s.db, healthMonitorLockKey, fmt.Sprintf("init-%p", s), time.Minute)
++		if !acquired {
++			return
++		}
++		defer release()
++		config, state, err = s.read(ctx)
++		if err != nil || !config.Enabled || state.InitializedAt != nil || state.StartedAt != nil {
++			return
++		}
++		now := time.Now().UTC()
++		state.InitializedAt = &now
++		state.NextRunAt = healthMonitorNextRun(config, state)
++		if err := s.saveState(ctx, state); err != nil {
++			logger.LegacyPrintf("service.account_health_monitor", "initialize schedule: %v", err)
++		}
++		return
++	}
++	next := healthMonitorNextRun(config, state)
++	if next != nil && !next.After(time.Now()) {
++		if err := s.startScan(ctx, false, 0, nil); err != nil {
++			logger.LegacyPrintf("service.account_health_monitor", "scheduled scan: %v", err)
++		}
++	}
+ }
+ 
+ func (s *AccountHealthMonitorService) RunNow(ctx context.Context) error { return s.start(ctx, true) }
+@@ -426,9 +458,13 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
+ 		release()
+ 		return infraerrors.BadRequest("HEALTH_MONITOR_DISABLED", "enable automatic checks before starting a scan")
+ 	}
+-	// 定时巡检已取消，所有扫描都是显式触发的（manual / paid）。
+-	_ = manual
+-	_ = previous
++	if !manual {
++		due := healthMonitorNextRun(config, previous)
++		if due == nil || due.After(time.Now()) {
++			release()
++			return nil
++		}
++	}
+ 	now := time.Now().UTC()
+ 	next := now.Add(healthMonitorMaxDuration + time.Minute)
+ 	daily := currentHealthMonitorBudget(config, previous, now)
+@@ -520,6 +556,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
+ 	}
+ 	s.mu.Lock()
+ 	s.cancel = cancel
++	s.cancelPaid = paid != nil
+ 	s.mu.Unlock()
+ 	started = true
+ 	logger.LegacyPrintf("service.account_health_monitor", "scan started at %s (manual=%t)", now.Format(time.RFC3339), manual)
+@@ -538,7 +575,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
+ 			if groupID == 0 {
+ 				state.ScheduleFinishedAt = &finished
+ 			}
+-			state.NextRunAt = nil
++			state.NextRunAt = healthMonitorNextRun(config, state)
+ 			if paid == nil {
+ 				state.DailyBudget = budget.snapshot(daily.Date)
+ 			}
+diff --git a/backend/internal/service/account_health_monitor_cost_controls_test.go b/backend/internal/service/account_health_monitor_cost_controls_test.go
+index d93d6f5bc..616fcbef5 100644
+--- a/backend/internal/service/account_health_monitor_cost_controls_test.go
++++ b/backend/internal/service/account_health_monitor_cost_controls_test.go
+@@ -177,7 +177,16 @@ func (*testProbePayments) ListHistory(context.Context, int64, PaidHealthProbeHis
+ }
+ 
+ func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing.T) {
+-	s, _ := newTestMonitor()
++	s, repo := newTestMonitor()
++	config := DefaultAccountHealthMonitorConfig()
++	config.Enabled = false
++	_, err := s.Configure(context.Background(), config)
++	require.NoError(t, err)
++	// No saved scan or model mapping: the user must be able to discover and
++	// fund the first real probe while administrator scheduling is disabled.
++	account := repo.accounts[1]
++	account.Credentials = nil
++	repo.accounts[1] = account
+ 	payments := &testProbePayments{balance: 2, jobs: map[string]PaidHealthProbePayment{}}
+ 	s.payments = payments
+ 	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
+@@ -185,7 +194,7 @@ func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing
+ 	}
+ 	request := PaidHealthProbeRequest{ID: uuid.NewString(), GroupID: 1, MaxCharge: 1, Models: []string{"gpt-6.2sol"}, Confirmed: true}
+ 	group := Group{ID: 1, Name: "group", Status: StatusActive}
+-	_, err := s.RunPaidProbe(context.Background(), 42, group, request)
++	_, err = s.RunPaidProbe(context.Background(), 42, group, request)
+ 	require.NoError(t, err)
+ 	s.runs.Wait()
+ 	p, err := s.GetPaidProbe(context.Background(), request.ID, 42)
+@@ -193,6 +202,12 @@ func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing
+ 	require.Greater(t, p.Cost, 0.)
+ 	require.InDelta(t, p.Cost*1.05, p.Charged, 1e-8)
+ 	require.InDelta(t, 2-p.Charged, payments.balance, 1e-8)
++	shared, err := s.GetOverview(context.Background(), []Group{group})
++	require.NoError(t, err)
++	require.False(t, shared.Enabled)
++	require.True(t, shared.PassiveEnabled)
++	require.NotNil(t, shared.Groups[0].CheckedAt)
++	require.Equal(t, "available", shared.Groups[0].Models[0].Status)
+ 	_, err = s.RunPaidProbe(context.Background(), 42, group, request)
+ 	require.NoError(t, err)
+ 	require.Equal(t, 1, payments.reserves)
+@@ -225,6 +240,63 @@ func TestPaidProbeCannotRunWithoutConsentOrSufficientBalance(t *testing.T) {
+ 	s.runs.Wait()
+ }
+ 
++func TestPaidProbeQuoteUsesGroupCandidatesWhenCatalogIsUnavailable(t *testing.T) {
++	s, repo := newTestMonitor()
++	account := repo.accounts[1]
++	account.Credentials = nil
++	repo.accounts[1] = account
++	s.discover = func(context.Context, *Account) ([]string, error) {
++		return nil, infraerrors.ServiceUnavailable("CATALOG_UNAVAILABLE", "catalog unavailable")
++	}
++	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
++		t.Fatal("quoting must not send generation requests")
++		return nil, nil
++	}
++	group := Group{ID: 1, ModelAllowlist: GroupModelAllowlist{Enabled: true, Models: []string{"gpt-6.2sol"}}}
++	quote, err := s.QuotePaidProbe(context.Background(), group, nil)
++	require.NoError(t, err)
++	require.Equal(t, []string{"gpt-6.2sol"}, quote.Models)
++	require.Equal(t, 1, quote.Tests)
++}
++
++func TestPaidProbeIsNotCancelledByAdministratorDisablingSchedule(t *testing.T) {
++	s, _ := newTestMonitor()
++	s.payments = &testProbePayments{balance: 2, jobs: map[string]PaidHealthProbePayment{}}
++	entered, finish := make(chan struct{}, 1), make(chan struct{})
++	var finishOnce sync.Once
++	defer finishOnce.Do(func() { close(finish) })
++	s.probe = func(ctx context.Context, _ int64, _ string) (*ScheduledTestResult, error) {
++		select {
++		case entered <- struct{}{}:
++		default:
++		}
++		select {
++		case <-ctx.Done():
++			return nil, ctx.Err()
++		case <-finish:
++			return &ScheduledTestResult{Status: "success", Usage: HealthProbeUsage{Requests: 1, ReportedRequests: 1, InputTokens: 10}}, nil
++		}
++	}
++	request := PaidHealthProbeRequest{ID: uuid.NewString(), GroupID: 1, MaxCharge: 1, Models: []string{"gpt-6.2sol"}, Confirmed: true}
++	_, err := s.RunPaidProbe(context.Background(), 42, Group{ID: 1}, request)
++	require.NoError(t, err)
++	select {
++	case <-entered:
++	case <-time.After(time.Second):
++		t.Fatal("paid probe did not start")
++	}
++	config := DefaultAccountHealthMonitorConfig()
++	config.Enabled = false
++	_, err = s.Configure(context.Background(), config)
++	require.NoError(t, err)
++	finishOnce.Do(func() { close(finish) })
++	s.runs.Wait()
++	result, err := s.GetPaidProbe(context.Background(), request.ID, 42)
++	require.NoError(t, err)
++	require.Equal(t, "completed", result.Status)
++	require.Contains(t, string(result.Result), `"status":"available"`)
++}
++
+ func TestProbeSettlementNeverChargesBeyondConfirmedMaximum(t *testing.T) {
+ 	p := &PaidHealthProbePayment{Reserved: 1}
+ 	healthProbeSettlement(p, HealthProbeUsage{CostUSD: 2})
+diff --git a/backend/internal/service/account_health_monitor_enhancements.go b/backend/internal/service/account_health_monitor_enhancements.go
+index dd9048618..f957023b8 100644
+--- a/backend/internal/service/account_health_monitor_enhancements.go
++++ b/backend/internal/service/account_health_monitor_enhancements.go
+@@ -27,6 +27,9 @@ type healthMonitorUsageLedger struct {
+ }
+ 
+ func normalizeHealthMonitorIntervals(c *AccountHealthMonitorConfig) {
++	if c.IntervalMinutes == 0 {
++		c.IntervalMinutes = 60
++	}
+ 	if c.NightIntervalMinutes == 0 {
+ 		c.NightIntervalMinutes = 60
+ 	}
+@@ -113,13 +116,17 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups
+ 				report = AccountHealthMonitorAccount{ID: a.ID, State: "unknown", Models: []AccountModelHealthResult{}}
+ 			}
+ 			report.Name = a.Name
++			report.Schedulable = a.Schedulable
+ 			report.Models = observedAccountModels(a, report.Models)
+ 			for _, m := range report.Models {
+-				if m.Source == "real_request" && m.Healthy && report.Schedulable {
++				if !m.Skipped && !m.CheckedAt.IsZero() && (g.CheckedAt == nil || m.CheckedAt.After(*g.CheckedAt)) {
++					checkedAt := m.CheckedAt
++					g.CheckedAt = &checkedAt
++				}
++				if !m.Skipped && m.Healthy && report.Schedulable && group.ModelAllowlist.Allows(m.ModelID) {
+ 					report.State = "healthy"
+ 				}
+ 			}
+-			report.Schedulable = a.Schedulable
+ 			if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) {
+ 				report.State = "manual_disabled"
+ 			}
+diff --git a/backend/internal/service/account_health_monitor_overview.go b/backend/internal/service/account_health_monitor_overview.go
+index 71c2ebb69..3430cdc98 100644
+--- a/backend/internal/service/account_health_monitor_overview.go
++++ b/backend/internal/service/account_health_monitor_overview.go
+@@ -32,6 +32,7 @@ type AccountHealthMonitorOverview struct {
+ 	UsageStartedAt *time.Time                         `json:"usage_started_at"`
+ 	CheckedAt      *time.Time                         `json:"checked_at"`
+ 	Enabled        bool                               `json:"enabled"`
++	PassiveEnabled bool                               `json:"passive_enabled"`
+ 	Running        bool                               `json:"running"`
+ 	StartedAt      *time.Time                         `json:"started_at"`
+ 	NextRunAt      *time.Time                         `json:"next_run_at"`
+@@ -53,12 +54,8 @@ func summarizeAccountHealthModels(report AccountHealthMonitorGroup, group *Group
+ 		models[key] = AccountHealthMonitorModel{ModelID: model, Status: status}
+ 	}
+ 	if group != nil && group.ModelAllowlistEnabled() {
+-		status := "unknown"
+-		if checked && report.Unknown == 0 {
+-			status = "unavailable"
+-		}
+ 		for _, model := range group.ModelAllowlist.Models {
+-			add(model, status)
++			add(model, "unknown")
+ 		}
+ 	}
+ 	for _, account := range report.Accounts {
+@@ -104,11 +101,10 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
+ 	for _, report := range state.Groups {
+ 		previous[report.ID] = report
+ 	}
+-	view := &AccountHealthMonitorOverview{CheckedAt: state.FinishedAt, UsageStartedAt: state.UsageStartedAt, Enabled: config.Enabled, Running: state.Running, StartedAt: state.StartedAt, Groups: make([]AccountHealthMonitorSummaryGroup, 0, len(visible))}
++	view := &AccountHealthMonitorOverview{CheckedAt: state.FinishedAt, UsageStartedAt: state.UsageStartedAt, Enabled: config.Enabled, PassiveEnabled: config.Passive.Enabled, Running: state.Running, StartedAt: state.StartedAt, Groups: make([]AccountHealthMonitorSummaryGroup, 0, len(visible))}
+ 	seen := map[int64]bool{}
+ 	var usage HealthProbeUsage
+-	// 定时巡检已取消，NextRunAt 恒为空。
+-	_ = config
++	view.NextRunAt = healthMonitorNextRun(config, state)
+ 	for _, group := range visible {
+ 		report, exists := previous[group.ID]
+ 		checked := exists && report.Error == "" && report.CheckedAt != nil && (report.Unknown == 0 || report.Healthy > 0)
+diff --git a/backend/internal/service/account_health_monitor_overview_test.go b/backend/internal/service/account_health_monitor_overview_test.go
+index 716fb5ac3..801efc068 100644
+--- a/backend/internal/service/account_health_monitor_overview_test.go
++++ b/backend/internal/service/account_health_monitor_overview_test.go
+@@ -83,6 +83,6 @@ func TestAccountHealthMonitorOverviewShowsRunningAndScheduledTimes(t *testing.T)
+ 	require.NoError(t, s.saveState(context.Background(), state))
+ 	view, err = s.GetOverview(context.Background(), nil)
+ 	require.NoError(t, err)
+-	// 定时巡检已取消，任何状态下都不再有"下次巡检时间"。
+-	require.Nil(t, view.NextRunAt)
++	require.NotNil(t, view.NextRunAt)
++	require.True(t, view.PassiveEnabled)
+ }
+diff --git a/backend/internal/service/account_health_monitor_payment.go b/backend/internal/service/account_health_monitor_payment.go
+index 07337e7fa..74730958d 100644
+--- a/backend/internal/service/account_health_monitor_payment.go
++++ b/backend/internal/service/account_health_monitor_payment.go
+@@ -58,7 +58,7 @@ type paidHealthProbePlan struct {
+ }
+ 
+ func (s *AccountHealthMonitorService) paidPlan(ctx context.Context, group Group, requested []string) (*PaidHealthProbeQuote, map[int64][]string, error) {
+-	_, state, err := s.read(ctx)
++	config, state, err := s.read(ctx)
+ 	if err != nil {
+ 		return nil, nil, err
+ 	}
+@@ -87,17 +87,37 @@ func (s *AccountHealthMonitorService) paidPlan(ctx context.Context, group Group,
+ 	plans := map[int64][]string{}
+ 	tests := 0
+ 	for _, a := range accounts {
+-		if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) {
++		if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) || (a.ExpiresAt != nil && !a.ExpiresAt.After(time.Now())) {
+ 			continue
+ 		}
+ 		models := known[a.ID]
+-		if len(models) == 0 {
+-			for model := range accountWithoutHealthIsolation(&a).GetModelMapping() {
+-				if !strings.Contains(model, "*") {
++		for _, model := range observedAccountModels(a, nil) {
++			models = append(models, model.ModelID)
++		}
++		if group.ModelAllowlistEnabled() {
++			for _, model := range group.ModelAllowlist.Models {
++				if accountWithoutHealthIsolation(&a).IsModelSupported(model) {
+ 					models = append(models, model)
+ 				}
+ 			}
+ 		}
++		mapped := 0
++		for model := range accountWithoutHealthIsolation(&a).GetModelMapping() {
++			if !strings.Contains(model, "*") {
++				models = append(models, model)
++				mapped++
++			}
++		}
++		// A user can start the first probe without waiting for an administrator's
++		// scan. Discovery reads model metadata and does not send generation requests.
++		if mapped == 0 && s.discover != nil {
++			discoveryCtx, cancel := context.WithTimeout(ctx, time.Duration(config.TimeoutSeconds)*time.Second)
++			discovered, discoverErr := s.discover(discoveryCtx, &a)
++			cancel()
++			if discoverErr == nil {
++				models = append(models, discovered...)
++			}
++		}
+ 		for _, m := range uniqueHealthModels(models) {
+ 			if !group.ModelAllowlist.Allows(m) || healthProbeMediaModel(m) || s.pricing == nil {
+ 				continue
+diff --git a/backend/internal/service/account_health_monitor_test.go b/backend/internal/service/account_health_monitor_test.go
+index c7078d724..d3fa3313f 100644
+--- a/backend/internal/service/account_health_monitor_test.go
++++ b/backend/internal/service/account_health_monitor_test.go
+@@ -466,26 +466,34 @@ func TestAccountHealthMonitorRechecksNotificationSelectionDuringScan(t *testing.
+ 	require.Error(t, err)
+ }
+ 
+-// 定时巡检已取消：即使早已错过计划时间，tick 也不得发起任何探测。
+-// 健康判定改由真实请求的首字耗时被动驱动，避免无人使用时空耗 token。
+-func TestAccountHealthMonitorTickNoLongerStartsScheduledScan(t *testing.T) {
+-	s, _ := newTestMonitor()
+-	start := time.Now().Add(-181 * time.Minute)
+-	finish := start.Add(5 * time.Minute)
+-	require.NoError(t, s.saveState(context.Background(), AccountHealthMonitorState{StartedAt: &start, FinishedAt: &finish}))
+-	probed := false
+-	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
+-		probed = true
+-		return &ScheduledTestResult{Status: "success"}, nil
++func TestAccountHealthMonitorScheduledScanRespectsIndependentSwitch(t *testing.T) {
++	for _, enabled := range []bool{true, false} {
++		s, _ := newTestMonitor()
++		config := DefaultAccountHealthMonitorConfig()
++		config.Enabled = enabled
++		config.ProbeMode = "full"
++		_, err := s.Configure(context.Background(), config)
++		require.NoError(t, err)
++		start := time.Now().Add(-181 * time.Minute)
++		finish := start.Add(5 * time.Minute)
++		require.NoError(t, s.saveState(context.Background(), AccountHealthMonitorState{StartedAt: &start, FinishedAt: &finish}))
++		probed := false
++		s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
++			probed = true
++			return &ScheduledTestResult{Status: "success"}, nil
++		}
++		s.tick()
++		s.runs.Wait()
++		require.Equal(t, enabled, probed)
++		view, err := s.Get(context.Background())
++		require.NoError(t, err)
++		require.True(t, view.Config.Passive.Enabled)
++		if enabled {
++			require.NotNil(t, view.State.NextRunAt)
++		} else {
++			require.Nil(t, view.State.NextRunAt)
++		}
+ 	}
+-	s.tick()
+-	s.runs.Wait()
+-	require.False(t, probed, "定时 tick 不应再主动探测任何账号")
+-
+-	view, err := s.Get(context.Background())
+-	require.NoError(t, err)
+-	require.False(t, view.State.Running)
+-	require.Nil(t, view.State.NextRunAt, "不再存在下一次计划巡检时间")
+ }
+ 
+ func TestAccountHealthMonitorKnownRecoveryClearsOutageWithUnknownPeer(t *testing.T) {
+diff --git a/backend/internal/service/account_health_passive.go b/backend/internal/service/account_health_passive.go
+index 968305ed0..0ce6f4073 100644
+--- a/backend/internal/service/account_health_passive.go
++++ b/backend/internal/service/account_health_passive.go
+@@ -210,6 +210,26 @@ func (m *PassiveHealthMonitor) SetSettings(settings SettingRepository) {
+ 		return
+ 	}
+ 	m.settings = settings
++	m.refreshConfig(context.Background())
++}
++
++func (m *PassiveHealthMonitor) refreshConfig(ctx context.Context) {
++	if m.settings == nil {
++		return
++	}
++	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
++	defer cancel()
++	values, err := m.settings.GetMultiple(queryCtx, []string{healthMonitorConfigKey})
++	if err != nil {
++		return
++	}
++	config := DefaultAccountHealthMonitorConfig()
++	if value := values[healthMonitorConfigKey]; value != "" {
++		if json.Unmarshal([]byte(value), &config) != nil {
++			return
++		}
++	}
++	m.SetConfig(config.Passive)
+ }
+ 
+ // StartBaselineRefresher 启动后台基线刷新；judgement 路径只读缓存。
+@@ -238,6 +258,7 @@ func (m *PassiveHealthMonitor) StartBaselineRefresher(ctx context.Context, inter
+ 
+ // refreshBaselines 批量刷新所有已知账号的首字基线。
+ func (m *PassiveHealthMonitor) refreshBaselines(ctx context.Context) {
++	m.refreshConfig(ctx)
+ 	if m.db == nil {
+ 		return
+ 	}
+@@ -290,6 +311,9 @@ func (m *PassiveHealthMonitor) SetConfig(c PassiveHealthConfig) {
+ 	}
+ 	m.mu.Lock()
+ 	m.config = c.normalized()
++	for id, p50 := range m.baselines {
++		m.thresholds[id] = m.thresholdFor(m.config, p50)
++	}
+ 	m.mu.Unlock()
+ }
+ 
+diff --git a/backend/internal/service/usage_service.go b/backend/internal/service/usage_service.go
+index 8188d8711..841421759 100644
+--- a/backend/internal/service/usage_service.go
++++ b/backend/internal/service/usage_service.go
+@@ -4,6 +4,7 @@ import (
+ 	"context"
+ 	"errors"
+ 	"fmt"
++	"sort"
+ 	"time"
+ 
+ 	dbent "github.com/Wei-Shaw/sub2api/ent"
+@@ -468,5 +469,31 @@ func (s *UsageService) GetAccountUsageDetail(ctx context.Context, filters usages
+ 	if err != nil {
+ 		return nil, fmt.Errorf("get account usage detail: %w", err)
+ 	}
++	options := detail
++	if filters.Model != "" || filters.APIKeyID > 0 {
++		unfiltered := filters
++		unfiltered.Model = ""
++		unfiltered.APIKeyID = 0
++		options, err = s.usageRepo.GetAccountUsageDetail(ctx, unfiltered, timezoneName)
++		if err != nil {
++			return nil, fmt.Errorf("get account usage filter options: %w", err)
++		}
++	}
++	detail.Models = []string{}
++	detail.APIKeys = []usagestats.AccountUsageDetailKey{}
++	models := map[string]bool{}
++	keys := map[int64]bool{}
++	for _, row := range options.Rows {
++		if row.Model != "" && !models[row.Model] {
++			models[row.Model] = true
++			detail.Models = append(detail.Models, row.Model)
++		}
++		if row.APIKeyID > 0 && !keys[row.APIKeyID] {
++			keys[row.APIKeyID] = true
++			detail.APIKeys = append(detail.APIKeys, usagestats.AccountUsageDetailKey{Value: row.APIKeyID, Label: row.APIKeyName})
++		}
++	}
++	sort.Strings(detail.Models)
++	sort.Slice(detail.APIKeys, func(i, j int) bool { return detail.APIKeys[i].Value < detail.APIKeys[j].Value })
+ 	return detail, nil
+ }
+diff --git a/frontend/src/api/admin/accountUsage.ts b/frontend/src/api/admin/accountUsage.ts
+index 21dea10e6..67d43edfe 100644
+--- a/frontend/src/api/admin/accountUsage.ts
++++ b/frontend/src/api/admin/accountUsage.ts
+@@ -40,6 +40,8 @@ export interface AccountUsageDetailSummary {
+ }
+ 
+ export interface AccountUsageDetailResponse {
++  models: string[]
++  api_keys: Array<{ value: number; label: string }>
+   summary: AccountUsageDetailSummary
+   rows: AccountUsageDetailRow[]
+ }
+@@ -55,9 +57,10 @@ export interface AccountUsageDetailParams {
+ }
+ 
+ export async function getAccountUsageDetail(
+-  params: AccountUsageDetailParams
++  params: AccountUsageDetailParams,
++  personal = false
+ ): Promise<AccountUsageDetailResponse> {
+-  const { data } = await apiClient.get<AccountUsageDetailResponse>('/admin/usage/account-detail', {
++  const { data } = await apiClient.get<AccountUsageDetailResponse>(personal ? '/usage/account-detail' : '/admin/usage/account-detail', {
+     params
+   })
+   return data
+diff --git a/frontend/src/api/admin/healthMonitor.ts b/frontend/src/api/admin/healthMonitor.ts
+index 83df7ba3a..336ad8364 100644
+--- a/frontend/src/api/admin/healthMonitor.ts
++++ b/frontend/src/api/admin/healthMonitor.ts
+@@ -21,6 +21,8 @@ export interface HealthMonitorConfig {
+ 	probe_mode?: 'free_first' | 'full'
+ 	daily_budget_limit?: number
+   enabled: boolean
++  interval_minutes?: number
++  night_interval_minutes?: number
+   concurrency: number
+   timeout_seconds: number
+   recipient: string
+@@ -83,18 +85,42 @@ export interface HealthMonitorView {
+     progress?: HealthMonitorProgress
+     run_group_id?: number
+     running: boolean
++    next_run_at?: string | null
+     started_at: string | null
+     finished_at: string | null
+     error?: string
+     groups: HealthMonitorGroup[]
+   }
+ }
++
++export interface PassiveHealthRecord {
++  id: number; account_id: number; account_name: string; group_names: string; model: string
++  event: string; ttft_ms: number; threshold_ms: number; breach_streak: number
++  breach_ratio: number; detail: string; created_at: string
++}
++export interface PassiveHealthRecords {
++  config: PassiveHealthConfig; recipient: string; notification_group_ids: number[]
++  items: PassiveHealthRecord[]; total: number; page: number; page_size: number
++}
++export interface PassiveHealthRecordParams {
++  kind: 'events' | 'samples'; page: number; page_size: number; group_id?: number
++  account_id?: number; model?: string; event?: string; start_time?: string; end_time?: string
++}
++export async function getPassiveHealthRecords(params: PassiveHealthRecordParams, signal?: AbortSignal): Promise<PassiveHealthRecords> {
++  const { data } = await apiClient.get<PassiveHealthRecords>('/admin/accounts/passive-health-monitor', { params, signal })
++  return data
++}
++export async function configurePassiveHealthMonitor(request: { config: PassiveHealthConfig; recipient: string; notification_group_ids: number[] }): Promise<HealthMonitorView> {
++  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/passive-health-monitor', request)
++  return data
++}
+ export async function getHealthMonitor(signal?: AbortSignal): Promise<HealthMonitorView> {
+   const { data } = await apiClient.get<HealthMonitorView>('/admin/accounts/health-monitor', { signal })
+   return data
+ }
+ export async function configureHealthMonitor(config: HealthMonitorConfig): Promise<HealthMonitorView> {
+-  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/health-monitor', config)
++  const { enabled, interval_minutes, night_interval_minutes, concurrency, timeout_seconds, probe_mode, daily_budget_limit } = config
++  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/health-monitor', { enabled, interval_minutes, night_interval_minutes, concurrency, timeout_seconds, probe_mode, daily_budget_limit })
+   return data
+ }
+ export async function runHealthMonitor(groupId?: number, mode?: 'free'): Promise<void> {
+diff --git a/frontend/src/api/healthMonitor.ts b/frontend/src/api/healthMonitor.ts
+index 382aee77b..3aa9a76ab 100644
+--- a/frontend/src/api/healthMonitor.ts
++++ b/frontend/src/api/healthMonitor.ts
+@@ -32,6 +32,8 @@ export interface GroupHealthOverview {
+   usage_started_at?: string | null
+   checked_at: string | null
+   enabled: boolean
++  passive_enabled?: boolean
++  next_run_at?: string | null
+   running: boolean
+   started_at: string | null
+   groups: GroupHealthSummary[]
+diff --git a/frontend/src/components/health/GroupHealthCard.vue b/frontend/src/components/health/GroupHealthCard.vue
+index 9fd09d9a2..4a397ec2d 100644
+--- a/frontend/src/components/health/GroupHealthCard.vue
++++ b/frontend/src/components/health/GroupHealthCard.vue
+@@ -31,7 +31,7 @@
+         </div>
+         <p v-else class="text-sm text-gray-400">{{ t('admin.accounts.healthMonitor.modelsPending') }}</p>
+       </div>
+-      <p v-if="group.checked_at" class="text-xs text-gray-400">{{ t('admin.accounts.healthMonitor.lastUpdated') }}: {{ new Date(group.checked_at).toLocaleString(locale) }}</p>
++      <p data-testid="group-last-check" class="text-xs text-gray-400">{{ t('admin.accounts.healthMonitor.lastGroupCheck') }}: {{ group.checked_at ? new Date(group.checked_at).toLocaleString(locale) : t('admin.accounts.healthMonitor.neverChecked') }}</p>
+       <HealthUsageSummary v-if="showUsageDetails" :usage="group.usage" :label="t('admin.accounts.healthMonitor.groupUsage')" />
+     </div>
+     <details v-if="$slots.default" data-testid="health-account-details" class="border-t border-gray-100 dark:border-dark-700">
+diff --git a/frontend/src/components/health/PaidGroupProbe.vue b/frontend/src/components/health/PaidGroupProbe.vue
+index dc51b3ac2..26d12ae51 100644
+--- a/frontend/src/components/health/PaidGroupProbe.vue
++++ b/frontend/src/components/health/PaidGroupProbe.vue
+@@ -3,6 +3,7 @@
+     <button :data-testid="`paid-probe-open-${groupId}`" class="btn btn-secondary w-full" :disabled="busy || running || payment?.status === 'reserved'" @click="open">{{ t('admin.accounts.healthMonitor.paidProbe') }}</button>
+     <div v-if="quote" class="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-900/10">
+       <p>{{ t('admin.accounts.healthMonitor.paidProbeHint') }}</p>
++      <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.paidSharedHint') }}</p>
+       <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.paidProbeScope', { accounts: quote.accounts, tests: quote.tests }) }}</p>
+       <div class="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+         <label v-for="model in quote.models" :key="model" class="flex items-center gap-2 rounded-md bg-white px-2 py-1 dark:bg-dark-800"><input v-model="selected" type="checkbox" :value="model" :disabled="busy" />{{ model }}</label>
+diff --git a/frontend/src/components/layout/AppSidebar.vue b/frontend/src/components/layout/AppSidebar.vue
+index ec7378a02..145a6c9e7 100644
+--- a/frontend/src/components/layout/AppSidebar.vue
++++ b/frontend/src/components/layout/AppSidebar.vue
+@@ -777,6 +777,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
+     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
+     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
+     ...(!authStore.isAdmin ? [{ path: '/health-monitor', label: t('admin.accounts.healthMonitor.title'), icon: SignalIcon }] : []),
++    ...(!authStore.isAdmin && authStore.canAccessAccountUsage ? [{ path: '/account-usage', label: t('admin.accountUsage.title'), icon: ChartIcon }] : []),
+     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
+     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
+     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
+@@ -838,6 +839,7 @@ const adminNavItems = computed((): NavItem[] => {
+     { path: '/admin/users', label: t('nav.users'), icon: UsersIcon, hideInSimpleMode: true },
+     { path: '/admin/groups', label: t('nav.groups'), icon: FolderIcon },
+     { path: '/admin/health-monitor', label: t('admin.accounts.healthMonitor.title'), icon: SignalIcon },
++    { path: '/admin/passive-health-monitor', label: t('admin.accounts.healthMonitor.passiveTitle'), icon: SignalIcon },
+     {
+       path: '/admin/channels',
+       label: t('nav.channelManagement'),
+diff --git a/frontend/src/i18n/locales/en/admin/accounts.ts b/frontend/src/i18n/locales/en/admin/accounts.ts
+index e8ee1cfd7..fe0a15b67 100644
+--- a/frontend/src/i18n/locales/en/admin/accounts.ts
++++ b/frontend/src/i18n/locales/en/admin/accounts.ts
+@@ -5,6 +5,34 @@ export default {
+ 
+       // Group account health sweep
+       healthMonitor: {
++        advancedSettings: 'Advanced settings (usually unchanged)',
++        previousPage: 'Previous page',
++        nextPage: 'Next page',
++        notificationSettings: 'Alerts and email settings',
++        autoIndependentHint: 'This switch controls administrator scheduled scans. Passive checks from real traffic and user-funded manual probes run independently.',
++        passiveEnabled: 'Enable passive health checks',
++        passiveIndependentHint: 'Samples live user requests without sending extra requests or charging extra fees. Independent of scheduled scans; no new traffic means no new records.',
++        passiveRecordsHint: 'Inspect real-request first-token samples, automatic disabling, recovery and protection events. Settings and records are administrator-only.',
++        passiveManage: 'Open passive check settings and records →',
++        paidSharedHint: 'Probes use your own balance. Verified results are shared with everyone authorized to view this group, including when scheduled scans are disabled.',
++        lastGroupCheck: 'Last scan / real verification',
++        neverChecked: 'Not verified yet',
++        recordKinds: { events: 'Actions and trigger records', samples: 'Real request samples' },
++        passiveEvents: { normal: 'Normal sample', breach: 'First-token threshold exceeded', auto_disabled: 'Automatically disabled', auto_restored: 'Automatically restored', protected_skip: 'Upstream outage protection', streak_reset: 'Failure streak reset' },
++        recordGroup: 'Group',
++        recordAccount: 'Account ID',
++        recordModel: 'Model',
++        recordEvent: 'Result / action',
++        recordTime: 'Triggered at',
++        recordTTFT: 'First token / threshold',
++        recordStreak: 'Consecutive breaches',
++        recordDetail: 'Reason and action details',
++        recordStart: 'Start date',
++        recordEnd: 'End date',
++        recordTotal: '{total} records',
++        allGroups: 'All groups',
++        allEvents: 'All results',
++        noPassiveRecords: 'No records in this range. Passive checks await new real streaming requests.',
+         probeMode: 'Automatic check mode',
+         freeFirst: 'Free checks first (recommended)',
+         runFreeNow: 'Run free-first checks now',
+diff --git a/frontend/src/i18n/locales/zh/admin/accounts.ts b/frontend/src/i18n/locales/zh/admin/accounts.ts
+index 869710be6..d1f46f9d2 100644
+--- a/frontend/src/i18n/locales/zh/admin/accounts.ts
++++ b/frontend/src/i18n/locales/zh/admin/accounts.ts
+@@ -1867,6 +1867,34 @@ export default {
+ 
+       // 分组账号体检
+       healthMonitor: {
++        advancedSettings: '高级设置（通常无需修改）',
++        previousPage: '上一页',
++        nextPage: '下一页',
++        notificationSettings: '告警与邮件设置',
++        autoIndependentHint: '此开关仅控制超管的定时巡检。关闭后，真实请求的被动检测和用户自费主动探测仍可独立运行。',
++        passiveEnabled: '开启被动健康检测',
++        passiveIndependentHint: '跟随实时用户请求采样，不额外发送请求、不额外扣费。与定时巡检开关独立；没有新请求时不会产生新记录。',
++        passiveRecordsHint: '查看真实请求的首字采样、自动停用、恢复和保护触发记录。配置和记录仅超管可见。',
++        passiveManage: '查看被动检测配置与记录 →',
++        paidSharedHint: '使用你自己的余额探测。完成后的真实结果会同步到所有有权查看此分组的用户；关闭自动巡检也可发起。',
++        lastGroupCheck: '上次巡检 / 真实验证时间',
++        neverChecked: '尚未验证',
++        recordKinds: { events: '触发与处置记录', samples: '真实请求采样' },
++        passiveEvents: { normal: '正常采样', breach: '首字超阈值', auto_disabled: '自动停用', auto_restored: '自动恢复', protected_skip: '上游故障保护', streak_reset: '连续异常已重置' },
++        recordGroup: '分组',
++        recordAccount: '账号 ID',
++        recordModel: '模型',
++        recordEvent: '检测结果 / 处置',
++        recordTime: '触发时间',
++        recordTTFT: '首字耗时 / 阈值',
++        recordStreak: '连续异常次数',
++        recordDetail: '原因与处置详情',
++        recordStart: '开始日期',
++        recordEnd: '结束日期',
++        recordTotal: '共 {total} 条记录',
++        allGroups: '全部分组',
++        allEvents: '全部结果',
++        noPassiveRecords: '所选范围内暂无记录；被动检测等待新的真实流式请求。',
+         probeMode: '自动巡检方式',
+         freeFirst: '免费优先（推荐）',
+         runFreeNow: '立即免费优先检查',
+diff --git a/frontend/src/router/__tests__/feature-access.spec.ts b/frontend/src/router/__tests__/feature-access.spec.ts
+index 7a1670c9f..2253412b5 100644
+--- a/frontend/src/router/__tests__/feature-access.spec.ts
++++ b/frontend/src/router/__tests__/feature-access.spec.ts
+@@ -14,6 +14,7 @@ const authStore = vi.hoisted(() => ({
+   checkAuth: vi.fn(),
+   isAuthenticated: true,
+   isAdmin: false,
++  canAccessAccountUsage: false,
+   isSimpleMode: false,
+   hasPendingAuthSession: false,
+ }))
+@@ -114,6 +115,7 @@ describe('feature route guard', () => {
+   beforeEach(() => {
+     authStore.isAuthenticated = true
+     authStore.isAdmin = false
++    authStore.canAccessAccountUsage = false
+     authStore.isSimpleMode = false
+     appStore.publicSettingsLoaded = false
+     appStore.cachedPublicSettings = null
+@@ -140,6 +142,14 @@ describe('feature route guard', () => {
+     expect(next).toHaveBeenCalledWith()
+   })
+ 
++  it.each([false, true])('checks the account consumption permission on direct navigation (%s)', async allowed => {
++    authStore.canAccessAccountUsage = allowed
++    const { navigation, next } = runGuard({ requiresAccountUsage: true }, '/account-usage')
++    await navigation
++    if (allowed) expect(next).toHaveBeenCalledWith()
++    else expect(next).toHaveBeenCalledWith('/dashboard')
++  })
++
+   it.each([
+     ['payment', { requiresPayment: true }, '/purchase'],
+     ['risk control', { requiresRiskControl: true }, '/admin/risk-control'],
+diff --git a/frontend/src/router/index.ts b/frontend/src/router/index.ts
+index 57febc33f..b41cc0aa6 100644
+--- a/frontend/src/router/index.ts
++++ b/frontend/src/router/index.ts
+@@ -585,6 +585,18 @@ const routes: RouteRecordRaw[] = [
+     component: () => import('@/views/user/GroupHealthView.vue'),
+     meta: { requiresAuth: true, requiresAdmin: false, title: 'Group Health', titleKey: 'admin.accounts.healthMonitor.title' }
+   },
++  {
++    path: '/admin/passive-health-monitor',
++    name: 'AdminPassiveHealthMonitor',
++    component: () => import('@/views/admin/PassiveHealthMonitorView.vue'),
++    meta: { requiresAuth: true, requiresAdmin: true, title: 'Passive Health Monitor', titleKey: 'admin.accounts.healthMonitor.passiveTitle' }
++  },
++  {
++    path: '/account-usage',
++    name: 'AccountUsage',
++    component: () => import('@/views/admin/AccountUsageDetailView.vue'),
++    meta: { requiresAuth: true, requiresAccountUsage: true, title: 'Account Consumption Detail', titleKey: 'admin.accountUsage.title' }
++  },
+   {
+     path: '/admin/channels',
+     redirect: '/admin/channels/pricing'
+@@ -955,6 +967,7 @@ router.beforeEach(async (to, _from, next) => {
+   const requiresAdmin = to.meta.requiresAdmin === true
+   const requiresFinance = to.meta.requiresFinance === true
+   const requiresConversationLogsAccess = to.meta.requiresConversationLogsAccess === true
++  const requiresAccountUsage = to.meta.requiresAccountUsage === true
+ 
+   // The guide is a static local preview in dev; keep all account-backed pages protected.
+   const isLocalGuidePreview = import.meta.env.DEV && to.path === '/canvas-guide'
+@@ -1043,6 +1056,10 @@ router.beforeEach(async (to, _from, next) => {
+   }
+ 
+   // Check admin requirement
++  if (requiresAccountUsage && !authStore.canAccessAccountUsage) {
++    next('/dashboard')
++    return
++  }
+   if (requiresAdmin && !authStore.isAdmin) {
+     // User is authenticated but not admin, redirect to user dashboard
+     next('/dashboard')
+diff --git a/frontend/src/router/meta.d.ts b/frontend/src/router/meta.d.ts
+index e393883c0..229d98d75 100644
+--- a/frontend/src/router/meta.d.ts
++++ b/frontend/src/router/meta.d.ts
+@@ -18,6 +18,7 @@ declare module 'vue-router' {
+      * @default false
+      */
+     requiresAdmin?: boolean
++    requiresAccountUsage?: boolean
+ 
+     /** Whether this route requires the separately granted conversation log menu permission. */
+     requiresConversationLogsAccess?: boolean
+diff --git a/frontend/src/stores/auth.ts b/frontend/src/stores/auth.ts
+index dc9700aa2..1a1baf2e6 100644
+--- a/frontend/src/stores/auth.ts
++++ b/frontend/src/stores/auth.ts
+@@ -105,6 +105,7 @@ export const useAuthStore = defineStore('auth', () => {
+   })
+ 
+   const canAccessFinance = computed(() => isAdmin.value || isFinance.value)
++  const canAccessAccountUsage = computed(() => isAdmin.value || user.value?.email?.trim().toLowerCase() === 'hry@163.com')
+   const hasConversationLogAccess = computed(() => isAdmin.value || canViewAllConversationLogs.value)
+ 
+   const isSimpleMode = computed(() => runMode.value === 'simple')
+@@ -555,6 +556,7 @@ export const useAuthStore = defineStore('auth', () => {
+     isAdmin,
+     isFinance,
+     canAccessFinance,
++    canAccessAccountUsage,
+     canViewAllConversationLogs,
+     conversationLogAccessLoaded,
+     hasConversationLogAccess,
+diff --git a/frontend/src/views/admin/AccountUsageDetailView.vue b/frontend/src/views/admin/AccountUsageDetailView.vue
+index 108e72081..24f834f59 100644
+--- a/frontend/src/views/admin/AccountUsageDetailView.vue
++++ b/frontend/src/views/admin/AccountUsageDetailView.vue
+@@ -22,7 +22,7 @@
+ 
+       <div class="card p-4">
+         <div class="flex flex-wrap items-end gap-4">
+-          <div class="w-72">
++          <div v-if="authStore.isAdmin" class="w-72">
+             <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+               {{ t('admin.accountUsage.accountEmail') }}
+             </label>
+@@ -65,13 +65,7 @@
+             <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+               {{ t('admin.accountUsage.modelFilter') }}
+             </label>
+-            <input
+-              v-model="modelFilter"
+-              type="text"
+-              class="input w-full"
+-              :placeholder="t('admin.accountUsage.modelPlaceholder')"
+-              @keyup.enter="loadDetail"
+-            />
++            <Select v-model="modelFilter" data-testid="account-usage-model" :options="modelOptions" searchable clearable :placeholder="t('admin.accountUsage.modelPlaceholder')" @change="loadDetail" />
+           </div>
+ 
+           <button class="btn btn-primary" :disabled="loading || !selectedUserId" @click="loadDetail">
+@@ -99,8 +93,8 @@
+           <p class="text-xs font-medium text-gray-500">{{ t('admin.accountUsage.actualCost') }}</p>
+           <p class="mt-1 text-xl font-bold text-green-600">${{ formatMoney(summary.total_actual_cost) }}</p>
+           <p class="mt-1 text-xs text-gray-400">
+-            {{ t('admin.accountUsage.standardCost') }} ${{ formatMoney(summary.total_cost) }} ·
+-            {{ t('admin.accountUsage.accountCost') }} ${{ formatMoney(summary.total_account_cost) }}
++            {{ t('admin.accountUsage.standardCost') }} ${{ formatMoney(summary.total_cost) }}
++            <span v-if="authStore.isAdmin"> · {{ t('admin.accountUsage.accountCost') }} ${{ formatMoney(summary.total_account_cost) }}</span>
+           </p>
+         </div>
+         <div class="card p-4">
+@@ -158,7 +152,7 @@
+                 <td class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums">{{ formatInt(row.total_tokens) }}</td>
+                 <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.total_cost) }}</td>
+                 <td class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-green-600">${{ formatMoney(row.actual_cost) }}</td>
+-                <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.account_cost) }}</td>
++                <td v-if="authStore.isAdmin" class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.account_cost) }}</td>
+                 </tr>
+               </template>
+             </tbody>
+@@ -182,11 +176,13 @@ import type { SimpleUser } from '@/api/admin/usage'
+ import { getAccountUsageDetail } from '@/api/admin/accountUsage'
+ import type { AccountUsageDetailResponse, AccountUsageDetailRow } from '@/api/admin/accountUsage'
+ import { useAppStore } from '@/stores/app'
++import { useAuthStore } from '@/stores/auth'
+ 
+ const DEFAULT_EMAIL = 'hry@163.com'
+ 
+ const { t } = useI18n()
+ const appStore = useAppStore()
++const authStore = useAuthStore()
+ 
+ const selectedUserId = ref<number | null>(null)
+ const selectedApiKeyId = ref<number | null>(null)
+@@ -196,7 +192,9 @@ const searchingUsers = ref(false)
+ const loadingKeys = ref(false)
+ const loading = ref(false)
+ const exporting = ref(false)
+-const modelFilter = ref('')
++const modelFilter = ref<string | null>('')
++const modelOptions = ref<Array<{ value: string; label: string }>>([])
++let loadVersion = 0
+ const rows = ref<AccountUsageDetailRow[]>([])
+ const summary = ref<AccountUsageDetailResponse['summary']>(emptySummary())
+ 
+@@ -220,7 +218,7 @@ const columns = computed(() => [
+   { key: 'total_tokens', label: t('admin.accountUsage.totalTokens') },
+   { key: 'total_cost', label: t('admin.accountUsage.standardCost') },
+   { key: 'actual_cost', label: t('admin.accountUsage.actualCost') },
+-  { key: 'account_cost', label: t('admin.accountUsage.accountCost') }
++  ...(authStore.isAdmin ? [{ key: 'account_cost', label: t('admin.accountUsage.accountCost') }] : [])
+ ])
+ 
+ function emptySummary(): AccountUsageDetailResponse['summary'] {
+@@ -275,12 +273,15 @@ async function searchAccounts(keyword: string) {
+ }
+ 
+ async function onAccountChange(value: string | number | boolean | null) {
++  loadVersion++
+   const userId = typeof value === 'number' ? value : Number(value)
+   selectedUserId.value = Number.isFinite(userId) && userId > 0 ? userId : null
+   selectedApiKeyId.value = null
+   apiKeyOptions.value = []
+   modelFilter.value = ''
++  modelOptions.value = []
+   if (!selectedUserId.value) {
++    loading.value = false
+     rows.value = []
+     summary.value = emptySummary()
+     return
+@@ -310,23 +311,28 @@ async function loadDetail() {
+     return
+   }
+   loading.value = true
++  const version = ++loadVersion
+   try {
+     const detail = await getAccountUsageDetail({
+       user_id: selectedUserId.value,
+       api_key_id: selectedApiKeyId.value || undefined,
+-      model: modelFilter.value.trim() || undefined,
++      model: modelFilter.value?.trim() || undefined,
+       start_date: startDate.value,
+       end_date: endDate.value,
+       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+-    })
++    }, !authStore.isAdmin)
++    if (version !== loadVersion) return
++    modelOptions.value = (detail.models || []).map(value => ({ value, label: value }))
++    if (!authStore.isAdmin) apiKeyOptions.value = detail.api_keys || []
+     rows.value = detail.rows ?? []
+     summary.value = detail.summary ?? emptySummary()
+   } catch {
++    if (version !== loadVersion) return
+     rows.value = []
+     summary.value = emptySummary()
+     appStore.showError(t('admin.accountUsage.loadFailed'))
+   } finally {
+-    loading.value = false
++    if (version === loadVersion) loading.value = false
+   }
+ }
+ 
+@@ -351,7 +357,7 @@ async function exportExcel() {
+       row.total_tokens,
+       Number(row.total_cost.toFixed(10)),
+       Number(row.actual_cost.toFixed(10)),
+-      Number(row.account_cost.toFixed(10))
++      ...(authStore.isAdmin ? [Number(row.account_cost.toFixed(10))] : [])
+     ])
+     const worksheet = XLSX.utils.aoa_to_sheet([header, ...body])
+     worksheet['!cols'] = [
+@@ -376,6 +382,12 @@ async function exportExcel() {
+ }
+ 
+ onMounted(async () => {
++  if (!authStore.isAdmin) {
++    selectedUserId.value = authStore.user?.id || null
++    accountOptions.value = [{ value: selectedUserId.value!, label: authStore.user?.email || '' }]
++    await loadDetail()
++    return
++  }
+   await searchAccounts(DEFAULT_EMAIL)
+   const exact = accountOptions.value.find(
+     (option) => option.label.toLowerCase() === DEFAULT_EMAIL
+diff --git a/frontend/src/views/admin/HealthMonitorView.vue b/frontend/src/views/admin/HealthMonitorView.vue
+index 79d94d57e..370fcd57d 100644
+--- a/frontend/src/views/admin/HealthMonitorView.vue
++++ b/frontend/src/views/admin/HealthMonitorView.vue
+@@ -14,15 +14,22 @@
+       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
+       <p v-if="notice" role="status" class="rounded-xl bg-emerald-50 p-3 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">{{ notice }}</p>
+       <details v-if="draft" class="rounded-2xl border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800">
+-        <summary class="cursor-pointer p-5 font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.settings') }} <span class="ml-2 text-xs font-normal text-gray-500">{{ draft.enabled ? t('admin.accounts.healthMonitor.passiveOn') : t('admin.accounts.healthMonitor.passiveOff') }}</span></summary>
++        <summary class="cursor-pointer p-5 font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.settings') }} <span class="ml-2 text-xs font-normal text-gray-500">{{ draft.enabled ? t('admin.accounts.healthMonitor.waiting') : t('admin.accounts.healthMonitor.stopped') }}</span></summary>
+       <form class="space-y-4 border-t border-gray-100 p-5 dark:border-dark-700" @submit.prevent="save">
+         <label class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
+           <input v-model="draft.enabled" data-testid="monitor-enabled" type="checkbox" :disabled="saving" />
+           {{ t('admin.accounts.healthMonitor.enabled') }}
+         </label>
+-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+-          <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.probeMode') }}<select v-model="draft.probe_mode" data-testid="monitor-probe-mode" class="input mt-1 w-full"><option value="free_first">{{ t('admin.accounts.healthMonitor.freeFirst') }}</option><option value="full">{{ t('admin.accounts.healthMonitor.fullMode') }}</option></select></label>
++        <div class="grid gap-4 sm:grid-cols-3">
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.interval') }}<input v-model.number="draft.interval_minutes" data-testid="monitor-interval" class="input mt-1 w-full" type="number" min="5" max="1440" required /></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.nightInterval') }}<input v-model.number="draft.night_interval_minutes" data-testid="monitor-night-interval" class="input mt-1 w-full" type="number" min="5" max="1440" required /></label>
+           <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.dailyBudget') }}<input v-model.number="draft.daily_budget_limit" data-testid="monitor-daily-budget" class="input mt-1 w-full" type="number" min="0" max="1000" step="0.01" required /></label>
++        </div>
++        <p class="text-sm text-gray-500">{{ t('admin.accounts.healthMonitor.autoIndependentHint') }}</p>
++        <details>
++          <summary class="cursor-pointer text-sm font-medium">{{ t('admin.accounts.healthMonitor.advancedSettings') }}</summary>
++        <div class="mt-4 grid gap-4 sm:grid-cols-3">
++          <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.probeMode') }}<select v-model="draft.probe_mode" data-testid="monitor-probe-mode" class="input mt-1 w-full"><option value="free_first">{{ t('admin.accounts.healthMonitor.freeFirst') }}</option><option value="full">{{ t('admin.accounts.healthMonitor.fullMode') }}</option></select></label>
+           <label class="text-sm text-gray-700 dark:text-dark-200">
+             {{ t('admin.accounts.healthMonitor.concurrency') }}
+             <input v-model.number="draft.concurrency" class="input mt-1 w-full" type="number" min="1" max="20" required />
+@@ -31,61 +38,10 @@
+             {{ t('admin.accounts.healthMonitor.timeout') }}
+             <input v-model.number="draft.timeout_seconds" class="input mt-1 w-full" type="number" min="5" max="120" required />
+           </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.recipient') }}
+-            <input v-model.trim="draft.recipient" data-testid="monitor-recipient" class="input mt-1 w-full" type="email" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveFloor') }}
+-            <input v-model.number="draft.passive.min_floor_ms" data-testid="monitor-passive-floor" class="input mt-1 w-full" type="number" min="1000" max="600000" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveHardCeiling') }}
+-            <input v-model.number="draft.passive.hard_ceiling_ms" data-testid="monitor-passive-hard-ceiling" class="input mt-1 w-full" type="number" min="1000" max="900000" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveStreak') }}
+-            <input v-model.number="draft.passive.breach_streak" data-testid="monitor-passive-streak" class="input mt-1 w-full" type="number" min="1" max="10" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveFactor') }}
+-            <input v-model.number="draft.passive.baseline_factor" data-testid="monitor-passive-factor" class="input mt-1 w-full" type="number" min="1" max="20" step="0.5" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveProtectRatio') }}
+-            <input v-model.number="draft.passive.global_protect_ratio" data-testid="monitor-passive-protect" class="input mt-1 w-full" type="number" min="0.05" max="1" step="0.05" required />
+-          </label>
+-          <label class="text-sm text-gray-700 dark:text-dark-200">
+-            {{ t('admin.accounts.healthMonitor.passiveRestore') }}
+-            <input v-model.number="draft.passive.auto_restore_minutes" data-testid="monitor-passive-restore" class="input mt-1 w-full" type="number" min="1" max="1440" required />
+-          </label>
+         </div>
++        </details>
+         <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.policy') }}</p>
+         <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.economyHint') }}</p>
+-        <fieldset class="rounded-xl border border-gray-200 p-4 dark:border-dark-700">
+-          <legend class="px-2 text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.notificationGroups') }} · {{ draft.notification_group_ids.length }}</legend>
+-          <p class="mb-3 text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.notificationGroupsHint') }}</p>
+-          <p v-if="groupsError" role="alert" class="mb-3 text-sm text-red-600">{{ groupsError }}</p>
+-          <div class="mb-3 flex gap-3">
+-            <button data-testid="monitor-select-all-groups" class="btn btn-secondary" type="button" :disabled="saving || !notificationGroups.length" @click="draft.notification_group_ids = notificationGroups.map(group => group.id)">{{ t('admin.accounts.healthMonitor.selectAllGroups') }}</button>
+-            <button data-testid="monitor-clear-groups" class="btn btn-secondary" type="button" :disabled="saving" @click="draft.notification_group_ids = []">{{ t('admin.accounts.healthMonitor.clearGroups') }}</button>
+-          </div>
+-          <div class="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+-            <label v-for="group in notificationGroups" :key="group.id" class="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm dark:border-dark-700" :class="draft.notification_group_ids.includes(group.id) ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20' : 'border-gray-200'">
+-              <input v-model="draft.notification_group_ids" :data-testid="`monitor-notify-group-${group.id}`" type="checkbox" :value="group.id" :disabled="saving" />
+-              <span class="min-w-0 break-all text-gray-900 dark:text-white">{{ group.name }}</span>
+-            </label>
+-          </div>
+-        </fieldset>
+-        <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.scheduleHint') }}</p>
+-        <p v-if="view && !view.smtp_configured" class="text-sm text-amber-700 dark:text-amber-400">{{ t('admin.accounts.healthMonitor.smtpMissing') }}</p>
+-        <fieldset class="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-dark-700">
+-          <legend class="px-2 text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.testEmail') }}</legend>
+-          <label class="block text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.emailSubject') }}<input v-model="emailSubject" data-testid="monitor-email-subject" class="input mt-1 w-full" maxlength="200" /></label>
+-          <label class="block text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.emailBody') }}<textarea v-model="emailBody" data-testid="monitor-email-body" class="input mt-1 w-full" rows="3" maxlength="20000" /></label>
+-          <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.testEmailHint') }} {{ draft.recipient }}</p>
+-          <button data-testid="monitor-test-email" class="btn btn-secondary" type="button" :disabled="sendingEmail || !emailSubject.trim() || !emailBody.trim()" @click="testEmail">{{ t(sendingEmail ? 'admin.accounts.healthMonitor.sendingEmail' : 'admin.accounts.healthMonitor.sendTestEmail') }}</button>
+-        </fieldset>
+         <div class="flex gap-3">
+           <button data-testid="monitor-save" class="btn btn-primary" type="submit" :disabled="saving">{{ t('common.save') }}</button>
+           <button data-testid="monitor-run" class="btn btn-secondary" type="button" :disabled="saving || starting || view?.state.running || !view?.config.enabled" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
+@@ -94,7 +50,8 @@
+       </form>
+       </details>
+       <div v-if="view" class="flex flex-wrap gap-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-700 dark:bg-dark-800 dark:text-dark-200">
+-        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.state.running ? 'admin.accounts.healthMonitor.running' : view.config.enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
++        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.state.running ? 'admin.accounts.healthMonitor.running' : view.config.enabled ? 'admin.accounts.healthMonitor.waiting' : 'admin.accounts.healthMonitor.stopped') }}</span>
++        <span>{{ t('admin.accounts.healthMonitor.nextRun') }}: {{ date(view.state.next_run_at) }}</span>
+         <span>{{ t('admin.accounts.healthMonitor.lastStarted') }}: {{ date(view.state.started_at) }}</span>
+         <span v-if="view.state.run_mode">{{ t('admin.accounts.healthMonitor.lastRunMode') }}: {{ t(view.state.run_mode === 'free_first' ? 'admin.accounts.healthMonitor.freeFirst' : view.state.run_mode === 'paid' ? 'admin.accounts.healthMonitor.paidProbe' : 'admin.accounts.healthMonitor.fullMode') }}</span>
+         <span>{{ t('admin.accounts.healthMonitor.lastRun') }}: {{ date(view.state.finished_at) }}</span>
+@@ -119,7 +76,8 @@
+       <p v-if="view?.state.usage_started_at" class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.usageSince') }}: {{ date(view.state.usage_started_at) }}</p>
+       <section v-if="view" data-testid="monitor-passive-summary" class="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm dark:border-sky-900 dark:bg-sky-900/10">
+         <h3 class="font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.passiveTitle') }}</h3>
+-        <p class="text-gray-600 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.passiveHint') }}</p>
++        <p class="text-gray-600 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.passiveIndependentHint') }}</p>
++        <RouterLink to="/admin/passive-health-monitor" class="text-sky-700 dark:text-sky-300">{{ t('admin.accounts.healthMonitor.passiveManage') }}</RouterLink>
+       </section>
+       <!-- 巡检所选分组：超管可勾选任意分组批量下发真实探测，并给出整批账单。 -->
+       <HealthSweepBatchPanel :groups="notificationGroups" :groups-error="groupsError" />
+@@ -169,6 +127,7 @@
+ <script setup lang="ts">
+ import { computed, onMounted, onUnmounted, ref } from 'vue'
+ import { useI18n } from 'vue-i18n'
++import { RouterLink } from 'vue-router'
+ import AppLayout from '@/components/layout/AppLayout.vue'
+ import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
+ import HealthUsageSummary from '@/components/health/HealthUsageSummary.vue'
+@@ -179,22 +138,11 @@ import { getById, update as updateAccount, deleteAccount } from '@/api/admin/acc
+ import { getAll as getAllProxies } from '@/api/admin/proxies'
+ import type { Account, AdminGroup, Proxy } from '@/types'
+ import { getAll as getAllGroups } from '@/api/admin/groups'
+-import { configureHealthMonitor, getHealthMonitor, runHealthMonitor, sendHealthMonitorTestEmail, type HealthMonitorConfig, type HealthMonitorView, type HealthMonitorAccount, type PassiveHealthConfig } from '@/api/admin/healthMonitor'
+-
+-// 与后端 DefaultPassiveHealthConfig 保持一致；后端会再做一次归一化兜底。
+-const DEFAULT_PASSIVE: PassiveHealthConfig = {
+-  min_floor_ms: 30000,
+-  hard_ceiling_ms: 90000,
+-  breach_streak: 3,
+-  baseline_factor: 3,
+-  global_protect_ratio: 0.5,
+-  auto_restore_minutes: 30
+-}
++import { configureHealthMonitor, getHealthMonitor, runHealthMonitor, type HealthMonitorConfig, type HealthMonitorView, type HealthMonitorAccount } from '@/api/admin/healthMonitor'
+ 
+ const { t, locale } = useI18n()
+ const view = ref<HealthMonitorView | null>(null)
+-// draft 每次都由 copyConfig 生成，passive 必存在；用 Required 让模板访问安全。
+-const draft = ref<(HealthMonitorConfig & { passive: PassiveHealthConfig }) | null>(null)
++const draft = ref<HealthMonitorConfig | null>(null)
+ const loading = ref(false)
+ const saving = ref(false)
+ const starting = ref(false)
+@@ -202,9 +150,6 @@ const error = ref('')
+ const notice = ref('')
+ const notificationGroups = ref<{ id: number; name: string }[]>([])
+ const groupsError = ref('')
+-const emailSubject = ref(t('admin.accounts.healthMonitor.defaultEmailSubject'))
+-const emailBody = ref(t('admin.accounts.healthMonitor.defaultEmailBody'))
+-const sendingEmail = ref(false)
+ const managing = ref(false)
+ const editingAccount = ref<Account | null>(null)
+ const editGroups = ref<AdminGroup[]>([])
+@@ -222,13 +167,14 @@ function accountState(state: string) {
+   return known.includes(state) ? t(`admin.accounts.healthMonitor.states.${state}`) : state
+ }
+ function message(err: unknown) { return err instanceof Error ? err.message : String(err) }
+-function copyConfig(config: HealthMonitorConfig): HealthMonitorConfig & { passive: PassiveHealthConfig } {
++function copyConfig(config: HealthMonitorConfig): HealthMonitorConfig {
+   return {
+     ...config,
+     probe_mode: config.probe_mode || 'free_first',
+     daily_budget_limit: config.daily_budget_limit ?? 1,
+-    notification_group_ids: [...(config.notification_group_ids || [])],
+-    passive: { ...DEFAULT_PASSIVE, ...(config.passive || {}) }
++    interval_minutes: config.interval_minutes ?? 60,
++    night_interval_minutes: config.night_interval_minutes ?? 180,
++    notification_group_ids: [...(config.notification_group_ids || [])]
+   }
+ }
+ async function loadGroups() {
+@@ -260,13 +206,6 @@ async function run(groupId?: number, mode?: 'free') {
+   catch (err) { error.value = message(err) }
+   finally { starting.value = false }
+ }
+-async function testEmail() {
+-  if (sendingEmail.value || !draft.value) return
+-  sendingEmail.value = true; error.value = ''; notice.value = ''
+-  try { await sendHealthMonitorTestEmail({ recipient: draft.value.recipient, subject: emailSubject.value, body: emailBody.value }); notice.value = t('admin.accounts.healthMonitor.emailSent') }
+-  catch (err) { error.value = message(err) }
+-  finally { sendingEmail.value = false }
+-}
+ async function editAccount(id: number) {
+   if (managing.value) return
+   managing.value = true; error.value = ''
+diff --git a/frontend/src/views/admin/__tests__/HealthMonitorView.spec.ts b/frontend/src/views/admin/__tests__/HealthMonitorView.spec.ts
+index 431e3e5df..644b771bc 100644
+--- a/frontend/src/views/admin/__tests__/HealthMonitorView.spec.ts
++++ b/frontend/src/views/admin/__tests__/HealthMonitorView.spec.ts
+@@ -11,6 +11,7 @@ vi.mock('@/components/account/EditAccountModal.vue', () => ({ default: { templat
+ vi.mock('@/components/common/ConfirmDialog.vue', () => ({ default: { props: ['show'], emits: ['confirm', 'cancel'], template: '<div v-if="show"><button data-testid="confirm-account" @click="$emit(\'confirm\')">Confirm</button></div>' } }))
+ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'zh-CN' } }) }))
+ vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
++vi.mock('vue-router', () => ({ RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }))
+ const initial = {
+   config: {
+     enabled: true, probe_mode: 'free_first', daily_budget_limit: 1, concurrency: 10, timeout_seconds: 30,
+@@ -25,51 +26,30 @@ beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); mocks.get.mockResolve
+ afterEach(() => { vi.useRealTimers() })
+ 
+ describe('HealthMonitorView', () => {
+-  it('selects notification groups before any scan and preserves unsaved selection during polling', async () => {
++  it('preserves unsaved schedule changes while polling and saves the independent switch', async () => {
+     const wrapper = mount(HealthMonitorView); await flushPromises()
+-    await wrapper.get('[data-testid="monitor-notify-group-2"]').setValue(true)
++    await wrapper.get('[data-testid="monitor-interval"]').setValue(90)
+     await vi.advanceTimersByTimeAsync(5000); await flushPromises()
+-    expect((wrapper.get('[data-testid="monitor-notify-group-2"]').element as HTMLInputElement).checked).toBe(true)
+-    await wrapper.get('form').trigger('submit'); await flushPromises()
+-    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, notification_group_ids: [2] })
+-    await wrapper.get('[data-testid="monitor-select-all-groups"]').trigger('click')
+-    await wrapper.get('form').trigger('submit'); await flushPromises()
+-    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, notification_group_ids: [1, 2] })
+-    await wrapper.get('[data-testid="monitor-clear-groups"]').trigger('click')
+-    await wrapper.get('form').trigger('submit'); await flushPromises()
+-    expect(mocks.configure).toHaveBeenLastCalledWith(initial.config)
+-    wrapper.unmount()
+-  })
+-  it('saves the administrator switch, passive thresholds and email', async () => {
+-    const wrapper = mount(HealthMonitorView); await flushPromises()
++    expect((wrapper.get('[data-testid="monitor-interval"]').element as HTMLInputElement).value).toBe('90')
+     await wrapper.get('[data-testid="monitor-enabled"]').setValue(false)
+-    await wrapper.get('[data-testid="monitor-passive-floor"]').setValue(45000)
+-    await wrapper.get('[data-testid="monitor-passive-streak"]').setValue(4)
+-    await wrapper.get('[data-testid="monitor-recipient"]').setValue('alerts@example.com')
+     await wrapper.get('form').trigger('submit'); await flushPromises()
+-    expect(mocks.configure).toHaveBeenCalledWith({
+-      ...initial.config,
+-      enabled: false,
+-      recipient: 'alerts@example.com',
+-      passive: { ...initial.config.passive, min_floor_ms: 45000, breach_streak: 4 }
+-    })
++    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, enabled: false, interval_minutes: 90, night_interval_minutes: 180 })
++    expect(wrapper.find('[data-testid="monitor-passive-floor"]').exists()).toBe(false)
+     expect(wrapper.get('[data-testid="monitor-run"]').attributes('disabled')).toBeDefined()
+     wrapper.unmount()
+   })
+-  it('no longer exposes scheduled intervals or a next-run time', async () => {
++  it('links the separate passive monitor and displays the next scheduled scan', async () => {
+     const wrapper = mount(HealthMonitorView); await flushPromises()
+-    expect(wrapper.find('[data-testid="monitor-interval"]').exists()).toBe(false)
+-    expect(wrapper.find('[data-testid="monitor-night-interval"]').exists()).toBe(false)
+-    expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.nextRun')
+-    // 被动监控说明必须可见，让管理员明白判定依据来自真实流量。
+-    expect(wrapper.get('[data-testid="monitor-passive-summary"]').text()).toContain('admin.accounts.healthMonitor.passiveHint')
++    expect(wrapper.find('[data-testid="monitor-night-interval"]').exists()).toBe(true)
++    expect(wrapper.text()).toContain('admin.accounts.healthMonitor.nextRun')
++    expect(wrapper.find('a[href="/admin/passive-health-monitor"]').exists()).toBe(true)
+     wrapper.unmount()
+   })
+   it('retains unsaved edits when polling and starts a run only once', async () => {
+     const wrapper = mount(HealthMonitorView); await flushPromises()
+-    await wrapper.get('[data-testid="monitor-recipient"]').setValue('new@example.com')
++    await wrapper.get('[data-testid="monitor-interval"]').setValue(120)
+     await vi.advanceTimersByTimeAsync(5000); await flushPromises()
+-    expect((wrapper.get('[data-testid="monitor-recipient"]').element as HTMLInputElement).value).toBe('new@example.com')
++    expect((wrapper.get('[data-testid="monitor-interval"]').element as HTMLInputElement).value).toBe('120')
+     await wrapper.get('[data-testid="monitor-run"]').trigger('click'); await flushPromises()
+     expect(mocks.run).toHaveBeenCalledTimes(1)
+     wrapper.unmount()
+@@ -102,17 +82,6 @@ describe('HealthMonitorView', () => {
+     expect(wrapper.text()).toContain('admin.accounts.healthMonitor.missingUsage')
+     wrapper.unmount()
+   })
+-  it('sends custom test email only after the button click and displays SMTP errors', async () => {
+-    mocks.send.mockRejectedValue(new Error('SMTP auth 535'))
+-    const wrapper = mount(HealthMonitorView); await flushPromises()
+-    await wrapper.get('[data-testid="monitor-email-subject"]').setValue('Custom subject')
+-    await wrapper.get('[data-testid="monitor-email-body"]').setValue('Custom body')
+-    expect(mocks.send).not.toHaveBeenCalled()
+-    await wrapper.get('[data-testid="monitor-test-email"]').trigger('click'); await flushPromises()
+-    expect(mocks.send).toHaveBeenCalledWith({ recipient: initial.config.recipient, subject: 'Custom subject', body: 'Custom body' })
+-    expect(wrapper.text()).toContain('SMTP auth 535')
+-    wrapper.unmount()
+-  })
+   it('confirms account deletion then refreshes the current cards', async () => {
+     const report = { id: 1, name: 'Group', total: 1, healthy: 0, accounts: [{ id: 8, name: 'Broken', state: 'unhealthy', schedulable: false, models: [] }] }
+     mocks.get.mockResolvedValueOnce({ ...initial, state: { ...initial.state, groups: [report] } }).mockResolvedValue({ ...initial, state: { ...initial.state, groups: [{ ...report, total: 0, accounts: [] }] } })
+diff --git a/frontend/src/views/user/GroupHealthView.vue b/frontend/src/views/user/GroupHealthView.vue
+index eb9ccd376..e61102279 100644
+--- a/frontend/src/views/user/GroupHealthView.vue
++++ b/frontend/src/views/user/GroupHealthView.vue
+@@ -18,7 +18,8 @@
+       </div>
+       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
+       <div v-if="view" data-testid="monitor-run-status" class="flex flex-wrap gap-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700 dark:bg-dark-800 dark:text-dark-200">
+-        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.running ? 'admin.accounts.healthMonitor.running' : view.enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
++        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.running ? 'admin.accounts.healthMonitor.running' : view.enabled ? 'admin.accounts.healthMonitor.waiting' : 'admin.accounts.healthMonitor.stopped') }}</span>
++        <span>{{ t(view.passive_enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
+         <span>{{ t('admin.accounts.healthMonitor.lastStarted') }}: {{ date(view.started_at) }}</span>
+       </div>
+       <p v-if="view?.running" role="status" class="text-sm text-emerald-700 dark:text-emerald-400">{{ t('admin.accounts.healthMonitor.runningHint') }}</p>
+diff --git a/frontend/src/views/user/__tests__/GroupHealthView.spec.ts b/frontend/src/views/user/__tests__/GroupHealthView.spec.ts
+index c5536add6..bbf8a0c16 100644
+--- a/frontend/src/views/user/__tests__/GroupHealthView.spec.ts
++++ b/frontend/src/views/user/__tests__/GroupHealthView.spec.ts
+@@ -31,8 +31,8 @@ describe('GroupHealthView', () => {
+     expect(wrapper.text()).toContain('admin.accounts.healthMonitor.runningHint')
+     expect(wrapper.text()).toContain(new Date(previous.checked_at).toLocaleString('zh-CN'))
+     await vi.advanceTimersByTimeAsync(15000); await flushPromises()
+-    // 定时巡检已取消：空闲状态显示"被动监控中"，且不再出现"下次巡检"。
+-    expect(wrapper.get('[data-testid="monitor-run-status"]').text()).toContain('admin.accounts.healthMonitor.passiveWatch')
++    // 定时巡检与被动检测显示独立状态。
++    expect(wrapper.get('[data-testid="monitor-run-status"]').text()).toContain('admin.accounts.healthMonitor.waiting')
+     expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.nextRun')
+     expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.runningHint')
+     expect(wrapper.text()).toContain(new Date('2026-12-10T09:09:00Z').toLocaleString('zh-CN'))
+diff --git a/backend/internal/handler/admin/account_health_passive_handler.go b/backend/internal/handler/admin/account_health_passive_handler.go
+new file mode 100644
+index 000000000..fe785cf98
+--- /dev/null
++++ b/backend/internal/handler/admin/account_health_passive_handler.go
+@@ -0,0 +1,69 @@
++package admin
++
++import (
++	"strconv"
++	"time"
++
++	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
++	"github.com/Wei-Shaw/sub2api/internal/service"
++	"github.com/gin-gonic/gin"
++)
++
++func (h *AccountHealthSweepHandler) GetPassiveMonitor(c *gin.Context) {
++	if !h.monitorAuthorized(c) {
++		return
++	}
++	page, size := response.ParsePagination(c)
++	f := service.PassiveHealthRecordFilter{Kind: c.DefaultQuery("kind", "events"), Event: c.Query("event"), Model: c.Query("model"), Page: page, PageSize: size}
++	for key, target := range map[string]*int64{"account_id": &f.AccountID, "group_id": &f.GroupID} {
++		if raw := c.Query(key); raw != "" {
++			id, err := strconv.ParseInt(raw, 10, 64)
++			if err != nil || id <= 0 {
++				response.BadRequest(c, "Invalid record filter")
++				return
++			}
++			*target = id
++		}
++	}
++	for key, target := range map[string]**time.Time{"start_time": &f.Start, "end_time": &f.End} {
++		if raw := c.Query(key); raw != "" {
++			value, err := time.Parse(time.RFC3339, raw)
++			if err != nil {
++				response.BadRequest(c, "Invalid time filter")
++				return
++			}
++			*target = &value
++		}
++	}
++	if f.Start != nil && f.End != nil && !f.Start.Before(*f.End) {
++		response.BadRequest(c, "Invalid time range")
++		return
++	}
++	result, err := h.sweepService.Monitor.ListPassiveRecords(c.Request.Context(), f)
++	if err != nil {
++		response.ErrorFrom(c, err)
++		return
++	}
++	response.Success(c, result)
++}
++
++func (h *AccountHealthSweepHandler) ConfigurePassiveMonitor(c *gin.Context) {
++	if !h.monitorAuthorized(c) {
++		return
++	}
++	var request struct {
++		Config               service.PassiveHealthConfig `json:"config"`
++		Recipient            string                      `json:"recipient"`
++		NotificationGroupIDs []int64                     `json:"notification_group_ids"`
++	}
++	if err := c.ShouldBindJSON(&request); err != nil {
++		response.BadRequest(c, "Invalid passive monitor configuration")
++		return
++	}
++	result, err := h.sweepService.Monitor.ConfigurePassive(c.Request.Context(), request.Config, request.Recipient, request.NotificationGroupIDs)
++	if err != nil {
++		response.ErrorFrom(c, err)
++		return
++	}
++	response.Success(c, result)
++}
+diff --git a/backend/internal/handler/admin/usage_account_detail_handler_test.go b/backend/internal/handler/admin/usage_account_detail_handler_test.go
+new file mode 100644
+index 000000000..35bdc61c7
+--- /dev/null
++++ b/backend/internal/handler/admin/usage_account_detail_handler_test.go
+@@ -0,0 +1,58 @@
++package admin
++
++import (
++	"context"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
++	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
++	"github.com/Wei-Shaw/sub2api/internal/service"
++	"github.com/gin-gonic/gin"
++	"github.com/stretchr/testify/require"
++)
++
++type detailPermissionRepo struct {
++	service.UsageLogRepository
++	filters []usagestats.AccountUsageDetailFilters
++}
++
++func (r *detailPermissionRepo) GetAccountUsageDetail(_ context.Context, f usagestats.AccountUsageDetailFilters, _ string) (*usagestats.AccountUsageDetailResponse, error) {
++	r.filters = append(r.filters, f)
++	return &usagestats.AccountUsageDetailResponse{Summary: usagestats.AccountUsageDetailSummary{TotalAccountCost: 7}, Rows: []usagestats.AccountUsageDetailRow{{UserID: f.UserID, Model: "example-model", AccountCost: 7, ActualCost: 10}}}, nil
++}
++
++func TestAccountUsageDetailPermissionAndOwnScope(t *testing.T) {
++	for _, tc := range []struct {
++		name, role, email, query string
++		code                     int
++		userID                   int64
++	}{
++		{"ordinary user", "user", "other@example.com", "", 403, 0},
++		{"enterprise own", "user", "HRY@163.COM", "", 200, 42},
++		{"enterprise other ID", "user", "hry@163.com", "?user_id=99", 403, 0},
++		{"enterprise other email", "user", "hry@163.com", "?email=other@example.com", 403, 0},
++		{"administrator", "admin", "admin@example.com", "?user_id=99", 200, 99},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			repo := &detailPermissionRepo{}
++			h := &UsageHandler{usageService: service.NewUsageService(repo, nil, nil, nil)}
++			w := httptest.NewRecorder()
++			c, _ := gin.CreateTestContext(w)
++			c.Request = httptest.NewRequest("GET", "/usage/account-detail"+tc.query, nil)
++			c.Set("user", middleware.AuthSubject{UserID: 42})
++			c.Set("user_role", tc.role)
++			c.Set(middleware.ContextKeyAuthEmail, tc.email)
++			h.AccountUsageDetail(c)
++			require.Equal(t, tc.code, w.Code, w.Body.String())
++			if tc.code == 200 {
++				require.Equal(t, tc.userID, repo.filters[0].UserID)
++				if tc.role != "admin" {
++					require.Contains(t, w.Body.String(), `"account_cost":0`)
++				}
++			} else {
++				require.Empty(t, repo.filters)
++			}
++		})
++	}
++}
+diff --git a/backend/internal/service/account_health_passive_records.go b/backend/internal/service/account_health_passive_records.go
+new file mode 100644
+index 000000000..996f9fc06
+--- /dev/null
++++ b/backend/internal/service/account_health_passive_records.go
+@@ -0,0 +1,146 @@
++package service
++
++import (
++	"context"
++	"fmt"
++	"strings"
++	"time"
++
++	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
++)
++
++type PassiveHealthRecordFilter struct {
++	Kind      string
++	Event     string
++	Model     string
++	AccountID int64
++	GroupID   int64
++	Start     *time.Time
++	End       *time.Time
++	Page      int
++	PageSize  int
++}
++
++type PassiveHealthRecord struct {
++	ID           int64     `json:"id"`
++	AccountID    int64     `json:"account_id"`
++	AccountName  string    `json:"account_name"`
++	GroupNames   string    `json:"group_names"`
++	Model        string    `json:"model"`
++	Event        string    `json:"event"`
++	TTFTMs       int       `json:"ttft_ms"`
++	ThresholdMs  int       `json:"threshold_ms"`
++	BreachStreak int       `json:"breach_streak"`
++	BreachRatio  float64   `json:"breach_ratio"`
++	Detail       string    `json:"detail"`
++	CreatedAt    time.Time `json:"created_at"`
++}
++
++type PassiveHealthRecords struct {
++	Config               PassiveHealthConfig   `json:"config"`
++	Recipient            string                `json:"recipient"`
++	NotificationGroupIDs []int64               `json:"notification_group_ids"`
++	Items                []PassiveHealthRecord `json:"items"`
++	Total                int64                 `json:"total"`
++	Page                 int                   `json:"page"`
++	PageSize             int                   `json:"page_size"`
++}
++
++func (s *AccountHealthMonitorService) ConfigurePassive(ctx context.Context, passive PassiveHealthConfig, recipient string, groupIDs []int64) (*AccountHealthMonitorView, error) {
++	config, _, err := s.read(ctx)
++	if err != nil {
++		return nil, err
++	}
++	config.Passive = passive
++	config.Recipient = recipient
++	config.NotificationGroupIDs = groupIDs
++	return s.Configure(ctx, config)
++}
++
++func passiveHealthRecordsQuery(f PassiveHealthRecordFilter) (string, string, []any, error) {
++	table, timeColumn := "account_health_auto_events", "created_at"
++	if f.Kind == "samples" {
++		table, timeColumn = "account_health_ttft_samples", "sampled_at"
++	} else if f.Kind != "events" {
++		return "", "", nil, infraerrors.BadRequest("INVALID_PASSIVE_RECORD_KIND", "select events or samples")
++	}
++	conditions := []string{"TRUE"}
++	args := []any{}
++	add := func(condition string, value any) {
++		args = append(args, value)
++		conditions = append(conditions, fmt.Sprintf(condition, len(args)))
++	}
++	if f.AccountID > 0 {
++		add("t.account_id = $%d", f.AccountID)
++	}
++	if f.GroupID > 0 {
++		add("EXISTS (SELECT 1 FROM account_groups ag WHERE ag.account_id = t.account_id AND ag.group_id = $%d)", f.GroupID)
++	}
++	if f.Model != "" {
++		add("t.model = $%d", f.Model)
++	}
++	if f.Event != "" {
++		if f.Kind == "samples" {
++			if f.Event != "normal" && f.Event != "breach" {
++				return "", "", nil, infraerrors.BadRequest("INVALID_PASSIVE_EVENT", "select normal or breach")
++			}
++			add("t.breach = $%d", f.Event == "breach")
++		} else {
++			add("t.event = $%d", f.Event)
++		}
++	}
++	if f.Start != nil {
++		add("t."+timeColumn+" >= $%d", *f.Start)
++	}
++	if f.End != nil {
++		add("t."+timeColumn+" < $%d", *f.End)
++	}
++	from := " FROM " + table + " t WHERE " + strings.Join(conditions, " AND ")
++	name, event, ratio, detail := "t.account_name", "t.event", "t.breach_ratio", "t.detail"
++	if f.Kind == "samples" {
++		name = "COALESCE((SELECT a.name FROM accounts a WHERE a.id = t.account_id), '')"
++		event = "CASE WHEN t.breach THEN 'breach' ELSE 'normal' END"
++		ratio, detail = "0::double precision", "''"
++	}
++	selectSQL := "SELECT t.id, t.account_id, " + name + ", COALESCE((SELECT STRING_AGG(g.name, ', ' ORDER BY g.id) FROM account_groups ag JOIN groups g ON g.id = ag.group_id WHERE ag.account_id = t.account_id), ''), t.model, " + event + ", t.ttft_ms, t.threshold_ms, t.breach_streak, " + ratio + ", " + detail + ", t." + timeColumn + from + " ORDER BY t." + timeColumn + " DESC, t.id DESC"
++	return selectSQL, "SELECT COUNT(*)" + from, args, nil
++}
++
++func (s *AccountHealthMonitorService) ListPassiveRecords(ctx context.Context, f PassiveHealthRecordFilter) (*PassiveHealthRecords, error) {
++	query, countQuery, args, err := passiveHealthRecordsQuery(f)
++	if err != nil {
++		return nil, err
++	}
++	if f.Page < 1 {
++		f.Page = 1
++	}
++	if f.PageSize < 1 || f.PageSize > 100 {
++		f.PageSize = 20
++	}
++	config, _, err := s.read(ctx)
++	if err != nil {
++		return nil, err
++	}
++	result := &PassiveHealthRecords{Config: config.Passive, Recipient: config.Recipient, NotificationGroupIDs: config.NotificationGroupIDs, Items: []PassiveHealthRecord{}, Page: f.Page, PageSize: f.PageSize}
++	if s.db == nil {
++		return nil, infraerrors.ServiceUnavailable("PASSIVE_RECORDS_UNAVAILABLE", "Passive monitoring records are unavailable")
++	}
++	if err := s.db.QueryRowContext(ctx, countQuery, args...).Scan(&result.Total); err != nil {
++		return nil, err
++	}
++	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
++	args = append(args, f.PageSize, int64(f.Page-1)*int64(f.PageSize))
++	rows, err := s.db.QueryContext(ctx, query, args...)
++	if err != nil {
++		return nil, err
++	}
++	defer rows.Close()
++	for rows.Next() {
++		var record PassiveHealthRecord
++		if err := rows.Scan(&record.ID, &record.AccountID, &record.AccountName, &record.GroupNames, &record.Model, &record.Event, &record.TTFTMs, &record.ThresholdMs, &record.BreachStreak, &record.BreachRatio, &record.Detail, &record.CreatedAt); err != nil {
++			return nil, err
++		}
++		result.Items = append(result.Items, record)
++	}
++	return result, rows.Err()
++}
+diff --git a/backend/internal/service/account_health_passive_records_test.go b/backend/internal/service/account_health_passive_records_test.go
+new file mode 100644
+index 000000000..f51082399
+--- /dev/null
++++ b/backend/internal/service/account_health_passive_records_test.go
+@@ -0,0 +1,56 @@
++package service
++
++import (
++	"context"
++	"encoding/json"
++	"regexp"
++	"testing"
++	"time"
++
++	"github.com/DATA-DOG/go-sqlmock"
++	"github.com/stretchr/testify/require"
++)
++
++func TestPassiveRecordsFilterAndPagination(t *testing.T) {
++	s, _ := newTestMonitor()
++	db, mock, err := sqlmock.New()
++	require.NoError(t, err)
++	defer db.Close()
++	s.db = db
++	start := time.Now().UTC().Add(-time.Hour)
++	filter := PassiveHealthRecordFilter{Kind: "samples", GroupID: 7, Model: "model' OR TRUE --", Event: "breach", Start: &start, Page: 2, PageSize: 20}
++	query, count, args, err := passiveHealthRecordsQuery(filter)
++	require.NoError(t, err)
++	require.NotContains(t, query, filter.Model)
++	require.Len(t, args, 4)
++	mock.ExpectQuery(regexp.QuoteMeta(count)).WithArgs(int64(7), filter.Model, true, start).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(21))
++	mock.ExpectQuery(regexp.QuoteMeta(query+" LIMIT $5 OFFSET $6")).WithArgs(int64(7), filter.Model, true, start, 20, int64(20)).WillReturnRows(sqlmock.NewRows([]string{"id", "account_id", "account_name", "group_names", "model", "event", "ttft_ms", "threshold_ms", "breach_streak", "breach_ratio", "detail", "created_at"}).AddRow(9, 3, "account", "group seven", filter.Model, "breach", 45000, 30000, 2, 0, "", start))
++	result, err := s.ListPassiveRecords(context.Background(), filter)
++	require.NoError(t, err)
++	require.EqualValues(t, 21, result.Total)
++	require.Len(t, result.Items, 1)
++	require.Equal(t, "group seven", result.Items[0].GroupNames)
++	require.Equal(t, 45000, result.Items[0].TTFTMs)
++	require.NoError(t, mock.ExpectationsWereMet())
++	_, _, _, err = passiveHealthRecordsQuery(PassiveHealthRecordFilter{Kind: "other"})
++	require.Error(t, err)
++}
++
++func TestPassiveConfigReloadAndHotThresholdUpdate(t *testing.T) {
++	m := newTestPassive(newPassiveTestAccounts(), DefaultPassiveHealthConfig())
++	m.baselines[1] = 20000
++	m.thresholds[1] = 60000
++	config := DefaultAccountHealthMonitorConfig()
++	config.Enabled = false
++	config.Passive.Enabled = false
++	config.Passive.BaselineFactor = 4
++	data, err := json.Marshal(config)
++	require.NoError(t, err)
++	m.SetSettings(&monitorSettings{values: map[string]string{healthMonitorConfigKey: string(data)}})
++	require.False(t, m.Config().Enabled, "saved passive switch survives a restart")
++	require.Equal(t, 80000, m.cachedThreshold(1, m.Config()))
++	config.Passive.Enabled = true
++	config.Passive.BaselineFactor = 2
++	m.SetConfig(config.Passive)
++	require.Equal(t, 40000, m.cachedThreshold(1, m.Config()), "threshold changes apply immediately")
++}
+diff --git a/frontend/src/views/admin/PassiveHealthMonitorView.vue b/frontend/src/views/admin/PassiveHealthMonitorView.vue
+new file mode 100644
+index 000000000..7270d25b4
+--- /dev/null
++++ b/frontend/src/views/admin/PassiveHealthMonitorView.vue
+@@ -0,0 +1,161 @@
++<template>
++  <AppLayout>
++    <div class="space-y-6 p-4 sm:p-6">
++      <div class="flex flex-wrap items-start justify-between gap-3">
++        <div>
++          <h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.passiveTitle') }}</h1>
++          <p class="mt-2 text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.passiveRecordsHint') }}</p>
++        </div>
++        <button class="btn btn-secondary" :disabled="loading" @click="load()">{{ t('common.refresh') }}</button>
++      </div>
++      <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
++      <p v-if="notice" role="status" class="text-sm text-emerald-600">{{ notice }}</p>
++      <form v-if="draft" class="card space-y-4 p-5" @submit.prevent="save">
++        <label class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
++          <input v-model="draft.config.enabled" data-testid="passive-enabled" type="checkbox" :disabled="saving" />
++          {{ t('admin.accounts.healthMonitor.passiveEnabled') }}
++        </label>
++        <p class="text-sm text-gray-500">{{ t('admin.accounts.healthMonitor.passiveIndependentHint') }}</p>
++        <details>
++          <summary class="cursor-pointer text-sm font-medium">{{ t('admin.accounts.healthMonitor.advancedSettings') }}</summary>
++          <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
++            <label v-for="field in fields" :key="field.key" class="text-sm">
++              {{ t(`admin.accounts.healthMonitor.${field.label}`) }}
++              <input v-model.number="draft.config[field.key]" :data-testid="`passive-${field.key}`" class="input mt-1 w-full" type="number" :min="field.min" :max="field.max" :step="field.step || 1" required :disabled="saving" />
++            </label>
++          </div>
++          <p class="mt-3 text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.passiveHint') }}</p>
++        </details>
++        <details>
++          <summary class="cursor-pointer text-sm font-medium">{{ t('admin.accounts.healthMonitor.notificationSettings') }}</summary>
++          <div class="mt-4 space-y-4">
++            <label class="block max-w-md text-sm">{{ t('admin.accounts.healthMonitor.recipient') }}<input v-model.trim="draft.recipient" class="input mt-1 w-full" type="email" required :disabled="saving" /></label>
++            <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.notificationGroupsHint') }}</p>
++            <div class="flex gap-2">
++              <button type="button" class="btn btn-secondary" :disabled="saving" @click="draft.notification_group_ids = groups.map(g => g.id)">{{ t('admin.accounts.healthMonitor.selectAllGroups') }}</button>
++              <button type="button" class="btn btn-secondary" :disabled="saving" @click="draft.notification_group_ids = []">{{ t('admin.accounts.healthMonitor.clearGroups') }}</button>
++            </div>
++            <div class="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
++              <label v-for="group in groups" :key="group.id" class="flex items-center gap-2 text-sm"><input v-model="draft.notification_group_ids" type="checkbox" :value="group.id" :disabled="saving" />{{ group.name }}</label>
++            </div>
++            <label class="block text-sm">{{ t('admin.accounts.healthMonitor.emailSubject') }}<input v-model="emailSubject" class="input mt-1 w-full" maxlength="200" /></label>
++            <label class="block text-sm">{{ t('admin.accounts.healthMonitor.emailBody') }}<textarea v-model="emailBody" class="input mt-1 w-full" rows="2" maxlength="20000" /></label>
++            <button type="button" class="btn btn-secondary" :disabled="sendingEmail || !emailSubject.trim() || !emailBody.trim()" @click="testEmail">{{ t('admin.accounts.healthMonitor.sendTestEmail') }}</button>
++          </div>
++        </details>
++        <button data-testid="passive-save" type="submit" class="btn btn-primary" :disabled="saving">{{ t('common.save') }}</button>
++      </form>
++      <section class="card space-y-4 p-5">
++        <div class="flex flex-wrap gap-2">
++          <button v-for="tab in (['events', 'samples'] as const)" :key="tab" :data-testid="`passive-tab-${tab}`" class="btn" :class="kind === tab ? 'btn-primary' : 'btn-secondary'" @click="changeKind(tab)">{{ t(`admin.accounts.healthMonitor.recordKinds.${tab}`) }}</button>
++        </div>
++        <form class="flex flex-wrap items-end gap-3" @submit.prevent="search">
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordGroup') }}<select v-model.number="groupId" class="input mt-1 block"><option :value="0">{{ t('admin.accounts.healthMonitor.allGroups') }}</option><option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option></select></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordAccount') }}<input v-model.number="accountId" type="number" min="1" class="input mt-1 block w-32" /></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordModel') }}<input v-model.trim="model" class="input mt-1 block w-44" /></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordEvent') }}<select v-model="event" class="input mt-1 block"><option value="">{{ t('admin.accounts.healthMonitor.allEvents') }}</option><option v-for="value in eventOptions" :key="value" :value="value">{{ t(`admin.accounts.healthMonitor.passiveEvents.${value}`) }}</option></select></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordStart') }}<input v-model="startDate" class="input mt-1 block" type="date" required /></label>
++          <label class="text-sm">{{ t('admin.accounts.healthMonitor.recordEnd') }}<input v-model="endDate" class="input mt-1 block" type="date" required /></label>
++          <button class="btn btn-primary" type="submit" :disabled="loading">{{ t('common.search') }}</button>
++        </form>
++        <div class="overflow-x-auto">
++          <table class="min-w-full text-sm">
++            <thead><tr class="border-b border-gray-200 text-left text-gray-500 dark:border-dark-700"><th v-for="column in columns" :key="column" class="whitespace-nowrap px-3 py-3">{{ t(`admin.accounts.healthMonitor.${column}`) }}</th></tr></thead>
++            <tbody>
++              <tr v-for="record in result?.items || []" :key="record.id" class="border-b border-gray-100 dark:border-dark-700">
++                <td class="whitespace-nowrap px-3 py-3">{{ date(record.created_at) }}</td>
++                <td class="px-3 py-3">{{ record.account_name || '—' }} #{{ record.account_id }}</td>
++                <td class="min-w-32 px-3 py-3">{{ record.group_names || '—' }}</td>
++                <td class="px-3 py-3">{{ record.model || '—' }}</td>
++                <td class="whitespace-nowrap px-3 py-3" :class="['normal', 'auto_restored', 'streak_reset'].includes(record.event) ? 'text-emerald-600' : 'text-amber-600'">{{ t(`admin.accounts.healthMonitor.passiveEvents.${record.event}`) }}</td>
++                <td class="whitespace-nowrap px-3 py-3 tabular-nums">{{ record.ttft_ms }} / {{ record.threshold_ms }} ms</td>
++                <td class="px-3 py-3 tabular-nums">{{ record.breach_streak }}</td>
++                <td class="min-w-64 px-3 py-3">{{ record.detail || '—' }}<span v-if="record.breach_ratio"> · {{ (record.breach_ratio * 100).toFixed(1) }}%</span></td>
++              </tr>
++              <tr v-if="!result?.items.length"><td :colspan="columns.length" class="p-8 text-center text-gray-500">{{ t(loading ? 'common.loading' : 'admin.accounts.healthMonitor.noPassiveRecords') }}</td></tr>
++            </tbody>
++          </table>
++        </div>
++        <div class="flex items-center justify-between text-sm text-gray-500">
++          <span>{{ t('admin.accounts.healthMonitor.recordTotal', { total: result?.total || 0 }) }} · {{ page }} / {{ pageCount }}</span>
++          <div class="flex gap-2"><button class="btn btn-secondary" :disabled="loading || page <= 1" @click="page--; load()">{{ t('admin.accounts.healthMonitor.previousPage') }}</button><button class="btn btn-secondary" :disabled="loading || page >= pageCount" @click="page++; load()">{{ t('admin.accounts.healthMonitor.nextPage') }}</button></div>
++        </div>
++      </section>
++    </div>
++  </AppLayout>
++</template>
++
++<script setup lang="ts">
++import { computed, onMounted, onUnmounted, ref } from 'vue'
++import { useI18n } from 'vue-i18n'
++import AppLayout from '@/components/layout/AppLayout.vue'
++import { getAll } from '@/api/admin/groups'
++import { configurePassiveHealthMonitor, getPassiveHealthRecords, sendHealthMonitorTestEmail, type PassiveHealthConfig, type PassiveHealthRecords } from '@/api/admin/healthMonitor'
++
++const { t, locale } = useI18n()
++const result = ref<PassiveHealthRecords | null>(null)
++const draft = ref<{ config: PassiveHealthConfig; recipient: string; notification_group_ids: number[] } | null>(null)
++const groups = ref<{ id: number; name: string }[]>([])
++const kind = ref<'events' | 'samples'>('events'), event = ref(''), model = ref('')
++const groupId = ref(0), accountId = ref<number | ''>(''), page = ref(1)
++const loading = ref(false), saving = ref(false), error = ref(''), notice = ref(''), sendingEmail = ref(false)
++const emailSubject = ref(t('admin.accounts.healthMonitor.defaultEmailSubject')), emailBody = ref(t('admin.accounts.healthMonitor.defaultEmailBody'))
++const formatDate = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
++const today = new Date(), firstDay = new Date(today)
++firstDay.setDate(firstDay.getDate() - 6)
++const startDate = ref(formatDate(firstDay)), endDate = ref(formatDate(today))
++const eventOptions = computed(() => kind.value === 'samples' ? ['normal', 'breach'] : ['auto_disabled', 'auto_restored', 'protected_skip', 'streak_reset'])
++const pageCount = computed(() => Math.max(1, Math.ceil((result.value?.total || 0) / 20)))
++const columns = ['recordTime', 'recordAccount', 'recordGroup', 'recordModel', 'recordEvent', 'recordTTFT', 'recordStreak', 'recordDetail']
++const fields: { key: Exclude<keyof PassiveHealthConfig, 'enabled'>; label: string; min: number; max: number; step?: number }[] = [
++  { key: 'min_floor_ms', label: 'passiveFloor', min: 1000, max: 600000 },
++  { key: 'hard_ceiling_ms', label: 'passiveHardCeiling', min: 1000, max: 900000 },
++  { key: 'breach_streak', label: 'passiveStreak', min: 1, max: 10 },
++  { key: 'baseline_factor', label: 'passiveFactor', min: 1, max: 20, step: 0.5 },
++  { key: 'global_protect_ratio', label: 'passiveProtectRatio', min: 0.05, max: 1, step: 0.05 },
++  { key: 'auto_restore_minutes', label: 'passiveRestore', min: 1, max: 1440 }
++]
++const controller = new AbortController()
++let timer: ReturnType<typeof setInterval> | undefined
++let reloadPending = false
++const message = (err: unknown) => err instanceof Error ? err.message : String(err)
++const date = (value: string) => new Date(value).toLocaleString(locale.value)
++async function load() {
++  if (loading.value) { reloadPending = true; return }
++  loading.value = true
++  try {
++    const start = new Date(`${startDate.value}T00:00:00`), end = new Date(`${endDate.value}T00:00:00`)
++    end.setDate(end.getDate() + 1)
++    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end) throw new Error(t('admin.accounts.healthMonitor.paidHistoryInvalidRange'))
++    result.value = await getPassiveHealthRecords({ kind: kind.value, page: page.value, page_size: 20, group_id: groupId.value || undefined, account_id: accountId.value || undefined, model: model.value || undefined, event: event.value || undefined, start_time: start.toISOString(), end_time: end.toISOString() }, controller.signal)
++    if (!draft.value) draft.value = { config: { ...result.value.config }, recipient: result.value.recipient, notification_group_ids: [...result.value.notification_group_ids] }
++    error.value = ''
++  } catch (err) { if (!controller.signal.aborted) error.value = message(err) }
++  finally { loading.value = false; if (reloadPending && !controller.signal.aborted) { reloadPending = false; void load() } }
++}
++function search() { page.value = 1; void load() }
++function changeKind(value: 'events' | 'samples') { kind.value = value; event.value = ''; search() }
++async function save() {
++  if (!draft.value || saving.value) return
++  saving.value = true; notice.value = ''
++  try {
++    const view = await configurePassiveHealthMonitor(draft.value)
++    draft.value = { config: { ...view.config.passive! }, recipient: view.config.recipient, notification_group_ids: [...view.config.notification_group_ids] }
++    notice.value = t('admin.accounts.healthMonitor.saved'); await load()
++  } catch (err) { error.value = message(err) }
++  finally { saving.value = false }
++}
++async function testEmail() {
++  if (!draft.value || sendingEmail.value) return
++  sendingEmail.value = true; notice.value = ''
++  try { await sendHealthMonitorTestEmail({ recipient: draft.value.recipient, subject: emailSubject.value, body: emailBody.value }); notice.value = t('admin.accounts.healthMonitor.emailSent') }
++  catch (err) { error.value = message(err) }
++  finally { sendingEmail.value = false }
++}
++onMounted(() => {
++  void load()
++  void getAll().then(value => { groups.value = value }).catch(err => { error.value = message(err) })
++  timer = setInterval(() => { void load() }, 15000)
++})
++onUnmounted(() => { controller.abort(); if (timer) clearInterval(timer) })
++</script>
+diff --git a/frontend/src/views/admin/__tests__/AccountUsageDetailView.spec.ts b/frontend/src/views/admin/__tests__/AccountUsageDetailView.spec.ts
+new file mode 100644
+index 000000000..460cbcbdc
+--- /dev/null
++++ b/frontend/src/views/admin/__tests__/AccountUsageDetailView.spec.ts
+@@ -0,0 +1,56 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount } from '@vue/test-utils'
++import AccountUsageDetailView from '../AccountUsageDetailView.vue'
++
++const mocks = vi.hoisted(() => ({ detail: vi.fn(), users: vi.fn(), keys: vi.fn(), error: vi.fn(), auth: { isAdmin: false, user: { id: 42, email: 'hry@163.com' } } }))
++vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
++vi.mock('@/stores/app', () => ({ useAppStore: () => ({ showError: mocks.error, showSuccess: vi.fn() }) }))
++vi.mock('@/api/admin/accountUsage', () => ({ getAccountUsageDetail: mocks.detail }))
++vi.mock('@/api/admin/usage', () => ({ adminUsageAPI: { searchUsers: mocks.users, searchApiKeys: mocks.keys } }))
++vi.mock('file-saver', () => ({ saveAs: vi.fn() }))
++vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
++vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
++vi.mock('@/components/common/DateRangePicker.vue', () => ({ default: { template: '<div />' } }))
++vi.mock('@/components/icons/Icon.vue', () => ({ default: { template: '<span />' } }))
++vi.mock('@/components/common/Select.vue', () => ({ default: { props: ['options', 'modelValue'], emits: ['update:modelValue', 'change'], template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value); $emit('change', $event.target.value)"><option value="">All</option><option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option></select>` } }))
++beforeEach(() => {
++  vi.clearAllMocks(); mocks.auth.isAdmin = false
++  mocks.detail.mockResolvedValue({ rows: [], models: ['model-a', 'model-b'], api_keys: [{ value: 7, label: 'My key' }] })
++  mocks.users.mockResolvedValue([{ id: 42, email: 'hry@163.com' }]); mocks.keys.mockResolvedValue([])
++})
++describe('AccountUsageDetailView', () => {
++  it('loads enterprise consumption from the personal endpoint without admin searches', async () => {
++    const wrapper = mount(AccountUsageDetailView); await flushPromises()
++    expect(mocks.detail).toHaveBeenCalledWith(expect.objectContaining({ user_id: 42 }), true)
++    expect(mocks.users).not.toHaveBeenCalled(); expect(mocks.keys).not.toHaveBeenCalled()
++    expect(wrapper.text()).not.toContain('admin.accountUsage.accountCost')
++    expect(wrapper.text()).toContain('My key')
++    const model = wrapper.get('[data-testid="account-usage-model"]')
++    expect(model.findAll('option').map(option => option.text())).toEqual(['All', 'model-a', 'model-b'])
++    await model.setValue('model-b'); await flushPromises()
++    expect(mocks.detail).toHaveBeenLastCalledWith(expect.objectContaining({ user_id: 42, model: 'model-b' }), true)
++    expect(model.findAll('option')).toHaveLength(3)
++    wrapper.unmount()
++  })
++  it('keeps administrator account search and upstream cost columns', async () => {
++    mocks.auth.isAdmin = true
++    const wrapper = mount(AccountUsageDetailView); await flushPromises()
++    expect(mocks.users).toHaveBeenCalledWith('hry@163.com')
++    expect(mocks.detail).toHaveBeenCalledWith(expect.objectContaining({ user_id: 42 }), false)
++    expect(wrapper.text()).toContain('admin.accountUsage.accountCost')
++    wrapper.unmount()
++  })
++  it('ignores an older response when the selected model changes quickly', async () => {
++    const wrapper = mount(AccountUsageDetailView); await flushPromises()
++    let finishOld!: (value: unknown) => void
++    mocks.detail.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve }))
++      .mockResolvedValueOnce({ rows: [], models: ['latest-model'], api_keys: [] })
++    const model = wrapper.get('[data-testid="account-usage-model"]')
++    await model.setValue('model-a')
++    await model.setValue('model-b'); await flushPromises()
++    finishOld({ rows: [], models: ['stale-model'], api_keys: [] }); await flushPromises()
++    expect(wrapper.text()).toContain('latest-model')
++    expect(wrapper.text()).not.toContain('stale-model')
++    wrapper.unmount()
++  })
++})
+diff --git a/frontend/src/views/admin/__tests__/PassiveHealthMonitorView.spec.ts b/frontend/src/views/admin/__tests__/PassiveHealthMonitorView.spec.ts
+new file mode 100644
+index 000000000..f7e07649c
+--- /dev/null
++++ b/frontend/src/views/admin/__tests__/PassiveHealthMonitorView.spec.ts
+@@ -0,0 +1,59 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount } from '@vue/test-utils'
++import PassiveHealthMonitorView from '../PassiveHealthMonitorView.vue'
++
++const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), email: vi.fn(), groups: vi.fn() }))
++vi.mock('@/api/admin/healthMonitor', () => ({ getPassiveHealthRecords: mocks.get, configurePassiveHealthMonitor: mocks.save, sendHealthMonitorTestEmail: mocks.email }))
++vi.mock('@/api/admin/groups', () => ({ getAll: mocks.groups }))
++vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
++vi.mock('vue-i18n', async () => { const { ref } = await import('vue'); return { useI18n: () => ({ t: (key: string) => key, locale: ref('zh-CN') }) } })
++const initial = {
++  config: { enabled: true, min_floor_ms: 30000, hard_ceiling_ms: 90000, breach_streak: 3, baseline_factor: 3, global_protect_ratio: 0.5, auto_restore_minutes: 30 },
++  recipient: 'admin@example.com', notification_group_ids: [7], total: 1, page: 1, page_size: 20,
++  items: [{ id: 1, account_id: 8, account_name: 'Account eight', group_names: 'Group seven', model: 'text-model', event: 'auto_disabled', ttft_ms: 45000, threshold_ms: 30000, breach_streak: 3, detail: 'Slow first token', created_at: '2026-12-12T01:00:00Z', breach_ratio: 0 }]
++}
++beforeEach(() => {
++  vi.useFakeTimers(); vi.clearAllMocks()
++  mocks.get.mockResolvedValue(structuredClone(initial))
++  mocks.groups.mockResolvedValue([{ id: 7, name: 'Group seven' }])
++  mocks.save.mockImplementation(async value => ({ config: { passive: value.config, recipient: value.recipient, notification_group_ids: value.notification_group_ids } }))
++})
++afterEach(() => { vi.useRealTimers() })
++describe('PassiveHealthMonitorView', () => {
++  it('shows actions and sampling tabs without starting extra probes', async () => {
++    const wrapper = mount(PassiveHealthMonitorView); await flushPromises()
++    expect(wrapper.text()).toContain('Account eight')
++    expect(wrapper.text()).toContain('Slow first token')
++    expect(wrapper.text()).toContain('45000 / 30000 ms')
++    await wrapper.get('[data-testid="passive-tab-samples"]').trigger('click'); await flushPromises()
++    expect(mocks.get).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'samples', page: 1 }), expect.any(AbortSignal))
++    expect(mocks.save).not.toHaveBeenCalled()
++    expect(mocks.email).not.toHaveBeenCalled()
++    wrapper.unmount()
++  })
++  it('preserves unsaved passive settings during polling and saves them independently', async () => {
++    const wrapper = mount(PassiveHealthMonitorView); await flushPromises()
++    await wrapper.get('[data-testid="passive-enabled"]').setValue(false)
++    await wrapper.get('[data-testid="passive-min_floor_ms"]').setValue(45000)
++    await vi.advanceTimersByTimeAsync(15000); await flushPromises()
++    expect((wrapper.get('[data-testid="passive-enabled"]').element as HTMLInputElement).checked).toBe(false)
++    await wrapper.get('form').trigger('submit'); await flushPromises()
++    expect(mocks.save).toHaveBeenCalledWith({ config: { ...initial.config, enabled: false, min_floor_ms: 45000 }, recipient: initial.recipient, notification_group_ids: [7] })
++    wrapper.unmount()
++  })
++  it('reports record lookup errors', async () => {
++    mocks.get.mockRejectedValue(new Error('Records unavailable'))
++    const wrapper = mount(PassiveHealthMonitorView); await flushPromises()
++    expect(wrapper.get('[role="alert"]').text()).toContain('Records unavailable')
++    wrapper.unmount()
++  })
++  it('reloads the newly selected tab after an in-flight lookup finishes', async () => {
++    let finish!: (value: typeof initial) => void
++    mocks.get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
++    const wrapper = mount(PassiveHealthMonitorView); await flushPromises()
++    await wrapper.get('[data-testid="passive-tab-samples"]').trigger('click')
++    finish(structuredClone(initial)); await flushPromises()
++    expect(mocks.get).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'samples' }), expect.any(AbortSignal))
++    wrapper.unmount()
++  })
++})
