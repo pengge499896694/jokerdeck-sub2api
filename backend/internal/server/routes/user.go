@@ -135,6 +135,7 @@ func RegisterUserRoutes(
 		{
 			usage.GET("", h.Usage.List)
 			usage.GET("/group-probes", h.AccountHealthMonitor.PaidHistory)
+			usage.GET("/account-detail", h.Admin.Usage.AccountUsageDetail)
 			usage.GET("/errors", h.Usage.ListErrors)
 			usage.GET("/errors/:id", h.Usage.GetErrorDetail)
 			usage.GET("/:id", h.Usage.GetByID)

@@ -21,6 +21,8 @@ export interface HealthMonitorConfig {
 	probe_mode?: 'free_first' | 'full'
 	daily_budget_limit?: number
   enabled: boolean
+  interval_minutes?: number
+  night_interval_minutes?: number
   concurrency: number
   timeout_seconds: number
   recipient: string
@@ -83,18 +85,42 @@ export interface HealthMonitorView {
     progress?: HealthMonitorProgress
     run_group_id?: number
     running: boolean
+    next_run_at?: string | null
     started_at: string | null
     finished_at: string | null
     error?: string
     groups: HealthMonitorGroup[]
   }
 }
+
+export interface PassiveHealthRecord {
+  id: number; account_id: number; account_name: string; group_names: string; model: string
+  event: string; ttft_ms: number; threshold_ms: number; breach_streak: number
+  breach_ratio: number; detail: string; created_at: string
+}
+export interface PassiveHealthRecords {
+  config: PassiveHealthConfig; recipient: string; notification_group_ids: number[]
+  items: PassiveHealthRecord[]; total: number; page: number; page_size: number
+}
+export interface PassiveHealthRecordParams {
+  kind: 'events' | 'samples'; page: number; page_size: number; group_id?: number
+  account_id?: number; model?: string; event?: string; start_time?: string; end_time?: string
+}
+export async function getPassiveHealthRecords(params: PassiveHealthRecordParams, signal?: AbortSignal): Promise<PassiveHealthRecords> {
+  const { data } = await apiClient.get<PassiveHealthRecords>('/admin/accounts/passive-health-monitor', { params, signal })
+  return data
+}
+export async function configurePassiveHealthMonitor(request: { config: PassiveHealthConfig; recipient: string; notification_group_ids: number[] }): Promise<HealthMonitorView> {
+  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/passive-health-monitor', request)
+  return data
+}
 export async function getHealthMonitor(signal?: AbortSignal): Promise<HealthMonitorView> {
   const { data } = await apiClient.get<HealthMonitorView>('/admin/accounts/health-monitor', { signal })
   return data
 }
 export async function configureHealthMonitor(config: HealthMonitorConfig): Promise<HealthMonitorView> {
-  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/health-monitor', config)
+  const { enabled, interval_minutes, night_interval_minutes, concurrency, timeout_seconds, probe_mode, daily_budget_limit } = config
+  const { data } = await apiClient.put<HealthMonitorView>('/admin/accounts/health-monitor', { enabled, interval_minutes, night_interval_minutes, concurrency, timeout_seconds, probe_mode, daily_budget_limit })
   return data
 }
 export async function runHealthMonitor(groupId?: number, mode?: 'free'): Promise<void> {

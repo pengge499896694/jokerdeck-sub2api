@@ -3,6 +3,7 @@
     <button :data-testid="`paid-probe-open-${groupId}`" class="btn btn-secondary w-full" :disabled="busy || running || payment?.status === 'reserved'" @click="open">{{ t('admin.accounts.healthMonitor.paidProbe') }}</button>
     <div v-if="quote" class="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-sm dark:border-emerald-900 dark:bg-emerald-900/10">
       <p>{{ t('admin.accounts.healthMonitor.paidProbeHint') }}</p>
+      <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.paidSharedHint') }}</p>
       <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.paidProbeScope', { accounts: quote.accounts, tests: quote.tests }) }}</p>
       <div class="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
         <label v-for="model in quote.models" :key="model" class="flex items-center gap-2 rounded-md bg-white px-2 py-1 dark:bg-dark-800"><input v-model="selected" type="checkbox" :value="model" :disabled="busy" />{{ model }}</label>

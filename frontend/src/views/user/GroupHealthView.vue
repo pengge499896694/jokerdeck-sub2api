@@ -18,7 +18,8 @@
       </div>
       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
       <div v-if="view" data-testid="monitor-run-status" class="flex flex-wrap gap-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700 dark:bg-dark-800 dark:text-dark-200">
-        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.running ? 'admin.accounts.healthMonitor.running' : view.enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
+        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.running ? 'admin.accounts.healthMonitor.running' : view.enabled ? 'admin.accounts.healthMonitor.waiting' : 'admin.accounts.healthMonitor.stopped') }}</span>
+        <span>{{ t(view.passive_enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
         <span>{{ t('admin.accounts.healthMonitor.lastStarted') }}: {{ date(view.started_at) }}</span>
       </div>
       <p v-if="view?.running" role="status" class="text-sm text-emerald-700 dark:text-emerald-400">{{ t('admin.accounts.healthMonitor.runningHint') }}</p>

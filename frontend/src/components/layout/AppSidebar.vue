@@ -777,6 +777,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
     ...(!authStore.isAdmin ? [{ path: '/health-monitor', label: t('admin.accounts.healthMonitor.title'), icon: SignalIcon }] : []),
+    ...(!authStore.isAdmin && authStore.canAccessAccountUsage ? [{ path: '/account-usage', label: t('admin.accountUsage.title'), icon: ChartIcon }] : []),
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
@@ -838,6 +839,7 @@ const adminNavItems = computed((): NavItem[] => {
     { path: '/admin/users', label: t('nav.users'), icon: UsersIcon, hideInSimpleMode: true },
     { path: '/admin/groups', label: t('nav.groups'), icon: FolderIcon },
     { path: '/admin/health-monitor', label: t('admin.accounts.healthMonitor.title'), icon: SignalIcon },
+    { path: '/admin/passive-health-monitor', label: t('admin.accounts.healthMonitor.passiveTitle'), icon: SignalIcon },
     {
       path: '/admin/channels',
       label: t('nav.channelManagement'),

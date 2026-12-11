@@ -32,6 +32,7 @@ type AccountHealthMonitorOverview struct {
 	UsageStartedAt *time.Time                         `json:"usage_started_at"`
 	CheckedAt      *time.Time                         `json:"checked_at"`
 	Enabled        bool                               `json:"enabled"`
+	PassiveEnabled bool                               `json:"passive_enabled"`
 	Running        bool                               `json:"running"`
 	StartedAt      *time.Time                         `json:"started_at"`
 	NextRunAt      *time.Time                         `json:"next_run_at"`
@@ -53,12 +54,8 @@ func summarizeAccountHealthModels(report AccountHealthMonitorGroup, group *Group
 		models[key] = AccountHealthMonitorModel{ModelID: model, Status: status}
 	}
 	if group != nil && group.ModelAllowlistEnabled() {
-		status := "unknown"
-		if checked && report.Unknown == 0 {
-			status = "unavailable"
-		}
 		for _, model := range group.ModelAllowlist.Models {
-			add(model, status)
+			add(model, "unknown")
 		}
 	}
 	for _, account := range report.Accounts {
@@ -104,11 +101,10 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 	for _, report := range state.Groups {
 		previous[report.ID] = report
 	}
-	view := &AccountHealthMonitorOverview{CheckedAt: state.FinishedAt, UsageStartedAt: state.UsageStartedAt, Enabled: config.Enabled, Running: state.Running, StartedAt: state.StartedAt, Groups: make([]AccountHealthMonitorSummaryGroup, 0, len(visible))}
+	view := &AccountHealthMonitorOverview{CheckedAt: state.FinishedAt, UsageStartedAt: state.UsageStartedAt, Enabled: config.Enabled, PassiveEnabled: config.Passive.Enabled, Running: state.Running, StartedAt: state.StartedAt, Groups: make([]AccountHealthMonitorSummaryGroup, 0, len(visible))}
 	seen := map[int64]bool{}
 	var usage HealthProbeUsage
-	// 定时巡检已取消，NextRunAt 恒为空。
-	_ = config
+	view.NextRunAt = healthMonitorNextRun(config, state)
 	for _, group := range visible {
 		report, exists := previous[group.ID]
 		checked := exists && report.Error == "" && report.CheckedAt != nil && (report.Unknown == 0 || report.Healthy > 0)

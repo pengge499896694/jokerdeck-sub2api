@@ -447,6 +447,8 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		// 分组账号体检：对分组内全部账号并发探活，结果分桶后一键停用/删除。
 		// 静态段必须注册在 /:id 之前，否则会被 :id 捕获。
 		accounts.GET("/health-monitor", h.Admin.AccountHealthSweep.GetMonitor)
+		accounts.GET("/passive-health-monitor", h.Admin.AccountHealthSweep.GetPassiveMonitor)
+		accounts.PUT("/passive-health-monitor", h.Admin.AccountHealthSweep.ConfigurePassiveMonitor)
 		accounts.PUT("/health-monitor", h.Admin.AccountHealthSweep.ConfigureMonitor)
 		accounts.POST("/health-monitor/run", h.Admin.AccountHealthSweep.RunMonitor)
 		accounts.POST("/health-monitor/test-email", h.Admin.AccountHealthSweep.SendMonitorTestEmail)

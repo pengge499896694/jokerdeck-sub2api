@@ -27,6 +27,9 @@ type healthMonitorUsageLedger struct {
 }
 
 func normalizeHealthMonitorIntervals(c *AccountHealthMonitorConfig) {
+	if c.IntervalMinutes == 0 {
+		c.IntervalMinutes = 60
+	}
 	if c.NightIntervalMinutes == 0 {
 		c.NightIntervalMinutes = 60
 	}
@@ -113,13 +116,17 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups 
 				report = AccountHealthMonitorAccount{ID: a.ID, State: "unknown", Models: []AccountModelHealthResult{}}
 			}
 			report.Name = a.Name
+			report.Schedulable = a.Schedulable
 			report.Models = observedAccountModels(a, report.Models)
 			for _, m := range report.Models {
-				if m.Source == "real_request" && m.Healthy && report.Schedulable {
+				if !m.Skipped && !m.CheckedAt.IsZero() && (g.CheckedAt == nil || m.CheckedAt.After(*g.CheckedAt)) {
+					checkedAt := m.CheckedAt
+					g.CheckedAt = &checkedAt
+				}
+				if !m.Skipped && m.Healthy && report.Schedulable && group.ModelAllowlist.Allows(m.ModelID) {
 					report.State = "healthy"
 				}
 			}
-			report.Schedulable = a.Schedulable
 			if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) {
 				report.State = "manual_disabled"
 			}

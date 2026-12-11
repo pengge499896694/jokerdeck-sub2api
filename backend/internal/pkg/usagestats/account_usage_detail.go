@@ -51,6 +51,13 @@ type AccountUsageDetailSummary struct {
 
 // AccountUsageDetailResponse 是账号消费明细接口的响应体。
 type AccountUsageDetailResponse struct {
+	Models  []string                  `json:"models"`
+	APIKeys []AccountUsageDetailKey   `json:"api_keys"`
 	Summary AccountUsageDetailSummary `json:"summary"`
 	Rows    []AccountUsageDetailRow   `json:"rows"`
+}
+
+type AccountUsageDetailKey struct {
+	Value int64  `json:"value"`
+	Label string `json:"label"`
 }

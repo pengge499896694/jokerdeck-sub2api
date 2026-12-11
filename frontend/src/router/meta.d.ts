@@ -18,6 +18,7 @@ declare module 'vue-router' {
      * @default false
      */
     requiresAdmin?: boolean
+    requiresAccountUsage?: boolean
 
     /** Whether this route requires the separately granted conversation log menu permission. */
     requiresConversationLogsAccess?: boolean

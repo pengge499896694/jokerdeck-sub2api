@@ -466,26 +466,34 @@ func TestAccountHealthMonitorRechecksNotificationSelectionDuringScan(t *testing.
 	require.Error(t, err)
 }
 
-// 定时巡检已取消：即使早已错过计划时间，tick 也不得发起任何探测。
-// 健康判定改由真实请求的首字耗时被动驱动，避免无人使用时空耗 token。
-func TestAccountHealthMonitorTickNoLongerStartsScheduledScan(t *testing.T) {
-	s, _ := newTestMonitor()
-	start := time.Now().Add(-181 * time.Minute)
-	finish := start.Add(5 * time.Minute)
-	require.NoError(t, s.saveState(context.Background(), AccountHealthMonitorState{StartedAt: &start, FinishedAt: &finish}))
-	probed := false
-	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
-		probed = true
-		return &ScheduledTestResult{Status: "success"}, nil
+func TestAccountHealthMonitorScheduledScanRespectsIndependentSwitch(t *testing.T) {
+	for _, enabled := range []bool{true, false} {
+		s, _ := newTestMonitor()
+		config := DefaultAccountHealthMonitorConfig()
+		config.Enabled = enabled
+		config.ProbeMode = "full"
+		_, err := s.Configure(context.Background(), config)
+		require.NoError(t, err)
+		start := time.Now().Add(-181 * time.Minute)
+		finish := start.Add(5 * time.Minute)
+		require.NoError(t, s.saveState(context.Background(), AccountHealthMonitorState{StartedAt: &start, FinishedAt: &finish}))
+		probed := false
+		s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
+			probed = true
+			return &ScheduledTestResult{Status: "success"}, nil
+		}
+		s.tick()
+		s.runs.Wait()
+		require.Equal(t, enabled, probed)
+		view, err := s.Get(context.Background())
+		require.NoError(t, err)
+		require.True(t, view.Config.Passive.Enabled)
+		if enabled {
+			require.NotNil(t, view.State.NextRunAt)
+		} else {
+			require.Nil(t, view.State.NextRunAt)
+		}
 	}
-	s.tick()
-	s.runs.Wait()
-	require.False(t, probed, "定时 tick 不应再主动探测任何账号")
-
-	view, err := s.Get(context.Background())
-	require.NoError(t, err)
-	require.False(t, view.State.Running)
-	require.Nil(t, view.State.NextRunAt, "不再存在下一次计划巡检时间")
 }
 
 func TestAccountHealthMonitorKnownRecoveryClearsOutageWithUnknownPeer(t *testing.T) {

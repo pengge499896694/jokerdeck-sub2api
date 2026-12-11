@@ -58,7 +58,7 @@ type paidHealthProbePlan struct {
 }
 
 func (s *AccountHealthMonitorService) paidPlan(ctx context.Context, group Group, requested []string) (*PaidHealthProbeQuote, map[int64][]string, error) {
-	_, state, err := s.read(ctx)
+	config, state, err := s.read(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -87,15 +87,35 @@ func (s *AccountHealthMonitorService) paidPlan(ctx context.Context, group Group,
 	plans := map[int64][]string{}
 	tests := 0
 	for _, a := range accounts {
-		if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) {
+		if a.Status == StatusDisabled || (!a.Schedulable && !accountHealthAutoDisabled(&a)) || (a.ExpiresAt != nil && !a.ExpiresAt.After(time.Now())) {
 			continue
 		}
 		models := known[a.ID]
-		if len(models) == 0 {
-			for model := range accountWithoutHealthIsolation(&a).GetModelMapping() {
-				if !strings.Contains(model, "*") {
+		for _, model := range observedAccountModels(a, nil) {
+			models = append(models, model.ModelID)
+		}
+		if group.ModelAllowlistEnabled() {
+			for _, model := range group.ModelAllowlist.Models {
+				if accountWithoutHealthIsolation(&a).IsModelSupported(model) {
 					models = append(models, model)
 				}
+			}
+		}
+		mapped := 0
+		for model := range accountWithoutHealthIsolation(&a).GetModelMapping() {
+			if !strings.Contains(model, "*") {
+				models = append(models, model)
+				mapped++
+			}
+		}
+		// A user can start the first probe without waiting for an administrator's
+		// scan. Discovery reads model metadata and does not send generation requests.
+		if mapped == 0 && s.discover != nil {
+			discoveryCtx, cancel := context.WithTimeout(ctx, time.Duration(config.TimeoutSeconds)*time.Second)
+			discovered, discoverErr := s.discover(discoveryCtx, &a)
+			cancel()
+			if discoverErr == nil {
+				models = append(models, discovered...)
 			}
 		}
 		for _, m := range uniqueHealthModels(models) {

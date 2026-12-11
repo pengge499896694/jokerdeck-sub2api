@@ -155,6 +155,7 @@ type AccountHealthMonitorService struct {
 	mu                  sync.Mutex
 	busy                bool
 	cancel              context.CancelFunc
+	cancelPaid          bool
 	lifecycleCtx        context.Context
 	stop                context.CancelFunc
 	done                chan struct{}
@@ -243,8 +244,7 @@ func (s *AccountHealthMonitorService) Get(ctx context.Context) (*AccountHealthMo
 	if err != nil {
 		return nil, err
 	}
-	// 定时巡检已取消：不再计算"下次巡检时间"，前端据此也不显示该字段。
-	state.NextRunAt = nil
+	state.NextRunAt = healthMonitorNextRun(config, state)
 	if s.groups != nil && s.accounts != nil {
 		groups, err := s.groups.ListActive(ctx)
 		if err != nil {
@@ -303,7 +303,7 @@ func (s *AccountHealthMonitorService) Configure(ctx context.Context, config Acco
 	}
 	if !config.Enabled {
 		s.mu.Lock()
-		if s.cancel != nil {
+		if s.cancel != nil && !s.cancelPaid {
 			s.cancel()
 		}
 		s.mu.Unlock()
@@ -342,9 +342,6 @@ func (s *AccountHealthMonitorService) Stop() {
 func (s *AccountHealthMonitorService) tick() {
 	ctx, cancel := context.WithTimeout(s.lifecycleCtx, 5*time.Second)
 	defer cancel()
-	// 定时巡检已取消：健康判定改由真实请求的首字耗时被动驱动
-	// （见 PassiveHealthMonitor），不再周期性发起探测。
-	// 这里只保留与巡检无关的付款恢复，避免用户已付的探测款长期悬挂。
 	if s.payments != nil && time.Since(s.lastPaymentRecovery) > time.Minute {
 		s.lastPaymentRecovery = time.Now()
 		ids, recoverErr := s.payments.Recover(ctx)
@@ -353,6 +350,41 @@ func (s *AccountHealthMonitorService) tick() {
 		}
 		for _, id := range ids {
 			s.invalidateProbeBalance(id)
+		}
+	}
+	config, state, err := s.read(ctx)
+	if err != nil || !config.Enabled {
+		return
+	}
+	if state.InitializedAt == nil && state.StartedAt == nil {
+		// Coordinate initialization with scans so an empty snapshot cannot
+		// overwrite a manual or paid scan started by another request/replica.
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.busy {
+			return
+		}
+		release, acquired := tryAcquireSingletonLeaderLock(ctx, s.lock, s.db, healthMonitorLockKey, fmt.Sprintf("init-%p", s), time.Minute)
+		if !acquired {
+			return
+		}
+		defer release()
+		config, state, err = s.read(ctx)
+		if err != nil || !config.Enabled || state.InitializedAt != nil || state.StartedAt != nil {
+			return
+		}
+		now := time.Now().UTC()
+		state.InitializedAt = &now
+		state.NextRunAt = healthMonitorNextRun(config, state)
+		if err := s.saveState(ctx, state); err != nil {
+			logger.LegacyPrintf("service.account_health_monitor", "initialize schedule: %v", err)
+		}
+		return
+	}
+	next := healthMonitorNextRun(config, state)
+	if next != nil && !next.After(time.Now()) {
+		if err := s.startScan(ctx, false, 0, nil); err != nil {
+			logger.LegacyPrintf("service.account_health_monitor", "scheduled scan: %v", err)
 		}
 	}
 }
@@ -426,9 +458,13 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 		release()
 		return infraerrors.BadRequest("HEALTH_MONITOR_DISABLED", "enable automatic checks before starting a scan")
 	}
-	// 定时巡检已取消，所有扫描都是显式触发的（manual / paid）。
-	_ = manual
-	_ = previous
+	if !manual {
+		due := healthMonitorNextRun(config, previous)
+		if due == nil || due.After(time.Now()) {
+			release()
+			return nil
+		}
+	}
 	now := time.Now().UTC()
 	next := now.Add(healthMonitorMaxDuration + time.Minute)
 	daily := currentHealthMonitorBudget(config, previous, now)
@@ -520,6 +556,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 	}
 	s.mu.Lock()
 	s.cancel = cancel
+	s.cancelPaid = paid != nil
 	s.mu.Unlock()
 	started = true
 	logger.LegacyPrintf("service.account_health_monitor", "scan started at %s (manual=%t)", now.Format(time.RFC3339), manual)
@@ -538,7 +575,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 			if groupID == 0 {
 				state.ScheduleFinishedAt = &finished
 			}
-			state.NextRunAt = nil
+			state.NextRunAt = healthMonitorNextRun(config, state)
 			if paid == nil {
 				state.DailyBudget = budget.snapshot(daily.Date)
 			}

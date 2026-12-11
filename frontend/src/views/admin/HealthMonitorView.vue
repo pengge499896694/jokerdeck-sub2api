@@ -14,15 +14,22 @@
       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
       <p v-if="notice" role="status" class="rounded-xl bg-emerald-50 p-3 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">{{ notice }}</p>
       <details v-if="draft" class="rounded-2xl border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800">
-        <summary class="cursor-pointer p-5 font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.settings') }} <span class="ml-2 text-xs font-normal text-gray-500">{{ draft.enabled ? t('admin.accounts.healthMonitor.passiveOn') : t('admin.accounts.healthMonitor.passiveOff') }}</span></summary>
+        <summary class="cursor-pointer p-5 font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.settings') }} <span class="ml-2 text-xs font-normal text-gray-500">{{ draft.enabled ? t('admin.accounts.healthMonitor.waiting') : t('admin.accounts.healthMonitor.stopped') }}</span></summary>
       <form class="space-y-4 border-t border-gray-100 p-5 dark:border-dark-700" @submit.prevent="save">
         <label class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
           <input v-model="draft.enabled" data-testid="monitor-enabled" type="checkbox" :disabled="saving" />
           {{ t('admin.accounts.healthMonitor.enabled') }}
         </label>
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.probeMode') }}<select v-model="draft.probe_mode" data-testid="monitor-probe-mode" class="input mt-1 w-full"><option value="free_first">{{ t('admin.accounts.healthMonitor.freeFirst') }}</option><option value="full">{{ t('admin.accounts.healthMonitor.fullMode') }}</option></select></label>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="text-sm">{{ t('admin.accounts.healthMonitor.interval') }}<input v-model.number="draft.interval_minutes" data-testid="monitor-interval" class="input mt-1 w-full" type="number" min="5" max="1440" required /></label>
+          <label class="text-sm">{{ t('admin.accounts.healthMonitor.nightInterval') }}<input v-model.number="draft.night_interval_minutes" data-testid="monitor-night-interval" class="input mt-1 w-full" type="number" min="5" max="1440" required /></label>
           <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.dailyBudget') }}<input v-model.number="draft.daily_budget_limit" data-testid="monitor-daily-budget" class="input mt-1 w-full" type="number" min="0" max="1000" step="0.01" required /></label>
+        </div>
+        <p class="text-sm text-gray-500">{{ t('admin.accounts.healthMonitor.autoIndependentHint') }}</p>
+        <details>
+          <summary class="cursor-pointer text-sm font-medium">{{ t('admin.accounts.healthMonitor.advancedSettings') }}</summary>
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+          <label class="text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.probeMode') }}<select v-model="draft.probe_mode" data-testid="monitor-probe-mode" class="input mt-1 w-full"><option value="free_first">{{ t('admin.accounts.healthMonitor.freeFirst') }}</option><option value="full">{{ t('admin.accounts.healthMonitor.fullMode') }}</option></select></label>
           <label class="text-sm text-gray-700 dark:text-dark-200">
             {{ t('admin.accounts.healthMonitor.concurrency') }}
             <input v-model.number="draft.concurrency" class="input mt-1 w-full" type="number" min="1" max="20" required />
@@ -31,61 +38,10 @@
             {{ t('admin.accounts.healthMonitor.timeout') }}
             <input v-model.number="draft.timeout_seconds" class="input mt-1 w-full" type="number" min="5" max="120" required />
           </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.recipient') }}
-            <input v-model.trim="draft.recipient" data-testid="monitor-recipient" class="input mt-1 w-full" type="email" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveFloor') }}
-            <input v-model.number="draft.passive.min_floor_ms" data-testid="monitor-passive-floor" class="input mt-1 w-full" type="number" min="1000" max="600000" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveHardCeiling') }}
-            <input v-model.number="draft.passive.hard_ceiling_ms" data-testid="monitor-passive-hard-ceiling" class="input mt-1 w-full" type="number" min="1000" max="900000" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveStreak') }}
-            <input v-model.number="draft.passive.breach_streak" data-testid="monitor-passive-streak" class="input mt-1 w-full" type="number" min="1" max="10" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveFactor') }}
-            <input v-model.number="draft.passive.baseline_factor" data-testid="monitor-passive-factor" class="input mt-1 w-full" type="number" min="1" max="20" step="0.5" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveProtectRatio') }}
-            <input v-model.number="draft.passive.global_protect_ratio" data-testid="monitor-passive-protect" class="input mt-1 w-full" type="number" min="0.05" max="1" step="0.05" required />
-          </label>
-          <label class="text-sm text-gray-700 dark:text-dark-200">
-            {{ t('admin.accounts.healthMonitor.passiveRestore') }}
-            <input v-model.number="draft.passive.auto_restore_minutes" data-testid="monitor-passive-restore" class="input mt-1 w-full" type="number" min="1" max="1440" required />
-          </label>
         </div>
+        </details>
         <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.policy') }}</p>
         <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.economyHint') }}</p>
-        <fieldset class="rounded-xl border border-gray-200 p-4 dark:border-dark-700">
-          <legend class="px-2 text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.notificationGroups') }} · {{ draft.notification_group_ids.length }}</legend>
-          <p class="mb-3 text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.notificationGroupsHint') }}</p>
-          <p v-if="groupsError" role="alert" class="mb-3 text-sm text-red-600">{{ groupsError }}</p>
-          <div class="mb-3 flex gap-3">
-            <button data-testid="monitor-select-all-groups" class="btn btn-secondary" type="button" :disabled="saving || !notificationGroups.length" @click="draft.notification_group_ids = notificationGroups.map(group => group.id)">{{ t('admin.accounts.healthMonitor.selectAllGroups') }}</button>
-            <button data-testid="monitor-clear-groups" class="btn btn-secondary" type="button" :disabled="saving" @click="draft.notification_group_ids = []">{{ t('admin.accounts.healthMonitor.clearGroups') }}</button>
-          </div>
-          <div class="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
-            <label v-for="group in notificationGroups" :key="group.id" class="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm dark:border-dark-700" :class="draft.notification_group_ids.includes(group.id) ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20' : 'border-gray-200'">
-              <input v-model="draft.notification_group_ids" :data-testid="`monitor-notify-group-${group.id}`" type="checkbox" :value="group.id" :disabled="saving" />
-              <span class="min-w-0 break-all text-gray-900 dark:text-white">{{ group.name }}</span>
-            </label>
-          </div>
-        </fieldset>
-        <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.scheduleHint') }}</p>
-        <p v-if="view && !view.smtp_configured" class="text-sm text-amber-700 dark:text-amber-400">{{ t('admin.accounts.healthMonitor.smtpMissing') }}</p>
-        <fieldset class="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-dark-700">
-          <legend class="px-2 text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.testEmail') }}</legend>
-          <label class="block text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.emailSubject') }}<input v-model="emailSubject" data-testid="monitor-email-subject" class="input mt-1 w-full" maxlength="200" /></label>
-          <label class="block text-sm text-gray-700 dark:text-dark-200">{{ t('admin.accounts.healthMonitor.emailBody') }}<textarea v-model="emailBody" data-testid="monitor-email-body" class="input mt-1 w-full" rows="3" maxlength="20000" /></label>
-          <p class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.testEmailHint') }} {{ draft.recipient }}</p>
-          <button data-testid="monitor-test-email" class="btn btn-secondary" type="button" :disabled="sendingEmail || !emailSubject.trim() || !emailBody.trim()" @click="testEmail">{{ t(sendingEmail ? 'admin.accounts.healthMonitor.sendingEmail' : 'admin.accounts.healthMonitor.sendTestEmail') }}</button>
-        </fieldset>
         <div class="flex gap-3">
           <button data-testid="monitor-save" class="btn btn-primary" type="submit" :disabled="saving">{{ t('common.save') }}</button>
           <button data-testid="monitor-run" class="btn btn-secondary" type="button" :disabled="saving || starting || view?.state.running || !view?.config.enabled" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
@@ -94,7 +50,8 @@
       </form>
       </details>
       <div v-if="view" class="flex flex-wrap gap-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-700 dark:bg-dark-800 dark:text-dark-200">
-        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.state.running ? 'admin.accounts.healthMonitor.running' : view.config.enabled ? 'admin.accounts.healthMonitor.passiveWatch' : 'admin.accounts.healthMonitor.passiveOff') }}</span>
+        <span>{{ t('admin.accounts.healthMonitor.status') }}: {{ t(view.state.running ? 'admin.accounts.healthMonitor.running' : view.config.enabled ? 'admin.accounts.healthMonitor.waiting' : 'admin.accounts.healthMonitor.stopped') }}</span>
+        <span>{{ t('admin.accounts.healthMonitor.nextRun') }}: {{ date(view.state.next_run_at) }}</span>
         <span>{{ t('admin.accounts.healthMonitor.lastStarted') }}: {{ date(view.state.started_at) }}</span>
         <span v-if="view.state.run_mode">{{ t('admin.accounts.healthMonitor.lastRunMode') }}: {{ t(view.state.run_mode === 'free_first' ? 'admin.accounts.healthMonitor.freeFirst' : view.state.run_mode === 'paid' ? 'admin.accounts.healthMonitor.paidProbe' : 'admin.accounts.healthMonitor.fullMode') }}</span>
         <span>{{ t('admin.accounts.healthMonitor.lastRun') }}: {{ date(view.state.finished_at) }}</span>
@@ -119,7 +76,8 @@
       <p v-if="view?.state.usage_started_at" class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.usageSince') }}: {{ date(view.state.usage_started_at) }}</p>
       <section v-if="view" data-testid="monitor-passive-summary" class="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm dark:border-sky-900 dark:bg-sky-900/10">
         <h3 class="font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.passiveTitle') }}</h3>
-        <p class="text-gray-600 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.passiveHint') }}</p>
+        <p class="text-gray-600 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.passiveIndependentHint') }}</p>
+        <RouterLink to="/admin/passive-health-monitor" class="text-sky-700 dark:text-sky-300">{{ t('admin.accounts.healthMonitor.passiveManage') }}</RouterLink>
       </section>
       <!-- 巡检所选分组：超管可勾选任意分组批量下发真实探测，并给出整批账单。 -->
       <HealthSweepBatchPanel :groups="notificationGroups" :groups-error="groupsError" />
@@ -169,6 +127,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
 import HealthUsageSummary from '@/components/health/HealthUsageSummary.vue'
@@ -179,22 +138,11 @@ import { getById, update as updateAccount, deleteAccount } from '@/api/admin/acc
 import { getAll as getAllProxies } from '@/api/admin/proxies'
 import type { Account, AdminGroup, Proxy } from '@/types'
 import { getAll as getAllGroups } from '@/api/admin/groups'
-import { configureHealthMonitor, getHealthMonitor, runHealthMonitor, sendHealthMonitorTestEmail, type HealthMonitorConfig, type HealthMonitorView, type HealthMonitorAccount, type PassiveHealthConfig } from '@/api/admin/healthMonitor'
-
-// 与后端 DefaultPassiveHealthConfig 保持一致；后端会再做一次归一化兜底。
-const DEFAULT_PASSIVE: PassiveHealthConfig = {
-  min_floor_ms: 30000,
-  hard_ceiling_ms: 90000,
-  breach_streak: 3,
-  baseline_factor: 3,
-  global_protect_ratio: 0.5,
-  auto_restore_minutes: 30
-}
+import { configureHealthMonitor, getHealthMonitor, runHealthMonitor, type HealthMonitorConfig, type HealthMonitorView, type HealthMonitorAccount } from '@/api/admin/healthMonitor'
 
 const { t, locale } = useI18n()
 const view = ref<HealthMonitorView | null>(null)
-// draft 每次都由 copyConfig 生成，passive 必存在；用 Required 让模板访问安全。
-const draft = ref<(HealthMonitorConfig & { passive: PassiveHealthConfig }) | null>(null)
+const draft = ref<HealthMonitorConfig | null>(null)
 const loading = ref(false)
 const saving = ref(false)
 const starting = ref(false)
@@ -202,9 +150,6 @@ const error = ref('')
 const notice = ref('')
 const notificationGroups = ref<{ id: number; name: string }[]>([])
 const groupsError = ref('')
-const emailSubject = ref(t('admin.accounts.healthMonitor.defaultEmailSubject'))
-const emailBody = ref(t('admin.accounts.healthMonitor.defaultEmailBody'))
-const sendingEmail = ref(false)
 const managing = ref(false)
 const editingAccount = ref<Account | null>(null)
 const editGroups = ref<AdminGroup[]>([])
@@ -222,13 +167,14 @@ function accountState(state: string) {
   return known.includes(state) ? t(`admin.accounts.healthMonitor.states.${state}`) : state
 }
 function message(err: unknown) { return err instanceof Error ? err.message : String(err) }
-function copyConfig(config: HealthMonitorConfig): HealthMonitorConfig & { passive: PassiveHealthConfig } {
+function copyConfig(config: HealthMonitorConfig): HealthMonitorConfig {
   return {
     ...config,
     probe_mode: config.probe_mode || 'free_first',
     daily_budget_limit: config.daily_budget_limit ?? 1,
-    notification_group_ids: [...(config.notification_group_ids || [])],
-    passive: { ...DEFAULT_PASSIVE, ...(config.passive || {}) }
+    interval_minutes: config.interval_minutes ?? 60,
+    night_interval_minutes: config.night_interval_minutes ?? 180,
+    notification_group_ids: [...(config.notification_group_ids || [])]
   }
 }
 async function loadGroups() {
@@ -259,13 +205,6 @@ async function run(groupId?: number, mode?: 'free') {
   try { if (mode) await runHealthMonitor(groupId, mode); else await runHealthMonitor(groupId); notice.value = t('admin.accounts.healthMonitor.started'); await load(true) }
   catch (err) { error.value = message(err) }
   finally { starting.value = false }
-}
-async function testEmail() {
-  if (sendingEmail.value || !draft.value) return
-  sendingEmail.value = true; error.value = ''; notice.value = ''
-  try { await sendHealthMonitorTestEmail({ recipient: draft.value.recipient, subject: emailSubject.value, body: emailBody.value }); notice.value = t('admin.accounts.healthMonitor.emailSent') }
-  catch (err) { error.value = message(err) }
-  finally { sendingEmail.value = false }
 }
 async function editAccount(id: number) {
   if (managing.value) return

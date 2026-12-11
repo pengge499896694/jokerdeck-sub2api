@@ -22,7 +22,7 @@
 
       <div class="card p-4">
         <div class="flex flex-wrap items-end gap-4">
-          <div class="w-72">
+          <div v-if="authStore.isAdmin" class="w-72">
             <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('admin.accountUsage.accountEmail') }}
             </label>
@@ -65,13 +65,7 @@
             <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
               {{ t('admin.accountUsage.modelFilter') }}
             </label>
-            <input
-              v-model="modelFilter"
-              type="text"
-              class="input w-full"
-              :placeholder="t('admin.accountUsage.modelPlaceholder')"
-              @keyup.enter="loadDetail"
-            />
+            <Select v-model="modelFilter" data-testid="account-usage-model" :options="modelOptions" searchable clearable :placeholder="t('admin.accountUsage.modelPlaceholder')" @change="loadDetail" />
           </div>
 
           <button class="btn btn-primary" :disabled="loading || !selectedUserId" @click="loadDetail">
@@ -99,8 +93,8 @@
           <p class="text-xs font-medium text-gray-500">{{ t('admin.accountUsage.actualCost') }}</p>
           <p class="mt-1 text-xl font-bold text-green-600">${{ formatMoney(summary.total_actual_cost) }}</p>
           <p class="mt-1 text-xs text-gray-400">
-            {{ t('admin.accountUsage.standardCost') }} ${{ formatMoney(summary.total_cost) }} ·
-            {{ t('admin.accountUsage.accountCost') }} ${{ formatMoney(summary.total_account_cost) }}
+            {{ t('admin.accountUsage.standardCost') }} ${{ formatMoney(summary.total_cost) }}
+            <span v-if="authStore.isAdmin"> · {{ t('admin.accountUsage.accountCost') }} ${{ formatMoney(summary.total_account_cost) }}</span>
           </p>
         </div>
         <div class="card p-4">
@@ -158,7 +152,7 @@
                 <td class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums">{{ formatInt(row.total_tokens) }}</td>
                 <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.total_cost) }}</td>
                 <td class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-green-600">${{ formatMoney(row.actual_cost) }}</td>
-                <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.account_cost) }}</td>
+                <td v-if="authStore.isAdmin" class="whitespace-nowrap px-3 py-2 text-right tabular-nums">${{ formatMoney(row.account_cost) }}</td>
                 </tr>
               </template>
             </tbody>
@@ -182,11 +176,13 @@ import type { SimpleUser } from '@/api/admin/usage'
 import { getAccountUsageDetail } from '@/api/admin/accountUsage'
 import type { AccountUsageDetailResponse, AccountUsageDetailRow } from '@/api/admin/accountUsage'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 const DEFAULT_EMAIL = 'hry@163.com'
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const authStore = useAuthStore()
 
 const selectedUserId = ref<number | null>(null)
 const selectedApiKeyId = ref<number | null>(null)
@@ -196,7 +192,9 @@ const searchingUsers = ref(false)
 const loadingKeys = ref(false)
 const loading = ref(false)
 const exporting = ref(false)
-const modelFilter = ref('')
+const modelFilter = ref<string | null>('')
+const modelOptions = ref<Array<{ value: string; label: string }>>([])
+let loadVersion = 0
 const rows = ref<AccountUsageDetailRow[]>([])
 const summary = ref<AccountUsageDetailResponse['summary']>(emptySummary())
 
@@ -220,7 +218,7 @@ const columns = computed(() => [
   { key: 'total_tokens', label: t('admin.accountUsage.totalTokens') },
   { key: 'total_cost', label: t('admin.accountUsage.standardCost') },
   { key: 'actual_cost', label: t('admin.accountUsage.actualCost') },
-  { key: 'account_cost', label: t('admin.accountUsage.accountCost') }
+  ...(authStore.isAdmin ? [{ key: 'account_cost', label: t('admin.accountUsage.accountCost') }] : [])
 ])
 
 function emptySummary(): AccountUsageDetailResponse['summary'] {
@@ -275,12 +273,15 @@ async function searchAccounts(keyword: string) {
 }
 
 async function onAccountChange(value: string | number | boolean | null) {
+  loadVersion++
   const userId = typeof value === 'number' ? value : Number(value)
   selectedUserId.value = Number.isFinite(userId) && userId > 0 ? userId : null
   selectedApiKeyId.value = null
   apiKeyOptions.value = []
   modelFilter.value = ''
+  modelOptions.value = []
   if (!selectedUserId.value) {
+    loading.value = false
     rows.value = []
     summary.value = emptySummary()
     return
@@ -310,23 +311,28 @@ async function loadDetail() {
     return
   }
   loading.value = true
+  const version = ++loadVersion
   try {
     const detail = await getAccountUsageDetail({
       user_id: selectedUserId.value,
       api_key_id: selectedApiKeyId.value || undefined,
-      model: modelFilter.value.trim() || undefined,
+      model: modelFilter.value?.trim() || undefined,
       start_date: startDate.value,
       end_date: endDate.value,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    })
+    }, !authStore.isAdmin)
+    if (version !== loadVersion) return
+    modelOptions.value = (detail.models || []).map(value => ({ value, label: value }))
+    if (!authStore.isAdmin) apiKeyOptions.value = detail.api_keys || []
     rows.value = detail.rows ?? []
     summary.value = detail.summary ?? emptySummary()
   } catch {
+    if (version !== loadVersion) return
     rows.value = []
     summary.value = emptySummary()
     appStore.showError(t('admin.accountUsage.loadFailed'))
   } finally {
-    loading.value = false
+    if (version === loadVersion) loading.value = false
   }
 }
 
@@ -351,7 +357,7 @@ async function exportExcel() {
       row.total_tokens,
       Number(row.total_cost.toFixed(10)),
       Number(row.actual_cost.toFixed(10)),
-      Number(row.account_cost.toFixed(10))
+      ...(authStore.isAdmin ? [Number(row.account_cost.toFixed(10))] : [])
     ])
     const worksheet = XLSX.utils.aoa_to_sheet([header, ...body])
     worksheet['!cols'] = [
@@ -376,6 +382,12 @@ async function exportExcel() {
 }
 
 onMounted(async () => {
+  if (!authStore.isAdmin) {
+    selectedUserId.value = authStore.user?.id || null
+    accountOptions.value = [{ value: selectedUserId.value!, label: authStore.user?.email || '' }]
+    await loadDetail()
+    return
+  }
   await searchAccounts(DEFAULT_EMAIL)
   const exact = accountOptions.value.find(
     (option) => option.label.toLowerCase() === DEFAULT_EMAIL

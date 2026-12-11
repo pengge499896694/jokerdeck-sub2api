@@ -105,6 +105,7 @@ export const useAuthStore = defineStore('auth', () => {
   })
 
   const canAccessFinance = computed(() => isAdmin.value || isFinance.value)
+  const canAccessAccountUsage = computed(() => isAdmin.value || user.value?.email?.trim().toLowerCase() === 'hry@163.com')
   const hasConversationLogAccess = computed(() => isAdmin.value || canViewAllConversationLogs.value)
 
   const isSimpleMode = computed(() => runMode.value === 'simple')
@@ -555,6 +556,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAdmin,
     isFinance,
     canAccessFinance,
+    canAccessAccountUsage,
     canViewAllConversationLogs,
     conversationLogAccessLoaded,
     hasConversationLogAccess,

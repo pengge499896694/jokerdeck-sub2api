@@ -32,6 +32,8 @@ export interface GroupHealthOverview {
   usage_started_at?: string | null
   checked_at: string | null
   enabled: boolean
+  passive_enabled?: boolean
+  next_run_at?: string | null
   running: boolean
   started_at: string | null
   groups: GroupHealthSummary[]

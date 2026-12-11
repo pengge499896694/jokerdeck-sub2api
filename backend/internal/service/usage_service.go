@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
@@ -468,5 +469,31 @@ func (s *UsageService) GetAccountUsageDetail(ctx context.Context, filters usages
 	if err != nil {
 		return nil, fmt.Errorf("get account usage detail: %w", err)
 	}
+	options := detail
+	if filters.Model != "" || filters.APIKeyID > 0 {
+		unfiltered := filters
+		unfiltered.Model = ""
+		unfiltered.APIKeyID = 0
+		options, err = s.usageRepo.GetAccountUsageDetail(ctx, unfiltered, timezoneName)
+		if err != nil {
+			return nil, fmt.Errorf("get account usage filter options: %w", err)
+		}
+	}
+	detail.Models = []string{}
+	detail.APIKeys = []usagestats.AccountUsageDetailKey{}
+	models := map[string]bool{}
+	keys := map[int64]bool{}
+	for _, row := range options.Rows {
+		if row.Model != "" && !models[row.Model] {
+			models[row.Model] = true
+			detail.Models = append(detail.Models, row.Model)
+		}
+		if row.APIKeyID > 0 && !keys[row.APIKeyID] {
+			keys[row.APIKeyID] = true
+			detail.APIKeys = append(detail.APIKeys, usagestats.AccountUsageDetailKey{Value: row.APIKeyID, Label: row.APIKeyName})
+		}
+	}
+	sort.Strings(detail.Models)
+	sort.Slice(detail.APIKeys, func(i, j int) bool { return detail.APIKeys[i].Value < detail.APIKeys[j].Value })
 	return detail, nil
 }

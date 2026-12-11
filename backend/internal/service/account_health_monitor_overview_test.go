@@ -83,6 +83,6 @@ func TestAccountHealthMonitorOverviewShowsRunningAndScheduledTimes(t *testing.T)
 	require.NoError(t, s.saveState(context.Background(), state))
 	view, err = s.GetOverview(context.Background(), nil)
 	require.NoError(t, err)
-	// 定时巡检已取消，任何状态下都不再有"下次巡检时间"。
-	require.Nil(t, view.NextRunAt)
+	require.NotNil(t, view.NextRunAt)
+	require.True(t, view.PassiveEnabled)
 }

@@ -210,6 +210,26 @@ func (m *PassiveHealthMonitor) SetSettings(settings SettingRepository) {
 		return
 	}
 	m.settings = settings
+	m.refreshConfig(context.Background())
+}
+
+func (m *PassiveHealthMonitor) refreshConfig(ctx context.Context) {
+	if m.settings == nil {
+		return
+	}
+	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	values, err := m.settings.GetMultiple(queryCtx, []string{healthMonitorConfigKey})
+	if err != nil {
+		return
+	}
+	config := DefaultAccountHealthMonitorConfig()
+	if value := values[healthMonitorConfigKey]; value != "" {
+		if json.Unmarshal([]byte(value), &config) != nil {
+			return
+		}
+	}
+	m.SetConfig(config.Passive)
 }
 
 // StartBaselineRefresher 启动后台基线刷新；judgement 路径只读缓存。
@@ -238,6 +258,7 @@ func (m *PassiveHealthMonitor) StartBaselineRefresher(ctx context.Context, inter
 
 // refreshBaselines 批量刷新所有已知账号的首字基线。
 func (m *PassiveHealthMonitor) refreshBaselines(ctx context.Context) {
+	m.refreshConfig(ctx)
 	if m.db == nil {
 		return
 	}
@@ -290,6 +311,9 @@ func (m *PassiveHealthMonitor) SetConfig(c PassiveHealthConfig) {
 	}
 	m.mu.Lock()
 	m.config = c.normalized()
+	for id, p50 := range m.baselines {
+		m.thresholds[id] = m.thresholdFor(m.config, p50)
+	}
 	m.mu.Unlock()
 }
 

@@ -14,6 +14,7 @@ const authStore = vi.hoisted(() => ({
   checkAuth: vi.fn(),
   isAuthenticated: true,
   isAdmin: false,
+  canAccessAccountUsage: false,
   isSimpleMode: false,
   hasPendingAuthSession: false,
 }))
@@ -114,6 +115,7 @@ describe('feature route guard', () => {
   beforeEach(() => {
     authStore.isAuthenticated = true
     authStore.isAdmin = false
+    authStore.canAccessAccountUsage = false
     authStore.isSimpleMode = false
     appStore.publicSettingsLoaded = false
     appStore.cachedPublicSettings = null
@@ -138,6 +140,14 @@ describe('feature route guard', () => {
     await navigation
     expect(next).toHaveBeenCalledOnce()
     expect(next).toHaveBeenCalledWith()
+  })
+
+  it.each([false, true])('checks the account consumption permission on direct navigation (%s)', async allowed => {
+    authStore.canAccessAccountUsage = allowed
+    const { navigation, next } = runGuard({ requiresAccountUsage: true }, '/account-usage')
+    await navigation
+    if (allowed) expect(next).toHaveBeenCalledWith()
+    else expect(next).toHaveBeenCalledWith('/dashboard')
   })
 
   it.each([

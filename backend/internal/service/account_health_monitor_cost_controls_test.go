@@ -177,7 +177,16 @@ func (*testProbePayments) ListHistory(context.Context, int64, PaidHealthProbeHis
 }
 
 func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing.T) {
-	s, _ := newTestMonitor()
+	s, repo := newTestMonitor()
+	config := DefaultAccountHealthMonitorConfig()
+	config.Enabled = false
+	_, err := s.Configure(context.Background(), config)
+	require.NoError(t, err)
+	// No saved scan or model mapping: the user must be able to discover and
+	// fund the first real probe while administrator scheduling is disabled.
+	account := repo.accounts[1]
+	account.Credentials = nil
+	repo.accounts[1] = account
 	payments := &testProbePayments{balance: 2, jobs: map[string]PaidHealthProbePayment{}}
 	s.payments = payments
 	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
@@ -185,7 +194,7 @@ func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing
 	}
 	request := PaidHealthProbeRequest{ID: uuid.NewString(), GroupID: 1, MaxCharge: 1, Models: []string{"gpt-6.2sol"}, Confirmed: true}
 	group := Group{ID: 1, Name: "group", Status: StatusActive}
-	_, err := s.RunPaidProbe(context.Background(), 42, group, request)
+	_, err = s.RunPaidProbe(context.Background(), 42, group, request)
 	require.NoError(t, err)
 	s.runs.Wait()
 	p, err := s.GetPaidProbe(context.Background(), request.ID, 42)
@@ -193,6 +202,12 @@ func TestPaidProbeChargesReportedUsagePlusFeeOnceAndProtectsOwnership(t *testing
 	require.Greater(t, p.Cost, 0.)
 	require.InDelta(t, p.Cost*1.05, p.Charged, 1e-8)
 	require.InDelta(t, 2-p.Charged, payments.balance, 1e-8)
+	shared, err := s.GetOverview(context.Background(), []Group{group})
+	require.NoError(t, err)
+	require.False(t, shared.Enabled)
+	require.True(t, shared.PassiveEnabled)
+	require.NotNil(t, shared.Groups[0].CheckedAt)
+	require.Equal(t, "available", shared.Groups[0].Models[0].Status)
 	_, err = s.RunPaidProbe(context.Background(), 42, group, request)
 	require.NoError(t, err)
 	require.Equal(t, 1, payments.reserves)
@@ -223,6 +238,63 @@ func TestPaidProbeCannotRunWithoutConsentOrSufficientBalance(t *testing.T) {
 	_, err = s.RunPaidProbe(context.Background(), 42, Group{ID: 1}, request)
 	require.Error(t, err)
 	s.runs.Wait()
+}
+
+func TestPaidProbeQuoteUsesGroupCandidatesWhenCatalogIsUnavailable(t *testing.T) {
+	s, repo := newTestMonitor()
+	account := repo.accounts[1]
+	account.Credentials = nil
+	repo.accounts[1] = account
+	s.discover = func(context.Context, *Account) ([]string, error) {
+		return nil, infraerrors.ServiceUnavailable("CATALOG_UNAVAILABLE", "catalog unavailable")
+	}
+	s.probe = func(context.Context, int64, string) (*ScheduledTestResult, error) {
+		t.Fatal("quoting must not send generation requests")
+		return nil, nil
+	}
+	group := Group{ID: 1, ModelAllowlist: GroupModelAllowlist{Enabled: true, Models: []string{"gpt-6.2sol"}}}
+	quote, err := s.QuotePaidProbe(context.Background(), group, nil)
+	require.NoError(t, err)
+	require.Equal(t, []string{"gpt-6.2sol"}, quote.Models)
+	require.Equal(t, 1, quote.Tests)
+}
+
+func TestPaidProbeIsNotCancelledByAdministratorDisablingSchedule(t *testing.T) {
+	s, _ := newTestMonitor()
+	s.payments = &testProbePayments{balance: 2, jobs: map[string]PaidHealthProbePayment{}}
+	entered, finish := make(chan struct{}, 1), make(chan struct{})
+	var finishOnce sync.Once
+	defer finishOnce.Do(func() { close(finish) })
+	s.probe = func(ctx context.Context, _ int64, _ string) (*ScheduledTestResult, error) {
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-finish:
+			return &ScheduledTestResult{Status: "success", Usage: HealthProbeUsage{Requests: 1, ReportedRequests: 1, InputTokens: 10}}, nil
+		}
+	}
+	request := PaidHealthProbeRequest{ID: uuid.NewString(), GroupID: 1, MaxCharge: 1, Models: []string{"gpt-6.2sol"}, Confirmed: true}
+	_, err := s.RunPaidProbe(context.Background(), 42, Group{ID: 1}, request)
+	require.NoError(t, err)
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("paid probe did not start")
+	}
+	config := DefaultAccountHealthMonitorConfig()
+	config.Enabled = false
+	_, err = s.Configure(context.Background(), config)
+	require.NoError(t, err)
+	finishOnce.Do(func() { close(finish) })
+	s.runs.Wait()
+	result, err := s.GetPaidProbe(context.Background(), request.ID, 42)
+	require.NoError(t, err)
+	require.Equal(t, "completed", result.Status)
+	require.Contains(t, string(result.Result), `"status":"available"`)
 }
 
 func TestProbeSettlementNeverChargesBeyondConfirmedMaximum(t *testing.T) {

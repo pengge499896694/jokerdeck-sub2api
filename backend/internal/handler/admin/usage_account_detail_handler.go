@@ -8,6 +8,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -20,6 +21,17 @@ const accountUsageDetailMaxRangeDays = 366
 // 过滤条件：user_id 或 email（至少一个）、api_key_id、model、start_date、end_date、timezone。
 // 返回按「日期 + 用户 + API Key + 模型」聚合的 Token 与费用明细。
 func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
+	subject, authenticated := middleware.GetAuthSubjectFromContext(c)
+	if !authenticated || subject.UserID <= 0 {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	role, _ := middleware.GetUserRoleFromContext(c)
+	isAdmin := role == "admin"
+	if !isAdmin && !strings.EqualFold(strings.TrimSpace(c.GetString(middleware.ContextKeyAuthEmail)), "hry@163.com") {
+		response.Forbidden(c, "Account consumption detail is not available to this user")
+		return
+	}
 	var userID int64
 	if raw := strings.TrimSpace(c.Query("user_id")); raw != "" {
 		id, err := strconv.ParseInt(raw, 10, 64)
@@ -31,6 +43,14 @@ func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
 	}
 
 	email := strings.TrimSpace(c.Query("email"))
+	if !isAdmin {
+		if (userID > 0 && userID != subject.UserID) || (email != "" && !strings.EqualFold(email, "hry@163.com")) {
+			response.Forbidden(c, "Only your own consumption detail is available")
+			return
+		}
+		userID = subject.UserID
+		email = ""
+	}
 	if userID <= 0 && email == "" {
 		response.BadRequest(c, "user_id or email is required")
 		return
@@ -99,5 +119,11 @@ func (h *UsageHandler) AccountUsageDetail(c *gin.Context) {
 		return
 	}
 
+	if !isAdmin {
+		detail.Summary.TotalAccountCost = 0
+		for i := range detail.Rows {
+			detail.Rows[i].AccountCost = 0
+		}
+	}
 	response.Success(c, detail)
 }

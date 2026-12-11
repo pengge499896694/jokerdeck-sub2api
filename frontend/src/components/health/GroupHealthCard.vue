@@ -31,7 +31,7 @@
         </div>
         <p v-else class="text-sm text-gray-400">{{ t('admin.accounts.healthMonitor.modelsPending') }}</p>
       </div>
-      <p v-if="group.checked_at" class="text-xs text-gray-400">{{ t('admin.accounts.healthMonitor.lastUpdated') }}: {{ new Date(group.checked_at).toLocaleString(locale) }}</p>
+      <p data-testid="group-last-check" class="text-xs text-gray-400">{{ t('admin.accounts.healthMonitor.lastGroupCheck') }}: {{ group.checked_at ? new Date(group.checked_at).toLocaleString(locale) : t('admin.accounts.healthMonitor.neverChecked') }}</p>
       <HealthUsageSummary v-if="showUsageDetails" :usage="group.usage" :label="t('admin.accounts.healthMonitor.groupUsage')" />
     </div>
     <details v-if="$slots.default" data-testid="health-account-details" class="border-t border-gray-100 dark:border-dark-700">

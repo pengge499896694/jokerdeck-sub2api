@@ -38,7 +38,12 @@ func (h *AccountHealthSweepHandler) ConfigureMonitor(c *gin.Context) {
 	if !h.monitorAuthorized(c) {
 		return
 	}
-	var config service.AccountHealthMonitorConfig
+	current, err := h.sweepService.Monitor.Get(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	config := current.Config
 	if err := c.ShouldBindJSON(&config); err != nil {
 		response.BadRequest(c, "Invalid monitor configuration")
 		return

@@ -11,6 +11,7 @@ vi.mock('@/components/account/EditAccountModal.vue', () => ({ default: { templat
 vi.mock('@/components/common/ConfirmDialog.vue', () => ({ default: { props: ['show'], emits: ['confirm', 'cancel'], template: '<div v-if="show"><button data-testid="confirm-account" @click="$emit(\'confirm\')">Confirm</button></div>' } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'zh-CN' } }) }))
 vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
+vi.mock('vue-router', () => ({ RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }))
 const initial = {
   config: {
     enabled: true, probe_mode: 'free_first', daily_budget_limit: 1, concurrency: 10, timeout_seconds: 30,
@@ -25,51 +26,30 @@ beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); mocks.get.mockResolve
 afterEach(() => { vi.useRealTimers() })
 
 describe('HealthMonitorView', () => {
-  it('selects notification groups before any scan and preserves unsaved selection during polling', async () => {
+  it('preserves unsaved schedule changes while polling and saves the independent switch', async () => {
     const wrapper = mount(HealthMonitorView); await flushPromises()
-    await wrapper.get('[data-testid="monitor-notify-group-2"]').setValue(true)
+    await wrapper.get('[data-testid="monitor-interval"]').setValue(90)
     await vi.advanceTimersByTimeAsync(5000); await flushPromises()
-    expect((wrapper.get('[data-testid="monitor-notify-group-2"]').element as HTMLInputElement).checked).toBe(true)
-    await wrapper.get('form').trigger('submit'); await flushPromises()
-    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, notification_group_ids: [2] })
-    await wrapper.get('[data-testid="monitor-select-all-groups"]').trigger('click')
-    await wrapper.get('form').trigger('submit'); await flushPromises()
-    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, notification_group_ids: [1, 2] })
-    await wrapper.get('[data-testid="monitor-clear-groups"]').trigger('click')
-    await wrapper.get('form').trigger('submit'); await flushPromises()
-    expect(mocks.configure).toHaveBeenLastCalledWith(initial.config)
-    wrapper.unmount()
-  })
-  it('saves the administrator switch, passive thresholds and email', async () => {
-    const wrapper = mount(HealthMonitorView); await flushPromises()
+    expect((wrapper.get('[data-testid="monitor-interval"]').element as HTMLInputElement).value).toBe('90')
     await wrapper.get('[data-testid="monitor-enabled"]').setValue(false)
-    await wrapper.get('[data-testid="monitor-passive-floor"]').setValue(45000)
-    await wrapper.get('[data-testid="monitor-passive-streak"]').setValue(4)
-    await wrapper.get('[data-testid="monitor-recipient"]').setValue('alerts@example.com')
     await wrapper.get('form').trigger('submit'); await flushPromises()
-    expect(mocks.configure).toHaveBeenCalledWith({
-      ...initial.config,
-      enabled: false,
-      recipient: 'alerts@example.com',
-      passive: { ...initial.config.passive, min_floor_ms: 45000, breach_streak: 4 }
-    })
+    expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, enabled: false, interval_minutes: 90, night_interval_minutes: 180 })
+    expect(wrapper.find('[data-testid="monitor-passive-floor"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="monitor-run"]').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
-  it('no longer exposes scheduled intervals or a next-run time', async () => {
+  it('links the separate passive monitor and displays the next scheduled scan', async () => {
     const wrapper = mount(HealthMonitorView); await flushPromises()
-    expect(wrapper.find('[data-testid="monitor-interval"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="monitor-night-interval"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.nextRun')
-    // 被动监控说明必须可见，让管理员明白判定依据来自真实流量。
-    expect(wrapper.get('[data-testid="monitor-passive-summary"]').text()).toContain('admin.accounts.healthMonitor.passiveHint')
+    expect(wrapper.find('[data-testid="monitor-night-interval"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('admin.accounts.healthMonitor.nextRun')
+    expect(wrapper.find('a[href="/admin/passive-health-monitor"]').exists()).toBe(true)
     wrapper.unmount()
   })
   it('retains unsaved edits when polling and starts a run only once', async () => {
     const wrapper = mount(HealthMonitorView); await flushPromises()
-    await wrapper.get('[data-testid="monitor-recipient"]').setValue('new@example.com')
+    await wrapper.get('[data-testid="monitor-interval"]').setValue(120)
     await vi.advanceTimersByTimeAsync(5000); await flushPromises()
-    expect((wrapper.get('[data-testid="monitor-recipient"]').element as HTMLInputElement).value).toBe('new@example.com')
+    expect((wrapper.get('[data-testid="monitor-interval"]').element as HTMLInputElement).value).toBe('120')
     await wrapper.get('[data-testid="monitor-run"]').trigger('click'); await flushPromises()
     expect(mocks.run).toHaveBeenCalledTimes(1)
     wrapper.unmount()
@@ -100,17 +80,6 @@ describe('HealthMonitorView', () => {
     expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('4')
     expect(wrapper.text()).toContain('120 token'); expect(wrapper.text()).toContain('$0.123000 USD')
     expect(wrapper.text()).toContain('admin.accounts.healthMonitor.missingUsage')
-    wrapper.unmount()
-  })
-  it('sends custom test email only after the button click and displays SMTP errors', async () => {
-    mocks.send.mockRejectedValue(new Error('SMTP auth 535'))
-    const wrapper = mount(HealthMonitorView); await flushPromises()
-    await wrapper.get('[data-testid="monitor-email-subject"]').setValue('Custom subject')
-    await wrapper.get('[data-testid="monitor-email-body"]').setValue('Custom body')
-    expect(mocks.send).not.toHaveBeenCalled()
-    await wrapper.get('[data-testid="monitor-test-email"]').trigger('click'); await flushPromises()
-    expect(mocks.send).toHaveBeenCalledWith({ recipient: initial.config.recipient, subject: 'Custom subject', body: 'Custom body' })
-    expect(wrapper.text()).toContain('SMTP auth 535')
     wrapper.unmount()
   })
   it('confirms account deletion then refreshes the current cards', async () => {

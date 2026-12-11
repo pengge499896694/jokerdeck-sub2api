@@ -31,8 +31,8 @@ describe('GroupHealthView', () => {
     expect(wrapper.text()).toContain('admin.accounts.healthMonitor.runningHint')
     expect(wrapper.text()).toContain(new Date(previous.checked_at).toLocaleString('zh-CN'))
     await vi.advanceTimersByTimeAsync(15000); await flushPromises()
-    // 定时巡检已取消：空闲状态显示"被动监控中"，且不再出现"下次巡检"。
-    expect(wrapper.get('[data-testid="monitor-run-status"]').text()).toContain('admin.accounts.healthMonitor.passiveWatch')
+    // 定时巡检与被动检测显示独立状态。
+    expect(wrapper.get('[data-testid="monitor-run-status"]').text()).toContain('admin.accounts.healthMonitor.waiting')
     expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.nextRun')
     expect(wrapper.text()).not.toContain('admin.accounts.healthMonitor.runningHint')
     expect(wrapper.text()).toContain(new Date('2026-12-10T09:09:00Z').toLocaleString('zh-CN'))

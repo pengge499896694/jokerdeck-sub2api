@@ -40,6 +40,8 @@ export interface AccountUsageDetailSummary {
 }
 
 export interface AccountUsageDetailResponse {
+  models: string[]
+  api_keys: Array<{ value: number; label: string }>
   summary: AccountUsageDetailSummary
   rows: AccountUsageDetailRow[]
 }
@@ -55,9 +57,10 @@ export interface AccountUsageDetailParams {
 }
 
 export async function getAccountUsageDetail(
-  params: AccountUsageDetailParams
+  params: AccountUsageDetailParams,
+  personal = false
 ): Promise<AccountUsageDetailResponse> {
-  const { data } = await apiClient.get<AccountUsageDetailResponse>('/admin/usage/account-detail', {
+  const { data } = await apiClient.get<AccountUsageDetailResponse>(personal ? '/usage/account-detail' : '/admin/usage/account-detail', {
     params
   })
   return data

@@ -586,6 +586,18 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresAdmin: false, title: 'Group Health', titleKey: 'admin.accounts.healthMonitor.title' }
   },
   {
+    path: '/admin/passive-health-monitor',
+    name: 'AdminPassiveHealthMonitor',
+    component: () => import('@/views/admin/PassiveHealthMonitorView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Passive Health Monitor', titleKey: 'admin.accounts.healthMonitor.passiveTitle' }
+  },
+  {
+    path: '/account-usage',
+    name: 'AccountUsage',
+    component: () => import('@/views/admin/AccountUsageDetailView.vue'),
+    meta: { requiresAuth: true, requiresAccountUsage: true, title: 'Account Consumption Detail', titleKey: 'admin.accountUsage.title' }
+  },
+  {
     path: '/admin/channels',
     redirect: '/admin/channels/pricing'
   },
@@ -955,6 +967,7 @@ router.beforeEach(async (to, _from, next) => {
   const requiresAdmin = to.meta.requiresAdmin === true
   const requiresFinance = to.meta.requiresFinance === true
   const requiresConversationLogsAccess = to.meta.requiresConversationLogsAccess === true
+  const requiresAccountUsage = to.meta.requiresAccountUsage === true
 
   // The guide is a static local preview in dev; keep all account-backed pages protected.
   const isLocalGuidePreview = import.meta.env.DEV && to.path === '/canvas-guide'
@@ -1043,6 +1056,10 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   // Check admin requirement
+  if (requiresAccountUsage && !authStore.canAccessAccountUsage) {
+    next('/dashboard')
+    return
+  }
   if (requiresAdmin && !authStore.isAdmin) {
     // User is authenticated but not admin, redirect to user dashboard
     next('/dashboard')
