@@ -4,7 +4,10 @@ import GroupHealthView from '../GroupHealthView.vue'
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/api/healthMonitor', () => ({ getGroupHealthOverview: mocks.get }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'zh-CN' } }) }))
+vi.mock('vue-i18n', async () => {
+  const { ref } = await import('vue')
+  return { useI18n: () => ({ t: (key: string) => key, locale: ref('zh-CN') }) }
+})
 vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
 beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks() })
 afterEach(() => { vi.useRealTimers() })
