@@ -122,6 +122,25 @@ func (h *AccountHealthSweepHandler) GetMonitorEmailRecords(c *gin.Context) {
 	response.Success(c, gin.H{"items": items})
 }
 
+func (h *AccountHealthSweepHandler) BatchDeleteMonitorEmailRecords(c *gin.Context) {
+	if !h.monitorAuthorized(c) {
+		return
+	}
+	var request struct {
+		IDs []string `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		response.BadRequest(c, "邮件发送记录选择无效")
+		return
+	}
+	deleted, err := h.sweepService.Monitor.DeleteHealthEmailRecords(c.Request.Context(), request.IDs)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"deleted": deleted})
+}
+
 func respondHealthFilteredModels(c *gin.Context, account *service.Account, models any) {
 	if c.Query("include_blocked") == "true" {
 		response.Success(c, models)

@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/stretchr/testify/require"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestAccountHealthEmailRecordsSuccessFailureAndValidation(t *testing.T) {
@@ -45,6 +47,58 @@ func TestAccountHealthEmailRecordsRetention(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 100)
 }
+
+func TestAccountHealthEmailRecordsBatchDeleteSelectedOnly(t *testing.T) {
+	s, _ := newTestMonitor()
+	ctx := context.Background()
+	require.NoError(t, s.settings.Set(ctx, "smtp_host", "smtp.example.com"))
+	for _, id := range []string{strings.Repeat("a", 32), strings.Repeat("b", 32), strings.Repeat("c", 32)} {
+		require.NoError(t, s.saveHealthEmailRecord(ctx, HealthEmailRecord{ID: id, Status: "failed"}))
+	}
+	deleted, err := s.DeleteHealthEmailRecords(ctx, []string{strings.Repeat("a", 32), strings.Repeat("a", 32), strings.Repeat("c", 32), strings.Repeat("d", 32)})
+	require.NoError(t, err)
+	require.Equal(t, 2, deleted)
+	records, err := s.HealthEmailRecords(ctx)
+	require.NoError(t, err)
+	require.Len(t, records, 1)
+	require.Equal(t, strings.Repeat("b", 32), records[0].ID)
+	values, err := s.settings.GetAll(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "smtp.example.com", values["smtp_host"])
+	deleted, err = s.DeleteHealthEmailRecords(ctx, []string{strings.Repeat("a", 32)})
+	require.NoError(t, err)
+	require.Zero(t, deleted)
+}
+
+func TestAccountHealthEmailRecordsBatchDeleteValidatesBeforeDeleting(t *testing.T) {
+	valid := strings.Repeat("a", 32)
+	for _, ids := range [][]string{nil, {}, {valid, "smtp_host"}, {valid, strings.Repeat("g", 32)}, {valid, strings.Repeat("a", 31)}, make([]string, 101)} {
+		s, _ := newTestMonitor()
+		ctx := context.Background()
+		require.NoError(t, s.saveHealthEmailRecord(ctx, HealthEmailRecord{ID: valid, Status: "success"}))
+		deleted, err := s.DeleteHealthEmailRecords(ctx, ids)
+		require.Error(t, err)
+		require.Zero(t, deleted)
+		records, err := s.HealthEmailRecords(ctx)
+		require.NoError(t, err)
+		require.Len(t, records, 1)
+	}
+}
+
+func TestAccountHealthEmailRecordsBatchDeleteRejectsSendingBeforeDeleting(t *testing.T) {
+	s, _ := newTestMonitor()
+	ctx := context.Background()
+	finishedID, sendingID := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	require.NoError(t, s.saveHealthEmailRecord(ctx, HealthEmailRecord{ID: finishedID, Status: "success"}))
+	require.NoError(t, s.saveHealthEmailRecord(ctx, HealthEmailRecord{ID: sendingID, Status: "sending"}))
+	deleted, err := s.DeleteHealthEmailRecords(ctx, []string{finishedID, sendingID})
+	require.ErrorContains(t, err, "仍在发送")
+	require.Zero(t, deleted)
+	records, err := s.HealthEmailRecords(ctx)
+	require.NoError(t, err)
+	require.Len(t, records, 2)
+}
+
 func TestAccountHealthManualRunWorksWithAutomaticDisabledAndExhaustedBudget(t *testing.T) {
 	s, _ := newTestMonitor()
 	ctx := context.Background()

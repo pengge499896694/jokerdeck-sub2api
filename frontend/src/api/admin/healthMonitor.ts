@@ -139,3 +139,8 @@ export async function getHealthEmailRecords(signal?: AbortSignal): Promise<Healt
   const { data } = await apiClient.get<{ items: HealthEmailRecord[] }>('/admin/accounts/health-monitor/email-records', { signal })
   return data.items
 }
+
+export async function deleteHealthEmailRecords(ids: string[], signal?: AbortSignal): Promise<{ deleted: number }> {
+  const { data } = await apiClient.post<{ deleted: number }>('/admin/accounts/health-monitor/email-records/batch-delete', { ids }, { signal })
+  return data
+}

@@ -454,6 +454,7 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		accounts.PUT("/health-monitor", h.Admin.AccountHealthSweep.ConfigureMonitor)
 		accounts.POST("/health-monitor/run", h.Admin.AccountHealthSweep.RunMonitor)
 		accounts.GET("/health-monitor/email-records", h.Admin.AccountHealthSweep.GetMonitorEmailRecords)
+		accounts.POST("/health-monitor/email-records/batch-delete", h.Admin.AccountHealthSweep.BatchDeleteMonitorEmailRecords)
 		accounts.POST("/health-monitor/test-email", h.Admin.AccountHealthSweep.SendMonitorTestEmail)
 		accounts.POST("/health-sweep", h.Admin.AccountHealthSweep.Create)
 		accounts.POST("/health-sweep/batches", h.Admin.AccountHealthSweep.CreateBatch)

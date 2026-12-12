@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 )
 
@@ -52,6 +53,39 @@ func (s *AccountHealthMonitorService) HealthEmailRecords(ctx context.Context) ([
 		return records[i].CreatedAt.After(records[j].CreatedAt)
 	})
 	return records, nil
+}
+
+func (s *AccountHealthMonitorService) DeleteHealthEmailRecords(ctx context.Context, ids []string) (int, error) {
+	if len(ids) == 0 || len(ids) > healthEmailRecordLimit {
+		return 0, infraerrors.BadRequest("INVALID_EMAIL_RECORD_IDS", "请选择 1 至 100 条邮件发送记录")
+	}
+	selected := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if len(id) != 32 || strings.Trim(id, "0123456789abcdef") != "" {
+			return 0, infraerrors.BadRequest("INVALID_EMAIL_RECORD_IDS", "邮件发送记录编号无效")
+		}
+		selected[id] = struct{}{}
+	}
+	records, err := s.HealthEmailRecords(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for _, record := range records {
+		if _, ok := selected[record.ID]; ok && record.Status == "sending" {
+			return 0, infraerrors.Conflict("EMAIL_RECORD_SENDING", "选中的邮件仍在发送，请等待发送完成后再删除")
+		}
+	}
+	deleted := 0
+	for _, record := range records {
+		if _, ok := selected[record.ID]; !ok {
+			continue
+		}
+		if err := s.settings.Delete(ctx, healthEmailRecordPrefix+record.ID); err != nil {
+			return deleted, err
+		}
+		deleted++
+	}
+	return deleted, nil
 }
 
 func (s *AccountHealthMonitorService) saveHealthEmailRecord(ctx context.Context, record HealthEmailRecord) error {
