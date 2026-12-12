@@ -50,7 +50,6 @@ func ProvideAdminHandlers(
 	affiliateHandler *admin.AffiliateHandler,
 	complianceHandler *admin.ComplianceHandler,
 	auditLogHandler *admin.AuditLogHandler,
-	xianyuRechargeHandler *admin.XianyuRechargeHandler,
 	upstreamBillingProbe *service.UpstreamBillingProbeService,
 	ollamaCloudUsage *service.OllamaCloudUsageService,
 	opencodeGoUsage *service.OpenCodeGoUsageService,
@@ -98,7 +97,6 @@ func ProvideAdminHandlers(
 		Affiliate:              affiliateHandler,
 		Compliance:             complianceHandler,
 		AuditLog:               auditLogHandler,
-		XianyuRecharge:         xianyuRechargeHandler,
 		ConversationLog:        conversationLogHandler,
 	}
 }
@@ -220,7 +218,7 @@ func ProvideHandlers(
 	modelPlazaHandler *ModelPlazaHandler,
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
-	xianyuRechargeHandler *XianyuRechargeHandler,
+	rechargeTermsHandler *RechargeTermsHandler,
 	conversationLogHandler *ConversationLogHandler,
 	canvasHandler *CanvasHandler,
 	canvasNetworkHandler *CanvasNetworkHandler,
@@ -254,7 +252,7 @@ func ProvideHandlers(
 		ModelPlaza:           modelPlazaHandler,
 		AsyncImage:           asyncImageHandler,
 		BatchImage:           batchImageHandler,
-		XianyuRecharge:       xianyuRechargeHandler,
+		RechargeTerms:        rechargeTermsHandler,
 		ConversationLog:      conversationLogHandler,
 		Canvas:               canvasHandler,
 		CanvasNetwork:        canvasNetworkHandler,
@@ -288,7 +286,7 @@ var ProviderSet = wire.NewSet(
 	NewModelPlazaHandler,
 	NewAsyncImageHandler,
 	ProvideBatchImageHandler,
-	NewXianyuRechargeHandler,
+	NewRechargeTermsHandler,
 	NewConversationLogHandler,
 	NewCanvasHandler,
 	NewCanvasNetworkHandler,
@@ -331,7 +329,6 @@ var ProviderSet = wire.NewSet(
 	admin.NewAffiliateHandler,
 	admin.NewComplianceHandler,
 	admin.NewAuditLogHandler,
-	admin.NewXianyuRechargeHandler,
 
 	// AdminHandlers and Handlers constructors
 	ProvideAdminHandlers,

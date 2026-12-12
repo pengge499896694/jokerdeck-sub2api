@@ -287,7 +287,7 @@ func TestCheckErrorPolicy(t *testing.T) {
 			expected:   ErrorPolicyTempUnscheduled,
 		},
 		{
-			name: "pool_mode_temp_unschedulable_miss_returns_skipped",
+			name: "pool_mode_temp_unschedulable_miss_uses_default_policy",
 			account: &Account{
 				ID:       10,
 				Type:     AccountTypeAPIKey,
@@ -306,7 +306,7 @@ func TestCheckErrorPolicy(t *testing.T) {
 			},
 			statusCode: http.StatusServiceUnavailable,
 			body:       []byte(`Service temporarily unavailable`),
-			expected:   ErrorPolicySkipped,
+			expected:   ErrorPolicyNone,
 		},
 	}
 
@@ -395,7 +395,7 @@ func TestHandleUpstreamError_PoolModePolicies(t *testing.T) {
 		require.Equal(t, 1, repo.tempCalls)
 	})
 
-	t.Run("pool_mode_temp_rule_miss_still_skips", func(t *testing.T) {
+	t.Run("pool_mode_temp_rule_miss_pauses_unavailable_account", func(t *testing.T) {
 		repo := &errorPolicyRepoStub{}
 		svc := NewRateLimitService(repo, nil, &config.Config{}, nil, nil)
 		account := &Account{
@@ -423,9 +423,9 @@ func TestHandleUpstreamError_PoolModePolicies(t *testing.T) {
 			[]byte("Service temporarily unavailable"),
 		)
 
-		require.False(t, shouldDisable)
+		require.True(t, shouldDisable)
 		require.Equal(t, 0, repo.setErrCalls)
-		require.Equal(t, 0, repo.tempCalls)
+		require.Equal(t, 1, repo.tempCalls)
 	})
 }
 

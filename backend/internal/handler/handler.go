@@ -46,7 +46,6 @@ type AdminHandlers struct {
 	Affiliate              *admin.AffiliateHandler
 	Compliance             *admin.ComplianceHandler
 	AuditLog               *admin.AuditLogHandler
-	XianyuRecharge         *admin.XianyuRechargeHandler
 	ConversationLog        *ConversationLogHandler
 }
 
@@ -77,7 +76,7 @@ type Handlers struct {
 	ModelPlaza           *ModelPlazaHandler
 	AsyncImage           *AsyncImageHandler
 	BatchImage           *BatchImageHandler
-	XianyuRecharge       *XianyuRechargeHandler
+	RechargeTerms        *RechargeTermsHandler
 	ConversationLog      *ConversationLogHandler
 	Canvas               *CanvasHandler
 	CanvasNetwork        *CanvasNetworkHandler

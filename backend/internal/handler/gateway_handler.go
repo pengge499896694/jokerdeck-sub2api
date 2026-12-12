@@ -576,7 +576,7 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 
 			if result != nil && !result.ClientDisconnect {
 				service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
-				service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+				observeUserPassiveAccountHealth(c, account, result.Model, result.FirstTokenMs, result.Stream)
 			}
 			// RPM 计数递增（Forward 成功后）
 			// 注意：TOCTOU 竞态是已知且可接受的设计权衡，与 WindowCost 一致的 soft-limit 模式。
@@ -1127,7 +1127,7 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 			}
 			if err == nil && result != nil && !result.ClientDisconnect {
 				service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
-				service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+				observeUserPassiveAccountHealth(c, account, result.Model, result.FirstTokenMs, result.Stream)
 			}
 
 			if accountReleaseFunc != nil {
@@ -1390,6 +1390,11 @@ func (h *GatewayHandler) Messages(c *gin.Context) {
 // Falls back to default models if no whitelist is configured
 func (h *GatewayHandler) Models(c *gin.Context) {
 	apiKey, _ := middleware2.GetAPIKeyFromContext(c)
+	includeUnavailable := c.Query("include_unavailable") == "true"
+	getModels := h.gatewayService.GetAvailableModels
+	if includeUnavailable {
+		getModels = h.gatewayService.GetConfiguredModels
+	}
 
 	var groupID *int64
 	var platform string
@@ -1401,15 +1406,28 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	if forcedPlatform, ok := middleware2.GetForcePlatformFromContext(c); ok && strings.TrimSpace(forcedPlatform) != "" {
 		platform = forcedPlatform
 	}
+	if c.Query("health") == "true" {
+		ids := h.gatewayService.GetConfiguredModels(c.Request.Context(), groupID, platform)
+		if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
+			ids = apiKey.Group.ModelAllowlist.FilterForListing(ids)
+		}
+		models, err := h.gatewayService.GetModelHealth(c.Request.Context(), groupID, platform, ids)
+		if err != nil {
+			h.errorResponse(c, http.StatusServiceUnavailable, "api_error", "Model status is temporarily unavailable")
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"object": "list", "data": models, "paid_requests": 0})
+		return
+	}
 
-	if platform == service.PlatformOpenAI && apiKey != nil && apiKey.Group != nil &&
+	if !includeUnavailable && platform == service.PlatformOpenAI && apiKey != nil && apiKey.Group != nil &&
 		apiKey.Group.Platform == service.PlatformOpenAI && apiKey.Group.CodexModelsManifestConfig.Enabled {
 		h.pinnedOpenAIModels(c, apiKey.Group)
 		return
 	}
 
 	if platform == service.PlatformComposite {
-		availableModels := h.compositeAvailableModels(c.Request.Context(), groupID, "", true)
+		availableModels := h.compositeModels(c.Request.Context(), groupID, "", true, includeUnavailable)
 		if apiKey != nil && apiKey.Group != nil && apiKey.Group.ModelAllowlistEnabled() {
 			source := availableModels
 			if len(source) == 0 {
@@ -1427,7 +1445,7 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 	}
 
 	// Get available models from account configurations for the selected group platform.
-	availableModels := h.gatewayService.GetAvailableModels(c.Request.Context(), groupID, platform)
+	availableModels := getModels(c.Request.Context(), groupID, platform)
 	if platform == service.PlatformAnthropic {
 		var group *service.Group
 		if apiKey != nil {
@@ -1561,6 +1579,10 @@ func (h *GatewayHandler) codexModelIDsForGroup(ctx context.Context, group *servi
 // includeSystemOne adds TypeSafe models, which only work through /v1/systemone;
 // LLM client catalogs (Codex) must exclude them.
 func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *int64, endpoint string, includeSystemOne bool) []string {
+	return h.compositeModels(ctx, groupID, endpoint, includeSystemOne, false)
+}
+
+func (h *GatewayHandler) compositeModels(ctx context.Context, groupID *int64, endpoint string, includeSystemOne, includeUnavailable bool) []string {
 	if h == nil || h.gatewayService == nil {
 		return nil
 	}
@@ -1571,7 +1593,12 @@ func (h *GatewayHandler) compositeAvailableModels(ctx context.Context, groupID *
 		if platform == service.PlatformTypeSafe && !includeSystemOne {
 			continue
 		}
-		platformModels := h.gatewayService.GetAvailableModels(ctx, groupID, platform)
+		var platformModels []string
+		if includeUnavailable {
+			platformModels = h.gatewayService.GetConfiguredModels(ctx, groupID, platform)
+		} else {
+			platformModels = h.gatewayService.GetAvailableModels(ctx, groupID, platform)
+		}
 		if len(platformModels) == 0 && (platform != service.PlatformOpenAI || platformModels == nil) {
 			// CN 供应商没有静态默认模型列表（defaultModelIDsForPlatform 的
 			// default 分支是 Claude 列表），composite 下只暴露账号映射键。
@@ -2787,6 +2814,9 @@ func extractQuotaResetSeconds(err error) int {
 }
 
 func billingErrorDetails(err error) (status int, code, message string, retryAfter int) {
+	if errors.Is(err, service.ErrInflightModelNotFound) {
+		return http.StatusNotFound, "model_not_found", pkgerrors.Message(err), 0
+	}
 	if errors.Is(err, service.ErrBillingServiceUnavailable) {
 		msg := pkgerrors.Message(err)
 		if msg == "" {

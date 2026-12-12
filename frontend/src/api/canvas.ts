@@ -23,18 +23,9 @@ export interface CanvasDocument {
 export interface CanvasSummary { id: string; title: string; revision: number; updated_at?: string }
 export interface CanvasBoard extends CanvasSummary { document: CanvasDocument }
 
-// Keep [超分] as a requestable alias; account model mappings use the complete
-// public ID to select the actual upstream resolution model.
+// All channel prefixes belong to the requestable public ID.
 export function normalizeGatewayModelId(value: string): string {
-  let model = value.trim()
-  let superResolution = false
-  for (;;) {
-    const tag = model.match(/^\[([^\]]+)\]\s*/)
-    if (!tag) break
-    superResolution ||= tag[1] === '超分'
-    model = model.slice(tag[0].length).trimStart()
-  }
-  return `${superResolution ? '[超分] ' : ''}${model}`.trim()
+  return value.trim()
 }
 
 export const canvasAPI = {
@@ -67,7 +58,7 @@ export async function gatewayRequest(key: string, path: string, payload: unknown
 }
 
 export async function gatewayModels(key: string): Promise<string[]> {
-  const response = await fetch(buildGatewayUrl('/v1/models'), { headers: { Authorization: `Bearer ${key}` } })
+  const response = await fetch(buildGatewayUrl('/v1/models?include_unavailable=true'), { headers: { Authorization: `Bearer ${key}` } })
   if (!response.ok) throw new Error(`加载模型失败 (${response.status})`)
   const body = await response.json()
   const modelIDs = (body.data || [])

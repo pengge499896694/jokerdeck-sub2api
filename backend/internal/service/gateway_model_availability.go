@@ -148,7 +148,7 @@ func (s *GatewayService) DiagnoseModelAvailabilityForPlatform(
 			} else {
 				supported = s.isModelSupportedByAccountWithContext(ctx, &accounts[i], requestedModel)
 			}
-			if supported {
+			if supported && !accountHasUpstreamMissingModelCooldown(ctx, &accounts[i], requestedModel) {
 				diag.HasModelSupport = true
 				if remaining := accountCooldownRemaining(ctx, &accounts[i], requestedModel); remaining > 0 {
 					if earliestRecovery == 0 || remaining < earliestRecovery {
@@ -165,6 +165,24 @@ func (s *GatewayService) DiagnoseModelAvailabilityForPlatform(
 		diag.RetryAfterSeconds = ceilRetryAfterSeconds(earliestRecovery, DownstreamRetryAfterMaxSeconds(s.cfg))
 		return diag, true
 	})
+}
+
+// A structured missing-model response is capability evidence for this pair,
+// rather than a capacity limit. Other cooldowns must still produce 429/503.
+func accountHasUpstreamMissingModelCooldown(ctx context.Context, account *Account, model string) bool {
+	if account == nil {
+		return false
+	}
+	for _, key := range account.modelRateLimitKeysForRequest(ctx, model) {
+		if account.getRateLimitRemainingForKey(key) <= 0 {
+			continue
+		}
+		switch normalizeModelRateLimitDiagnosticReason(account.modelRateLimitReason(key)) {
+		case upstreamModelNotFoundReason, upstreamModelNotFound401Reason:
+			return true
+		}
+	}
+	return false
 }
 
 // accountCooldownRemaining reports how long an account stays unschedulable

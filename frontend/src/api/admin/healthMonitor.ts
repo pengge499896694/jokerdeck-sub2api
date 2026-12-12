@@ -124,9 +124,18 @@ export async function configureHealthMonitor(config: HealthMonitorConfig): Promi
   return data
 }
 export async function runHealthMonitor(groupId?: number, mode?: 'free'): Promise<void> {
-  await apiClient.post('/admin/accounts/health-monitor/run', mode ? { mode } : groupId ? { group_id: groupId } : undefined)
+  await apiClient.post('/admin/accounts/health-monitor/run', mode ? { mode } : groupId ? { group_id: groupId, mode: 'full' } : { mode: 'full' })
 }
 
 export async function sendHealthMonitorTestEmail(request: { recipient: string; subject: string; body: string }): Promise<void> {
-  await apiClient.post('/admin/accounts/health-monitor/test-email', request)
+  await apiClient.post('/admin/accounts/health-monitor/test-email', request, { timeout: 60000 })
+}
+
+export interface HealthEmailRecord {
+  id: string; recipient: string; subject: string; kind: string; status: 'sending' | 'success' | 'failed'
+  error?: string; created_at: string; finished_at?: string
+}
+export async function getHealthEmailRecords(signal?: AbortSignal): Promise<HealthEmailRecord[]> {
+  const { data } = await apiClient.get<{ items: HealthEmailRecord[] }>('/admin/accounts/health-monitor/email-records', { signal })
+  return data.items
 }

@@ -98,11 +98,11 @@ func (s *FrontendServer) Middleware() gin.HandlerFunc {
 		if cleanPath == "" {
 			cleanPath = "index.html"
 		}
-		if isCanvasAppRoute(cleanPath) && !s.fileExists(cleanPath) {
+		if isCanvasAppRoute(cleanPath) && (!s.fileExists(cleanPath) || cleanPath == "infinite-canvas" || cleanPath == "infinite-canvas/") {
 			serveCanvasAppIndex(c, s.distFS)
 			return
 		}
-		if cleanPath == "infinite-canvas/index.html" {
+		if cleanPath == "infinite-canvas/index.html" || cleanPath == "infinite-canvas/v1/index.html" {
 			serveCanvasAppIndex(c, s.distFS)
 			return
 		}
@@ -130,7 +130,8 @@ func isCanvasAppRoute(path string) bool {
 }
 
 func serveCanvasAppIndex(c *gin.Context, distFS fs.FS) {
-	content, err := fs.ReadFile(distFS, "infinite-canvas/index.html")
+	index := "infinite-canvas/v1/index.html"
+	content, err := fs.ReadFile(distFS, index)
 	if err != nil {
 		c.Status(http.StatusNotFound)
 		c.Abort()
@@ -352,7 +353,7 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 		if cleanPath == "" {
 			cleanPath = "index.html"
 		}
-		if isCanvasAppRoute(cleanPath) && (cleanPath == "infinite-canvas/index.html" || !fileExistsInFS(distFS, cleanPath)) {
+		if isCanvasAppRoute(cleanPath) && (cleanPath == "infinite-canvas" || cleanPath == "infinite-canvas/" || cleanPath == "infinite-canvas/index.html" || !fileExistsInFS(distFS, cleanPath)) {
 			serveCanvasAppIndex(c, distFS)
 			return
 		}

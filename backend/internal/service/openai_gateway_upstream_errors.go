@@ -363,7 +363,10 @@ func newOpenAIUpstreamFailoverError(
 		RequestScopedTransient: requestScopedCapacity,
 		UpstreamRetryAfter:     upstreamRetryAfter,
 	}
-	if statusCode == http.StatusBadGateway || statusCode == http.StatusServiceUnavailable || statusCode == http.StatusGatewayTimeout {
+	if statusCode == http.StatusServiceUnavailable && !requestScopedCapacity {
+		// A service-unavailable account is cooled down and the request moves on.
+		failoverErr.RetryableOnSameAccount = false
+	} else if statusCode == http.StatusBadGateway || statusCode == http.StatusServiceUnavailable || statusCode == http.StatusGatewayTimeout {
 		// Jokerdeck: transient upstream 5xx errors get a bounded same-account
 		// retry budget. Capacity-shed responses carrying a long Retry-After are
 		// the exception: upstream v0.2.28 deliberately switches accounts there,

@@ -190,7 +190,11 @@ func (s *OpenAIGatewayService) handleOpenAIAccountUpstreamError(ctx context.Cont
 	modelTempMatched := tempModel != "" && tempUnschedRulesApply(account, statusCode, responseBody, tempModel) &&
 		len(matchTempUnschedulableRules(account, statusCode, responseBody)) > 0
 	if shouldDisable && !modelTempMatched {
-		s.BlockAccountScheduling(account, time.Time{}, "upstream_disable")
+		until := time.Time{}
+		if account.TempUnschedulableUntil != nil {
+			until = *account.TempUnschedulableUntil
+		}
+		s.BlockAccountScheduling(account, until, "upstream_disable")
 	}
 	// Pool-mode retryable upstream errors are already bounded by the request-local
 	// same-account retry budget. Recording the generic account+model transient

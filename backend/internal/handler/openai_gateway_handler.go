@@ -1023,7 +1023,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		}
 		if err == nil && result != nil && !result.ClientDisconnect {
 			service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
-			service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+			observeUserPassiveAccountHealth(c, account, result.Model, result.FirstTokenMs, result.Stream)
 		}
 		// #5148 对齐：错误返回携带的部分 result（流中断前上游已计量的 usage）照常
 		// 入账；failover 错误恒定 result=nil，不会重复计费。
@@ -1708,7 +1708,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 		}
 		if err == nil && result != nil && !result.ClientDisconnect {
 			service.ObserveHealthyAccountRequest(account.ID, result.Model, result.Duration)
-			service.ObservePassiveAccountHealth(account, result.Model, result.FirstTokenMs, result.Stream)
+			observeUserPassiveAccountHealth(c, account, result.Model, result.FirstTokenMs, result.Stream)
 		}
 		// Forward 与错误一起返回的部分结果：流中断/客户端断开排水前上游已计量的
 		if err != nil {
@@ -3575,7 +3575,7 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			zap.Int("candidate_count", scheduleDecision.CandidateCount),
 		)
 
-		maxReasoningEffort, reasoningEffortMappings, maxReasoningEffortOverLimit, _ := openAIReasoningEffortPolicyForRequest(c, apiKey)
+		maxReasoningEffort, reasoningEffortMappings, maxReasoningEffortOverLimit, _ := openAIWSReasoningEffortPolicyForAccount(c, apiKey, account)
 		var requestPayloadHash string
 		var turnStartsMu sync.Mutex
 		turnStarts := make(map[int]time.Time, 4)

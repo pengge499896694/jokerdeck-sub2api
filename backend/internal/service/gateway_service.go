@@ -1539,8 +1539,18 @@ func (s *GatewayService) listModelCatalogAccounts(ctx context.Context, groupID *
 }
 
 func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64, platform string) (result []string) {
+	return s.getModels(ctx, groupID, platform, false)
+}
+
+// GetConfiguredModels lists configured models even during temporary health
+// isolation. This does not change account eligibility for generation requests.
+func (s *GatewayService) GetConfiguredModels(ctx context.Context, groupID *int64, platform string) []string {
+	return s.getModels(ctx, groupID, platform, true)
+}
+
+func (s *GatewayService) getModels(ctx context.Context, groupID *int64, platform string, includeUnavailable bool) (result []string) {
 	cacheKey := modelsListCacheKey(groupID, platform)
-	if s.modelsListCache != nil {
+	if !includeUnavailable && s.modelsListCache != nil {
 		if cached, found := s.modelsListCache.Get(cacheKey); found {
 			if models, ok := cached.([]string); ok {
 				modelsListCacheHitTotal.Add(1)
@@ -1548,9 +1558,22 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 			}
 		}
 	}
-	modelsListCacheMissTotal.Add(1)
-
-	accounts, err := s.listModelCatalogAccounts(ctx, groupID)
+	if !includeUnavailable {
+		modelsListCacheMissTotal.Add(1)
+	}
+	var accounts []Account
+	var err error
+	if includeUnavailable {
+		accounts, err = s.accountRepo.ListModelAvailabilityCandidates(ctx, groupID, domain.ConcretePlatformIDs(), s.cfg.SimpleModeGroupIsolationEnabled())
+		// Never mutate the repository snapshot or the persisted isolation state.
+		configured := make([]Account, len(accounts))
+		for i := range accounts {
+			configured[i] = *accountWithoutHealthIsolation(&accounts[i])
+		}
+		accounts = configured
+	} else {
+		accounts, err = s.listModelCatalogAccounts(ctx, groupID)
+	}
 
 	if err != nil || len(accounts) == 0 {
 		return nil
@@ -1643,7 +1666,7 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		}
 	}
 	if !hasAnyMapping {
-		if s.modelsListCache != nil {
+		if !includeUnavailable && s.modelsListCache != nil {
 			s.modelsListCache.Set(cacheKey, []string(nil), s.modelsListCacheTTL)
 			modelsListCacheStoreTotal.Add(1)
 		}
@@ -1667,7 +1690,7 @@ func (s *GatewayService) GetAvailableModels(ctx context.Context, groupID *int64,
 		}
 	}
 
-	if s.modelsListCache != nil {
+	if !includeUnavailable && s.modelsListCache != nil {
 		s.modelsListCache.Set(cacheKey, cloneStringSlice(models), s.modelsListCacheTTL)
 		modelsListCacheStoreTotal.Add(1)
 	}

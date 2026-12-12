@@ -16,11 +16,13 @@
     <div v-if="payment" data-testid="paid-probe-receipt" class="space-y-2 rounded-xl bg-gray-50 p-3 text-sm dark:bg-dark-900">
       <p v-if="payment.status === 'reserved'" role="status">{{ t('admin.accounts.healthMonitor.paidRunning') }} · {{ t('admin.accounts.healthMonitor.paidReserved') }} {{ amount(payment.reserved) }}</p>
       <template v-else>
-        <p>{{ t('admin.accounts.healthMonitor.paidCharged') }} {{ amount(payment.charged) }}</p>
-        <p>{{ t('admin.accounts.healthMonitor.paidRefunded') }} {{ amount(Math.max(0, payment.reserved - payment.charged)) }}</p>
+        <p>{{ t('admin.accounts.healthMonitor.paidCharged') }} ${{ amount(payment.charged) }} USD</p>
+        <p>{{ t('admin.accounts.healthMonitor.paidRefunded') }} ${{ amount(Math.max(0, payment.reserved - payment.charged)) }} USD</p>
+        <p class="text-xs text-gray-500">测试计价费用 ${{ amount(payment.cost) }} USD · 服务费 ${{ amount(payment.fee) }} USD</p>
         <p v-if="payment.result?.error" class="text-red-600">{{ payment.result.error }}</p>
         <div class="flex flex-wrap gap-2"><span v-for="model in payment.result?.models || []" :key="model.model_id" class="rounded-md px-2 py-1 text-xs" :class="model.status === 'available' ? 'bg-emerald-100 text-emerald-800' : model.status === 'unavailable' ? 'bg-red-100 text-red-800' : 'bg-gray-200 text-gray-600'">{{ model.model_id }} · {{ t(`admin.accounts.healthMonitor.modelStates.${model.status}`) }}</span></div>
         <p v-if="payment.result?.usage" class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.paidTokens') }} {{ ((payment.result.usage.input_tokens || 0) + (payment.result.usage.output_tokens || 0)).toLocaleString() }} token</p>
+        <p v-if="payment.result?.usage" class="text-xs text-gray-500">输入 {{ (payment.result.usage.input_tokens || 0).toLocaleString() }} · 输出 {{ (payment.result.usage.output_tokens || 0).toLocaleString() }} token · {{ payment.result.usage.reported_requests < payment.result.usage.requests ? '部分上游未回报用量，统计不完整' : '已回报用量已统计' }}</p>
       </template>
       <button class="btn btn-secondary text-xs" :disabled="busy" @click="refreshPayment">{{ t('common.refresh') }}</button>
     </div>

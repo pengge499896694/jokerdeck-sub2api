@@ -493,13 +493,13 @@ export async function exchangeCode(
 export async function batchCreate(accounts: CreateAccountRequest[]): Promise<{
   success: number
   failed: number
-  results: Array<{ success: boolean; account?: Account; error?: string }>
+  results: Array<{ success: boolean; name?: string; id?: number; account?: Account; error?: string }>
 }> {
   const { data } = await apiClient.post<{
     success: number
     failed: number
-    results: Array<{ success: boolean; account?: Account; error?: string }>
-  }>('/admin/accounts/batch', { accounts })
+    results: Array<{ success: boolean; name?: string; id?: number; account?: Account; error?: string }>
+  }>('/admin/accounts/batch', { accounts }, { timeout: 120000 })
   return data
 }
 
@@ -1048,8 +1048,8 @@ export async function setUpstreamBillingProbeEnabled(id: number, enabled: boolea
   await apiClient.put(`/admin/accounts/${id}/upstream-billing-probe`, { enabled })
 }
 
-export async function probeUpstreamBilling(id: number): Promise<UpstreamBillingProbeResult> {
-  const { data } = await apiClient.post<UpstreamBillingProbeResult>(`/admin/accounts/${id}/upstream-billing-probe`)
+export async function probeUpstreamBilling(id: number, signal?: AbortSignal): Promise<UpstreamBillingProbeResult> {
+  const { data } = await apiClient.post<UpstreamBillingProbeResult>(`/admin/accounts/${id}/upstream-billing-probe`, undefined, { signal })
   return data
 }
 

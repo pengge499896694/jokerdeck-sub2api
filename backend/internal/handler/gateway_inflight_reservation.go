@@ -2,8 +2,11 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"unsafe"
 
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -41,7 +44,6 @@ func requestMaxOutputTokens(body []byte) int {
 				seen |= maxTokensBit
 				if value.Type == gjson.Number && value.Int() > 0 {
 					vals[0] = int(value.Int())
-					return false
 				}
 			}
 		case "max_completion_tokens":
@@ -79,21 +81,23 @@ func requestMaxOutputTokens(body []byte) int {
 		}
 		return seen != allMaxTokenBits
 	})
+	result := 0
 	for _, v := range vals {
-		if v > 0 {
-			return v
-		}
+		result = max(result, v)
 	}
-	return 0
+	return result
 }
 
 // tokenInflightEstimate 文本类请求的估算输入。
 func tokenInflightEstimate(model string, body []byte) service.InflightEstimateRequest {
 	return service.InflightEstimateRequest{
-		Model:     model,
-		BodyBytes: len(body),
-		MaxTokens: requestMaxOutputTokens(body),
-		Kind:      service.InflightEstimateToken,
+		Model:           model,
+		BodyBytes:       len(body),
+		MaxTokens:       requestMaxOutputTokens(body),
+		Kind:            service.InflightEstimateToken,
+		Units:           max(1, int(gjson.GetBytes(body, "n").Int())),
+		ServiceTier:     gjson.GetBytes(body, "service_tier").String(),
+		ReasoningEffort: gjson.GetBytes(body, "reasoning.effort").String(),
 	}
 }
 
@@ -104,8 +108,8 @@ func inflightNoop() {}
 // 成功时把预留句柄挂到 c.Request 的 context 上：之后通过 submit*UsageRecordTask 提交的
 // 计费任务会接管一个引用，直到余额缓存实际扣减后才释放。返回的 done 必须 defer 调用
 // （停止续期并归还 handler 引用；没有提交计费任务时即刻释放）。
-// 开关关闭、订阅模式、Redis 故障时返回 no-op（fail-open）；无法定价时默认 fail-open，
-// 配置 fail_closed_on_unpriced=true 时返回 ErrInsufficientBalance。
+// 开关关闭、订阅模式和免费请求返回 no-op；付费请求预留失败时拒绝。
+// 配置 fail_closed_on_unpriced=true 时，无价格返回 ErrBillingServiceUnavailable。
 func reserveInflightBalance(
 	c *gin.Context,
 	billing *service.BillingCacheService,
@@ -119,6 +123,9 @@ func reserveInflightBalance(
 	}
 	ctx, done, err := reserveInflightBalanceCtx(c.Request.Context(), billing, estimator, apiKey, subscription, req)
 	if err != nil {
+		if errors.Is(err, service.ErrInflightModelNotFound) {
+			service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalModelConfiguration)
+		}
 		return inflightNoop, err
 	}
 	c.Request = c.Request.WithContext(ctx)
@@ -143,9 +150,17 @@ func reserveInflightBalanceCtx(
 	}
 	estimate, priced := estimator.EstimateInflightReservation(ctx, apiKey, req)
 	if !priced && billing.InflightReservationFailClosedOnUnpriced() {
-		return ctx, inflightNoop, service.ErrInsufficientBalance
+		if diagnoser, ok := estimator.(interface {
+			InflightModelMissing(context.Context, *service.APIKey, string) bool
+		}); ok && diagnoser.InflightModelMissing(ctx, apiKey, req.Model) {
+			return ctx, inflightNoop, infraerrors.NotFound("INFLIGHT_MODEL_NOT_FOUND", fmt.Sprintf("模型 %q 在当前分组下不存在，请选择该分组支持的模型", req.Model))
+		}
+		return ctx, inflightNoop, service.ErrBillingServiceUnavailable
 	}
-	if estimate <= 0 {
+	if !priced {
+		return ctx, inflightNoop, nil
+	}
+	if estimate == 0 {
 		return ctx, inflightNoop, nil
 	}
 	res, err := billing.ReserveInflight(ctx, apiKey.User, apiKey.Group, subscription, estimate)

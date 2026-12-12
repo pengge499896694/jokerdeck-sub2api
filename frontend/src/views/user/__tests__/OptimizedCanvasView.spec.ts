@@ -15,6 +15,7 @@ describe('OptimizedCanvasView', () => {
     await flushPromises()
     expect(wrapper.get('iframe').attributes('name')).toBe('jokerdeck-canvas-optimized')
     expect(wrapper.get('iframe').attributes('src')).toContain('network=optimized')
+    expect(wrapper.get('iframe').attributes('src')).toContain('/infinite-canvas/v1/index.html')
     expect(wrapper.text()).toContain('线路中转尚未启用')
     expect(wrapper.text()).toContain('配置画布线路')
     wrapper.unmount()

@@ -187,8 +187,6 @@ export default {
     plugins: '插件管理',
     proxies: 'IP管理',
     redeemCodes: '兑换码',
-    rechargeCenter: '充值中心',
-    rechargeOrders: '充值订单',
     store: '店铺销售',
     ops: '运维监控',
     promoCodes: '优惠码',

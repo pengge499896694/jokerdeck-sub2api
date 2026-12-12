@@ -274,12 +274,12 @@ func TestEstimateInflightReservation_CompositePoolScopesChannelMappingPerCandida
 	poolCtx := WithCompositeCandidatePlatforms(context.Background(), []string{PlatformDeepseek, PlatformOpenAI})
 	cost, ok := oaSvc.EstimateInflightReservation(poolCtx, apiKey, InflightEstimateRequest{
 		Model:     "pro-alias",
-		BodyBytes: 4000, // 1000 input tokens
+		BodyBytes: 4000, // conservative byte bound: 4000 input tokens
 		MaxTokens: 1000,
 	})
 	require.True(t, ok)
-	// gpt-5.5-pro: 1000 * $15e-6 + 1000 * $120e-6 = $0.135（远高于 claude-3-haiku 的 $0.0015）
-	require.InDelta(t, 0.135, cost, 1e-9)
+	// gpt-5.5-pro: 4000 * $15e-6 + 1000 * $120e-6 = $0.18.
+	require.InDelta(t, 0.18, cost, 1e-9)
 }
 
 // M1 + M3a + M2 + M4 + M8 + C3 防护单元测试。

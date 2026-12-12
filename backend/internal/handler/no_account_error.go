@@ -128,9 +128,9 @@ func classifyNoAccountError(
 
 	result := diag.DiagnoseModelAvailabilityForPlatform(ctx, apiKey.GroupID, routingModel, platform)
 	if result.HasAccountsInPool && !result.HasModelSupport {
-		message := fmt.Sprintf("Model %q is not supported by any configured account in this group", displayModel)
+		message := fmt.Sprintf("模型 %q 在当前分组下不存在，请选择该分组支持的模型", displayModel)
 		if result.HasRetiredSubscriptionModel {
-			message = fmt.Sprintf("Model %q targets GPT-5.5, which retired from Codex with ChatGPT sign-in on October 14, 2026. Select an available replacement such as GPT-6.1 Sol or GPT-6 Luna, or configure an API-key upstream that supports GPT-5.5.", displayModel)
+			message = fmt.Sprintf("模型 %q 在当前分组下不可用：该分组的 ChatGPT 订阅账号已不支持 GPT-5.5，请选择分组内可用模型或配置支持该模型的 API Key 账号", displayModel)
 		}
 		return noAccountErrorClassification{
 			Status:        http.StatusNotFound,

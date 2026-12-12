@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PassiveHealthMonitorView from '../PassiveHealthMonitorView.vue'
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), email: vi.fn(), groups: vi.fn() }))
-vi.mock('@/api/admin/healthMonitor', () => ({ getPassiveHealthRecords: mocks.get, configurePassiveHealthMonitor: mocks.save, sendHealthMonitorTestEmail: mocks.email }))
+vi.mock('@/api/admin/healthMonitor', () => ({ getPassiveHealthRecords: mocks.get, configurePassiveHealthMonitor: mocks.save, sendHealthMonitorTestEmail: mocks.email, getHealthEmailRecords: async () => [] }))
 vi.mock('@/api/admin/groups', () => ({ getAll: mocks.groups }))
 vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
 vi.mock('vue-i18n', async () => { const { ref } = await import('vue'); return { useI18n: () => ({ t: (key: string) => key, locale: ref('zh-CN') }) } })

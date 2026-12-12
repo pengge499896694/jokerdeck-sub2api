@@ -7,18 +7,19 @@
           <p class="mt-2 text-sm text-gray-600 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.description') }}</p>
         </div>
         <div class="flex gap-2">
-          <button class="btn btn-primary" :disabled="starting || view?.state.running || !view?.config.enabled" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
+          <button class="btn btn-primary" :disabled="starting || view?.state.running" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
           <button class="btn btn-secondary" :disabled="loading" @click="load()">{{ t('common.refresh') }}</button>
         </div>
       </div>
       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-red-700 dark:bg-red-900/20 dark:text-red-300">{{ error }}</p>
       <p v-if="notice" role="status" class="rounded-xl bg-emerald-50 p-3 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">{{ notice }}</p>
+      <HealthFeatureGuide />
       <details v-if="draft" class="rounded-2xl border border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-800">
         <summary class="cursor-pointer p-5 font-medium text-gray-900 dark:text-white">{{ t('admin.accounts.healthMonitor.settings') }} <span class="ml-2 text-xs font-normal text-gray-500">{{ draft.enabled ? t('admin.accounts.healthMonitor.waiting') : t('admin.accounts.healthMonitor.stopped') }}</span></summary>
       <form class="space-y-4 border-t border-gray-100 p-5 dark:border-dark-700" @submit.prevent="save">
         <label class="flex items-center gap-3 font-medium text-gray-900 dark:text-white">
           <input v-model="draft.enabled" data-testid="monitor-enabled" type="checkbox" :disabled="saving" />
-          {{ t('admin.accounts.healthMonitor.enabled') }}
+          开启自动定时巡检（关闭后仍可手动真实巡检）
         </label>
         <div class="grid gap-4 sm:grid-cols-3">
           <label class="text-sm">{{ t('admin.accounts.healthMonitor.interval') }}<input v-model.number="draft.interval_minutes" data-testid="monitor-interval" class="input mt-1 w-full" type="number" min="5" max="1440" required /></label>
@@ -41,11 +42,10 @@
         </div>
         </details>
         <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.policy') }}</p>
-        <p class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.economyHint') }}</p>
+        <p class="text-sm text-gray-500 dark:text-dark-300">手动巡检会逐个模型发送真实请求，并显示明确结果；不受自动巡检的每日预算和免费优先模式限制。实际请求可能产生上游费用。</p>
         <div class="flex gap-3">
           <button data-testid="monitor-save" class="btn btn-primary" type="submit" :disabled="saving">{{ t('common.save') }}</button>
-          <button data-testid="monitor-run" class="btn btn-secondary" type="button" :disabled="saving || starting || view?.state.running || !view?.config.enabled" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
-          <button data-testid="monitor-run-free" class="btn btn-secondary" type="button" :disabled="saving || starting || view?.state.running || !view?.config.enabled" @click="run(undefined, 'free')">{{ t('admin.accounts.healthMonitor.runFreeNow') }}</button>
+          <button data-testid="monitor-run" class="btn btn-secondary" type="button" :disabled="saving || starting || view?.state.running" @click="run()">{{ t('admin.accounts.healthMonitor.runNow') }}</button>
         </div>
       </form>
       </details>
@@ -62,8 +62,7 @@
         <p v-if="view.state.progress?.models_total" class="text-xs text-gray-500">{{ t('admin.accounts.healthMonitor.modelProgress') }}: {{ view.state.progress.models_completed || 0 }} / {{ view.state.progress.models_total }}</p>
         <div role="progressbar" :aria-valuenow="progressCompleted" :aria-valuemax="progressTotal" aria-valuemin="0" :aria-label="t(view.state.progress?.models_total ? 'admin.accounts.healthMonitor.modelProgress' : 'admin.accounts.healthMonitor.progress')" class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-dark-700"><div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${progressPercent}%` }" /></div>
       </div>
-      <div v-if="view" class="grid gap-4 md:grid-cols-2">
-        <HealthUsageSummary :usage="view.usage" :label="t('admin.accounts.healthMonitor.cumulativeUsage')" show-cost :cost="view.usage?.cost_usd" :priced-requests="view.usage?.priced_requests" />
+      <div v-if="view" class="grid gap-4">
         <HealthUsageSummary :usage="view.state.last_usage" :label="t('admin.accounts.healthMonitor.lastUsage')" show-cost :cost="view.state.last_usage?.cost_usd" :priced-requests="view.state.last_usage?.priced_requests" />
       </div>
       <div v-if="view?.state.daily_budget" data-testid="monitor-budget-summary" class="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900 dark:bg-amber-900/10">
@@ -86,7 +85,7 @@
       <section class="grid items-start gap-5 xl:grid-cols-2">
       <GroupHealthCard v-for="group in view?.state.groups || []" :key="group.id" :group="group">
         <template #actions>
-          <button :data-testid="`monitor-run-group-${group.id}`" class="btn btn-secondary w-full" :disabled="starting || view?.state.running || !view?.config.enabled" @click="run(group.id)">{{ t('admin.accounts.healthMonitor.runGroup') }}</button>
+          <button :data-testid="`monitor-run-group-${group.id}`" class="btn btn-secondary w-full" :disabled="starting || view?.state.running" @click="run(group.id)">{{ t('admin.accounts.healthMonitor.runGroup') }}</button>
         </template>
         <div class="mb-3 flex flex-wrap gap-3 text-xs text-gray-500">
           <span>#{{ group.id }}</span>
@@ -125,12 +124,14 @@
 </template>
 
 <script setup lang="ts">
+import { poolError } from '@/utils/accountPool'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
 import HealthUsageSummary from '@/components/health/HealthUsageSummary.vue'
+import HealthFeatureGuide from '@/components/health/HealthFeatureGuide.vue'
 import HealthSweepBatchPanel from '@/components/health/HealthSweepBatchPanel.vue'
 import EditAccountModal from '@/components/account/EditAccountModal.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -166,7 +167,7 @@ function accountState(state: string) {
   const known = ['healthy', 'unhealthy', 'unknown', 'manual_disabled', 'expired']
   return known.includes(state) ? t(`admin.accounts.healthMonitor.states.${state}`) : state
 }
-function message(err: unknown) { return err instanceof Error ? err.message : String(err) }
+function message(err: unknown) { return poolError(err) }
 function copyConfig(config: HealthMonitorConfig): HealthMonitorConfig {
   return {
     ...config,

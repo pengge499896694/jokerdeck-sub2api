@@ -208,7 +208,7 @@ import Icon from '@/components/icons/Icon.vue'
 import { sanitizeSvg } from '@/utils/sanitize'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
-import { XIANYU_RECHARGE_ENABLED, XIANYU_STORE_ENABLED } from '@/constants/xianyu'
+import { XIANYU_STORE_ENABLED } from '@/constants/xianyu'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
 import { useCanvasNetworkAccess } from '@/composables/useCanvasNetworkAccess'
@@ -730,7 +730,6 @@ const ChevronDownIcon = {
 // yet. Admin-only flags (not in public settings) stay inline below.
 const flagChannelMonitor = makeSidebarFlag(FeatureFlags.channelMonitor)
 const flagPayment = makeSidebarFlag(FeatureFlags.payment)
-const flagAvailableChannels = makeSidebarFlag(FeatureFlags.availableChannels)
 const flagSubscription = makeSidebarFlag(FeatureFlags.subscription)
 
 // 购买入口文案随站点计费模式切换：仅充值 → 「充值」，仅订阅 → 「订阅」，否则「充值/订阅」。
@@ -748,7 +747,6 @@ const flagAffiliate = makeSidebarFlag(FeatureFlags.affiliate)
 const flagRiskControl = makeSidebarFlag(FeatureFlags.riskControl)
 const flagPluginManagement = makeSidebarFlag(FeatureFlags.pluginManagement)
 // 二开模块开关（编译期常量，见 constants/xianyu.ts）。
-const flagXianyuRecharge = () => XIANYU_RECHARGE_ENABLED
 const flagXianyuStore = () => XIANYU_STORE_ENABLED
 const flagMCP = makeSidebarFlag(FeatureFlags.mcp)
 const flagOpsMonitoring = () => adminSettingsStore.opsMonitoringEnabled
@@ -758,8 +756,8 @@ const flagBatchImageAccess = () => canUseBatchImage.value
 // buildSelfNavItems 构造用户自己的导航项（用户端主菜单和管理员的"我的账户"子菜单共享这组声明）。
 // withDashboard=true 时包含仪表盘（用户端），false 时不含（管理员的个人区已经有独立仪表盘入口）。
 //
-// 条目顺序：密钥 → 用量 → 可用渠道 → 渠道状态 → 订阅/支付 → 兑换/资料。
-// 可用渠道紧挨渠道状态之上，让用户"先看自己能用什么、再看对应状态"。
+// 条目顺序：密钥 → 用量 → 渠道状态 → 订阅/支付 → 兑换/资料。
+// 框架自带的可用渠道保留页面和接口，但不展示导航入口。
 function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   const items: NavItem[] = []
   if (withDashboard) {
@@ -768,20 +766,19 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   items.push(
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
     ...(authStore.hasConversationLogAccess ? [{ path: '/conversation-logs', label: '对话记录', icon: BookIcon }] : []),
+    { path: '/relay-guide', label: '怎么配置中转', icon: BookIcon },
     { path: '/client-guide', label: '客户端教程', icon: BookIcon },
     { path: '/canvas', label: '无限画布', icon: BatchImageIcon },
     ...(canAccessOptimizedCanvas.value ? [{ path: '/canvas-optimized', label: '无限画布（国内优化）', icon: BatchImageIcon }] : []),
     { path: '/canvas-guide', label: '无限画布教程', icon: BookIcon },
     { path: '/batch-image', label: t('nav.batchImage'), icon: BatchImageIcon, hideInSimpleMode: true, featureFlag: flagBatchImageAccess },
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
-    { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
     ...(!authStore.isAdmin ? [{ path: '/health-monitor', label: t('admin.accounts.healthMonitor.title'), icon: SignalIcon }] : []),
     ...(!authStore.isAdmin && authStore.canAccessAccountUsage ? [{ path: '/account-usage', label: t('admin.accountUsage.title'), icon: ChartIcon }] : []),
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
-    { path: '/recharge', label: t('nav.rechargeCenter'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagXianyuRecharge },
     { path: '/store', label: t('nav.store'), icon: StoreIcon, hideInSimpleMode: true, featureFlag: flagXianyuStore },
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
@@ -809,15 +806,10 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
-// Admins access 可用渠道 from this section just like regular users — there is no
-// separate admin entry, since the page is purely a user-facing view.
 const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
 
 // Custom menu items filtered by visibility
-// 排除 id === 'recharge'：后台 custom_menu_items 里那条「充值中心」（md:recharge）
-// 是二开之前的旧入口，与闲鱼充值属于同一功能，这里一并不展示。
-// 注意它由数据库设置驱动，不受 constants/xianyu.ts 开关影响 —— 若要彻底下线，
-// 还需在「系统设置 → 自定义菜单」里删掉该条目。
+// 闲鱼充值已移除，同时隐藏数据库中遗留的 recharge 自定义菜单。
 const customMenuItemsForUser = computed(() => {
   const items = appStore.cachedPublicSettings?.custom_menu_items ?? []
   return items
@@ -853,6 +845,7 @@ const adminNavItems = computed((): NavItem[] => {
     },
     // 「仅充值」站点连管理端的「订阅管理」入口也一并收起（路由本身不拦截）。
     { path: '/admin/subscriptions', label: t('nav.subscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
+    { path: '/admin/account-pool', label: '批量加号 / 号池维护', icon: GlobeIcon },
     { path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon },
     { path: '/admin/plugins', label: t('nav.plugins'), icon: PluginIcon, featureFlag: flagPluginManagement },
     { path: '/admin/announcements', label: t('nav.announcements'), icon: BellIcon },
@@ -871,7 +864,6 @@ const adminNavItems = computed((): NavItem[] => {
       ],
     },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: TicketIcon, hideInSimpleMode: true },
-    { path: '/admin/recharge-orders', label: t('nav.rechargeOrders'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagXianyuRecharge },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: GiftIcon, hideInSimpleMode: true },
     {
       path: '/admin/affiliates',

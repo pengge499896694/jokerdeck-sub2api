@@ -161,6 +161,13 @@ func (c *billingCache) SetUserBalance(ctx context.Context, userID int64, balance
 	return c.rdb.Set(ctx, key, balance, jitteredTTL()).Err()
 }
 
+func (c *billingCache) InitializeUserBalance(ctx context.Context, userID int64, balance float64) (float64, error) {
+	if err := c.rdb.SetNX(ctx, billingBalanceKey(userID), balance, jitteredTTL()).Err(); err != nil {
+		return 0, err
+	}
+	return c.GetUserBalance(ctx, userID)
+}
+
 func (c *billingCache) DeductUserBalance(ctx context.Context, userID int64, amount float64) error {
 	key := billingBalanceKey(userID)
 	result, err := deductBalanceScript.Run(ctx, c.rdb, []string{key}, amount, int(jitteredTTL().Seconds())).Result()

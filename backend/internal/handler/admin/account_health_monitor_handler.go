@@ -31,7 +31,7 @@ func (h *AccountHealthSweepHandler) GetMonitor(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, view)
+	respondHealthMonitorView(c, view)
 }
 
 func (h *AccountHealthSweepHandler) ConfigureMonitor(c *gin.Context) {
@@ -53,7 +53,7 @@ func (h *AccountHealthSweepHandler) ConfigureMonitor(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, view)
+	respondHealthMonitorView(c, view)
 }
 
 func (h *AccountHealthSweepHandler) RunMonitor(c *gin.Context) {
@@ -105,6 +105,21 @@ func (h *AccountHealthSweepHandler) SendMonitorTestEmail(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"sent": true})
+}
+
+func (h *AccountHealthSweepHandler) GetMonitorEmailRecords(c *gin.Context) {
+	if !h.monitorAuthorized(c) {
+		return
+	}
+	items, err := h.sweepService.Monitor.HealthEmailRecords(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	if len(items) > 100 {
+		items = items[:100]
+	}
+	response.Success(c, gin.H{"items": items})
 }
 
 func respondHealthFilteredModels(c *gin.Context, account *service.Account, models any) {

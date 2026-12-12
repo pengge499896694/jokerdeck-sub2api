@@ -27,20 +27,20 @@ func TestEstimateInflightReservationCost(t *testing.T) {
 
 	cfg := config.InflightReservationConfig{DefaultMaxTokens: 8192, MaxOutputTokens: 64000, MaxInputTokens: 1000}
 
-	// explicit max_tokens; body 400 bytes → 100 input tokens
+	// Conservative text estimate: one token per byte.
 	cost, ok := EstimateInflightReservationCost(billing, cfg, "claude-sonnet-4-5", 400, 1000, 1)
 	require.True(t, ok)
-	require.InDelta(t, 100*pricing.InputPricePerToken+1000*pricing.OutputPricePerToken, cost, 1e-12)
+	require.InDelta(t, 400*pricing.InputPricePerToken+1000*pricing.OutputPricePerToken, cost, 1e-12)
 
 	// missing max_tokens → default; rate multiplier applied
 	cost, ok = EstimateInflightReservationCost(billing, cfg, "claude-sonnet-4-5", 0, 0, 2)
 	require.True(t, ok)
-	require.InDelta(t, 2*8192*pricing.OutputPricePerToken, cost, 1e-12)
+	require.InDelta(t, 2*64000*pricing.OutputPricePerToken, cost, 1e-12)
 
-	// caps: input and output clamped
+	// Explicit request limits must never be underestimated by config caps.
 	cost, ok = EstimateInflightReservationCost(billing, cfg, "claude-sonnet-4-5", 1_000_000, 1_000_000, 1)
 	require.True(t, ok)
-	require.InDelta(t, 1000*pricing.InputPricePerToken+64000*pricing.OutputPricePerToken, cost, 1e-12)
+	require.InDelta(t, 1_000_000*(pricing.InputPricePerToken+pricing.OutputPricePerToken), cost, 1e-12)
 
 	// free group / missing billing → fail open
 	_, ok = EstimateInflightReservationCost(billing, cfg, "claude-sonnet-4-5", 10, 10, 0)
@@ -51,13 +51,13 @@ func TestEstimateInflightReservationCost(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestReserveInflightBalance_NoReservationCacheFailsOpen(t *testing.T) {
+func TestReserveInflightBalance_NoReservationCacheRejectsPaidRequest(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Billing.InflightReservation.Enabled = true
 	svc := NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 	release, err := svc.ReserveInflightBalance(context.Background(), &User{ID: 1}, nil, nil, 100)
-	require.NoError(t, err)
+	require.ErrorIs(t, err, ErrBillingServiceUnavailable)
 	release()
 }
 
@@ -67,6 +67,22 @@ func TestReserveInflightBalance_SimpleModeDisabled(t *testing.T) {
 	svc := NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
 	t.Cleanup(svc.Stop)
 	require.False(t, svc.InflightReservationEnabled())
+}
+
+func TestReserveInflightRejectsInvalidAndCappedUnderReservation(t *testing.T) {
+	cache := newMemInflightCache(100)
+	cfg := &config.Config{}
+	cfg.Billing.InflightReservation = config.InflightReservationConfig{Enabled: true, MaxReservationUSD: 1}
+	svc := NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	t.Cleanup(svc.Stop)
+	user := &User{ID: 17}
+	_, err := svc.ReserveInflight(context.Background(), user, nil, nil, 5)
+	require.ErrorIs(t, err, ErrInsufficientBalance, "estimate must not be shrunk to the configured cap")
+	for _, invalid := range []float64{math.NaN(), math.Inf(-1), -1} {
+		_, err = svc.ReserveInflight(context.Background(), user, nil, nil, invalid)
+		require.ErrorIs(t, err, ErrBillingServiceUnavailable)
+	}
+	require.Zero(t, cache.count())
 }
 
 // ---------------------------------------------------------------------------
@@ -139,7 +155,7 @@ func TestInflightEstimate_GroupPerRequestPricing(t *testing.T) {
 	group.ModelPricing = []ChannelModelPricing{{Models: []string{"wild-*"}, BillingMode: BillingModeToken, InputPrice: &in, OutputPrice: &out}}
 	est, priced = svc.EstimateInflightReservation(context.Background(), apiKey, InflightEstimateRequest{Model: "wild-x", BodyBytes: 4000, MaxTokens: 500})
 	require.True(t, priced)
-	require.InDelta(t, (1000*in+500*out)*2, est, 1e-12)
+	require.InDelta(t, (4000*in+500*out)*2, est, 1e-12)
 }
 
 func TestInflightEstimate_UnpricedIsReportedAndNonMeteredIsNot(t *testing.T) {
@@ -226,7 +242,7 @@ func (m *memInflightCache) ReserveInflightBalance(_ context.Context, _ int64, id
 	for _, v := range m.res {
 		sum += v
 	}
-	if len(m.res) > 0 && balance-sum < amount {
+	if balance-sum < amount {
 		return false, sum, nil
 	}
 	m.res[id] = amount

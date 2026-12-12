@@ -72,7 +72,7 @@ func TestInflightReservation_ConcurrentAdmitsOnlyWhatBalanceCovers(t *testing.T)
 	wg.Wait()
 	close(releases)
 
-	// balance 1.0, estimate 0.3: first always admitted, then while 1.0 - inflight >= 0.3 → 3 total.
+	// balance 1.0, estimate 0.3: at most three reservations are covered.
 	require.Equal(t, int32(3), admitted.Load())
 	require.Equal(t, int32(n-3), rejected.Load())
 	require.Equal(t, int64(3), inflightCount(t, cache, user.ID))
@@ -89,20 +89,48 @@ func TestInflightReservation_ConcurrentAdmitsOnlyWhatBalanceCovers(t *testing.T)
 	release()
 }
 
-func TestInflightReservation_FirstRequestAlwaysAdmitted(t *testing.T) {
+func TestInflightReservation_FirstRequestMustBeCovered(t *testing.T) {
 	_, cache, svc := newInflightTestEnv(t, true, 60)
 	ctx := context.Background()
 	user := &service.User{ID: 7}
 	require.NoError(t, cache.SetUserBalance(ctx, user.ID, 0.01))
 
 	release, err := svc.ReserveInflightBalance(ctx, user, nil, nil, 5)
-	require.NoError(t, err, "a lone request keeps legacy behavior even if estimate exceeds balance")
-	_, err = svc.ReserveInflightBalance(ctx, user, nil, nil, 0.001)
 	require.ErrorIs(t, err, service.ErrInsufficientBalance)
 	release()
+	require.Equal(t, int64(0), inflightCount(t, cache, user.ID), "rejected request must not leave a reservation")
 	release2, err := svc.ReserveInflightBalance(ctx, user, nil, nil, 0.001)
 	require.NoError(t, err)
 	release2()
+}
+
+func TestInflightReservationReadsBalanceAtAtomicAdmission(t *testing.T) {
+	_, cache, _ := newInflightTestEnv(t, true, 60)
+	ctx := context.Background()
+	const userID int64 = 714
+	require.NoError(t, cache.SetUserBalance(ctx, userID, 0.1))
+	// A request read $1 before a previous request settled; the stale argument
+	// must not override the current $0.1 balance, even with no reservations left.
+	allowed, _, err := cache.ReserveInflightBalance(ctx, userID, "stale", 0.5, 1, time.Minute)
+	require.NoError(t, err)
+	require.False(t, allowed)
+	require.Zero(t, inflightCount(t, cache, userID))
+	require.NoError(t, cache.InvalidateUserBalance(ctx, userID))
+	_, _, err = cache.ReserveInflightBalance(ctx, userID, "missing", 0.5, 1, time.Minute)
+	require.Error(t, err, "missing balance cache must not admit against stale balance")
+}
+
+func TestInflightBalanceInitializationPreservesNewerSettlement(t *testing.T) {
+	_, cache, _ := newInflightTestEnv(t, true, 60)
+	ctx := context.Background()
+	const userID int64 = 715
+	balance, err := cache.InitializeUserBalance(ctx, userID, 1)
+	require.NoError(t, err)
+	require.Equal(t, 1.0, balance)
+	require.NoError(t, cache.DeductUserBalance(ctx, userID, 0.9))
+	balance, err = cache.InitializeUserBalance(ctx, userID, 1)
+	require.NoError(t, err)
+	require.InDelta(t, 0.1, balance, 1e-9, "late DB cache fill must not restore spent balance")
 }
 
 func TestInflightReservation_TTLExpiryFreesLeakedReservation(t *testing.T) {
@@ -174,7 +202,7 @@ func (d *downReserveCache) ReleaseInflightBalance(ctx context.Context, userID in
 	return d.down.ReleaseInflightBalance(ctx, userID, requestID)
 }
 
-func TestInflightReservation_RedisDownFailsOpen(t *testing.T) {
+func TestInflightReservation_RedisDownRejectsPaidRequests(t *testing.T) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = rdb.Close() })
@@ -194,7 +222,7 @@ func TestInflightReservation_RedisDownFailsOpen(t *testing.T) {
 	user := &service.User{ID: 5}
 	for i := 0; i < 3; i++ {
 		release, err := svc.ReserveInflightBalance(context.Background(), user, nil, nil, 100)
-		require.NoError(t, err)
+		require.ErrorIs(t, err, service.ErrBillingServiceUnavailable)
 		release()
 	}
 }

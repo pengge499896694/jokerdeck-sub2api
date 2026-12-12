@@ -28,6 +28,7 @@ type AccountHealthMonitorSummaryGroup struct {
 }
 
 type AccountHealthMonitorOverview struct {
+	LastUsage      HealthProbeTokenSummary            `json:"last_usage"`
 	Usage          HealthProbeTokenSummary            `json:"usage"`
 	UsageStartedAt *time.Time                         `json:"usage_started_at"`
 	CheckedAt      *time.Time                         `json:"checked_at"`
@@ -103,7 +104,7 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 	}
 	view := &AccountHealthMonitorOverview{CheckedAt: state.FinishedAt, UsageStartedAt: state.UsageStartedAt, Enabled: config.Enabled, PassiveEnabled: config.Passive.Enabled, Running: state.Running, StartedAt: state.StartedAt, Groups: make([]AccountHealthMonitorSummaryGroup, 0, len(visible))}
 	seen := map[int64]bool{}
-	var usage HealthProbeUsage
+	var usage, lastUsage HealthProbeUsage
 	view.NextRunAt = healthMonitorNextRun(config, state)
 	for _, group := range visible {
 		report, exists := previous[group.ID]
@@ -115,6 +116,9 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 			if !seen[account.ID] {
 				seen[account.ID] = true
 				usage.add(state.CumulativeUsage[account.ID])
+				if state.RunGroupID == 0 || state.RunGroupID == group.ID {
+					lastUsage.add(account.Usage)
+				}
 			}
 		}
 		if !exists {
@@ -124,6 +128,7 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 		view.Groups = append(view.Groups, summary)
 	}
 	view.Usage = healthProbeTokenSummary(usage)
+	view.LastUsage = healthProbeTokenSummary(lastUsage)
 	sort.Slice(view.Groups, func(i, j int) bool { return view.Groups[i].ID < view.Groups[j].ID })
 	return view, nil
 }

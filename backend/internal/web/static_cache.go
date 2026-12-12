@@ -17,6 +17,7 @@ const staticAssetsCacheControl = "public, max-age=31536000, immutable"
 func isFingerprintedEmbeddedAssetPath(cleanPath string) bool {
 	cleanPath = strings.TrimPrefix(cleanPath, "/")
 	cleanPath = strings.TrimPrefix(cleanPath, "infinite-canvas/")
+	cleanPath = strings.TrimPrefix(cleanPath, "v1/")
 	if !strings.HasPrefix(cleanPath, "assets/") {
 		return false
 	}

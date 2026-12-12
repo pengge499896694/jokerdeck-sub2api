@@ -17,6 +17,22 @@ type healthMonitorGroupAuthorizer interface {
 	GetAvailableGroups(context.Context, int64) ([]service.Group, error)
 }
 
+func (h *AccountHealthMonitorHandler) UserPassiveRecords(c *gin.Context) {
+	subject, ok := middleware.GetAuthSubjectFromContext(c)
+	if !ok || subject.UserID <= 0 {
+		response.Unauthorized(c, "请登录后查看")
+		return
+	}
+	page, size := response.ParsePagination(c)
+	result, err := h.monitor.ListUserPassiveRecords(c.Request.Context(), subject.UserID, c.DefaultQuery("kind", "ttft"), page, size)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	response.Success(c, result)
+}
+
 func (h *AccountHealthMonitorHandler) PaidHistory(c *gin.Context) {
 	subject, ok := middleware.GetAuthSubjectFromContext(c)
 	if !ok || subject.UserID <= 0 {

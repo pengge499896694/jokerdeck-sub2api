@@ -1094,6 +1094,17 @@ func OpsErrorLoggerMiddleware(ops *service.OpsService) gin.HandlerFunc {
 		c.Writer = w
 		c.Next()
 		w.finalizeCapture()
+		passiveStatus := c.Writer.Status()
+		passiveParsed := parseOpsErrorResponse(w.capturedBytes())
+		if !passiveParsed.StreamFailure {
+			if terminal, ok := w.capturedTerminalError(); ok {
+				passiveParsed = terminal
+			}
+		}
+		if passiveStatus < 400 && passiveParsed.StreamFailure {
+			passiveStatus = inferStreamFailureStatus(c, passiveParsed)
+		}
+		recordUserPassiveHTTP(c, passiveStatus)
 
 		if _, rejected := middleware2.GetIngressRejectReason(c); rejected {
 			return

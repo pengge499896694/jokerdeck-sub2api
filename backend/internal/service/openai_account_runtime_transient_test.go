@@ -18,6 +18,10 @@ func (transientCooldownAccountRepo) SetOverloaded(context.Context, int64, time.T
 	return nil
 }
 
+func (transientCooldownAccountRepo) SetTempUnschedulable(context.Context, int64, time.Time, string) error {
+	return nil
+}
+
 func TestHandleOpenAITransientError_BlocksOnlyRequestedModel(t *testing.T) {
 	svc := &OpenAIGatewayService{}
 	svc.rateLimitService = NewRateLimitService(transientCooldownAccountRepo{}, nil, &config.Config{}, nil, nil)
@@ -50,6 +54,12 @@ func TestHandleOpenAITransientError_TransientStatusesUseModelScope(t *testing.T)
 
 			firstShouldDisable := svc.handleOpenAIAccountUpstreamError(context.Background(), account, statusCode, http.Header{}, []byte(`{"error":{"message":"temporary upstream failure"}}`), "gpt-5.5")
 			secondShouldDisable := svc.handleOpenAIAccountUpstreamError(context.Background(), account, statusCode, http.Header{}, []byte(`{"error":{"message":"temporary upstream failure"}}`), "gpt-5.5")
+			if statusCode == http.StatusServiceUnavailable {
+				require.True(t, firstShouldDisable)
+				require.True(t, secondShouldDisable)
+				require.True(t, svc.isOpenAIAccountRuntimeBlocked(account))
+				return
+			}
 
 			require.False(t, firstShouldDisable)
 			require.False(t, secondShouldDisable)

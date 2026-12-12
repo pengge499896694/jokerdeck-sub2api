@@ -159,7 +159,7 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups 
 
 func healthProbeMediaModel(model string) bool {
 	m := strings.ToLower(model)
-	return IsGPTImageGenerationModel(model) || isImageGenerationModel(model) || strings.Contains(m, "image") || strings.Contains(m, "video") || strings.Contains(m, "tts") || strings.Contains(m, "voice")
+	return IsGPTImageGenerationModel(model) || isImageGenerationModel(model) || strings.Contains(m, "nano") || strings.Contains(m, "image") || strings.Contains(m, "video") || strings.Contains(m, "tts") || strings.Contains(m, "voice")
 }
 
 func (s *AccountHealthMonitorService) priceUsage(account Account, model string, usage HealthProbeUsage) HealthProbeUsage {
@@ -233,8 +233,8 @@ func (s *AccountHealthMonitorService) SendTestEmail(ctx context.Context, recipie
 	if subject == "" || len(subject) > 200 || strings.ContainsAny(subject, "\r\n") || len(body) == 0 || len(body) > 20000 {
 		return infraerrors.BadRequest("INVALID_TEST_EMAIL", "subject must be 1–200 characters without newlines; body must be 1–20000 characters")
 	}
-	if err := s.send(ctx, recipient, subject, "<div style=\"white-space:pre-wrap\">"+html.EscapeString(body)+"</div>"); err != nil {
-		return infraerrors.BadRequest("TEST_EMAIL_FAILED", truncateHealthSweepMessage(err.Error()))
+	if err := s.sendRecordedHealthEmail(ctx, recipient, subject, "<div style=\"white-space:pre-wrap\">"+html.EscapeString(body)+"</div>", "test"); err != nil {
+		return infraerrors.BadRequest("TEST_EMAIL_FAILED", s.safeHealthEmailError(ctx, err))
 	}
 	return nil
 }

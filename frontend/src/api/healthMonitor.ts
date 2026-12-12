@@ -1,5 +1,16 @@
 import { apiClient } from './client'
 
+export type UserPassiveKind = 'ttft' | '404' | '503' | '403'
+export interface UserPassiveRecord {
+  id: string; key_name: string; kind: UserPassiveKind; event: string
+  ttft_ms: number; threshold_ms: number; breach_streak: number; detail: string; created_at: string
+}
+export interface UserPassiveRecords { items: UserPassiveRecord[]; total: number; page: number; page_size: number }
+export async function getUserPassiveRecords(kind: UserPassiveKind, page = 1, signal?: AbortSignal): Promise<UserPassiveRecords> {
+  const { data } = await apiClient.get<UserPassiveRecords>('/groups/health-monitor/passive-records', { params: { kind, page, page_size: 20 }, signal })
+  return data
+}
+
 export interface HealthProbeUsage {
   rejected_requests?: number
   input_tokens: number
@@ -28,6 +39,7 @@ export interface GroupHealthSummary {
 }
 
 export interface GroupHealthOverview {
+  last_usage?: HealthProbeUsage
   usage?: HealthProbeUsage
   usage_started_at?: string | null
   checked_at: string | null

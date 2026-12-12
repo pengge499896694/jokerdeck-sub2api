@@ -37,11 +37,12 @@ type healthProbeBudget struct {
 	limit, used, inflight float64
 	actual                float64
 	unreported            int64
+	ignoreLimit           bool // Explicit administrator manual runs still record cost, without automatic admission limits.
 	pricing               *PricingService
 }
 
 func (b *healthProbeBudget) reserve(a Account, model string) (float64, error) {
-	if b == nil || b.limit <= 0 {
+	if b == nil || b.limit <= 0 || b.ignoreLimit {
 		return 0, nil
 	}
 	if b.pricing == nil || healthProbeMediaModel(model) {
@@ -70,7 +71,7 @@ func (b *healthProbeBudget) reserve(a Account, model string) (float64, error) {
 }
 
 func (b *healthProbeBudget) complete(reserved float64, usage HealthProbeUsage) {
-	if b == nil || b.limit <= 0 {
+	if b == nil || (b.limit <= 0 && !b.ignoreLimit) {
 		return
 	}
 	b.mu.Lock()

@@ -1,0 +1,14 @@
+{
+  "name": "infinite-canvas-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "dev:web": "pnpm --filter @infinite-canvas/web dev",
+    "build:web": "pnpm --filter @infinite-canvas/web build"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

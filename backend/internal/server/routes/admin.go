@@ -379,6 +379,8 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 	accounts := admin.Group("/accounts")
 	{
 		accounts.GET("", h.Admin.Account.List)
+		accounts.POST("/pool/group-coverage", h.Admin.Account.GetAccountPoolCoverage)
+		accounts.POST("/:id/models/apply-upstream", h.Admin.Account.ApplyUpstreamModels)
 		accounts.GET("/upstream-billing-rates", h.Admin.Account.GetUpstreamBillingRates)
 		accounts.GET("/upstream-billing-probe/settings", h.Admin.Account.GetUpstreamBillingProbeSettings)
 		accounts.PUT("/upstream-billing-probe/settings", h.Admin.Account.UpdateUpstreamBillingProbeSettings)
@@ -451,6 +453,7 @@ func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAu
 		accounts.PUT("/passive-health-monitor", h.Admin.AccountHealthSweep.ConfigurePassiveMonitor)
 		accounts.PUT("/health-monitor", h.Admin.AccountHealthSweep.ConfigureMonitor)
 		accounts.POST("/health-monitor/run", h.Admin.AccountHealthSweep.RunMonitor)
+		accounts.GET("/health-monitor/email-records", h.Admin.AccountHealthSweep.GetMonitorEmailRecords)
 		accounts.POST("/health-monitor/test-email", h.Admin.AccountHealthSweep.SendMonitorTestEmail)
 		accounts.POST("/health-sweep", h.Admin.AccountHealthSweep.Create)
 		accounts.POST("/health-sweep/batches", h.Admin.AccountHealthSweep.CreateBatch)

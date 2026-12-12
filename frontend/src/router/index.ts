@@ -11,7 +11,7 @@ import { useAdminComplianceStore } from '@/stores/adminCompliance'
 import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
-import { XIANYU_RECHARGE_ENABLED, XIANYU_STORE_ENABLED } from '@/constants/xianyu'
+import { XIANYU_STORE_ENABLED } from '@/constants/xianyu'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
 import { resolveRouteDocumentTitle } from './title'
 
@@ -253,6 +253,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: import.meta.env.PROD, requiresAdmin: false, title: '无限画布使用教程' }
   },
   {
+    path: '/relay-guide',
+    name: 'Sub2apiRelayGuide',
+    component: () => import('@/views/user/Sub2apiRelayGuideView.vue'),
+    meta: { requiresAuth: import.meta.env.PROD, requiresAdmin: false, title: '怎么配置中转' }
+  },
+  {
     path: '/client-guide',
     name: 'JokerdeckClientGuide',
     component: () => import('@/views/user/JokerdeckClientGuideView.vue'),
@@ -293,21 +299,7 @@ const routes: RouteRecordRaw[] = [
       descriptionKey: 'redeem.description'
     }
   },
-  // 二开：闲鱼充值 / 店铺销售。开关见 constants/xianyu.ts；关闭时路由不注册，
-  // 直接访问 /recharge、/store 落到 NotFound。
-  ...(XIANYU_RECHARGE_ENABLED
-    ? [{
-        path: '/recharge',
-        name: 'Recharge',
-        component: () => import('@/views/user/RechargeView.vue'),
-        meta: {
-          requiresAuth: true,
-          requiresAdmin: false,
-          title: 'Recharge Center',
-          titleKey: 'nav.rechargeCenter'
-        }
-      } satisfies RouteRecordRaw]
-    : []),
+  // 二开：店铺销售。开关见 constants/xianyu.ts；关闭时路由不注册。
   ...(XIANYU_STORE_ENABLED
     ? [{
         path: '/store',
@@ -649,6 +641,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/account-pool',
+    name: 'AdminAccountPool',
+    component: () => import('@/views/admin/AccountPoolView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: '批量加号 / 号池维护' }
+  },
+  {
     path: '/admin/accounts',
     name: 'AdminAccounts',
     component: () => import('@/views/admin/AccountsView.vue'),
@@ -709,20 +707,6 @@ const routes: RouteRecordRaw[] = [
       descriptionKey: 'admin.redeem.description'
     }
   },
-  // 二开：管理端「充值订单」。开关见 constants/xianyu.ts。
-  ...(XIANYU_RECHARGE_ENABLED
-    ? [{
-        path: '/admin/recharge-orders',
-        name: 'AdminXianyuRechargeOrders',
-        component: () => import('@/views/admin/XianyuRechargeOrdersView.vue'),
-        meta: {
-          requiresAuth: true,
-          requiresAdmin: true,
-          title: 'Recharge Orders',
-          titleKey: 'nav.rechargeOrders'
-        }
-      } satisfies RouteRecordRaw]
-    : []),
   {
     path: '/admin/promo-codes',
     name: 'AdminPromoCodes',
@@ -970,7 +954,7 @@ router.beforeEach(async (to, _from, next) => {
   const requiresAccountUsage = to.meta.requiresAccountUsage === true
 
   // The guide is a static local preview in dev; keep all account-backed pages protected.
-  const isLocalGuidePreview = import.meta.env.DEV && to.path === '/canvas-guide'
+  const isLocalGuidePreview = import.meta.env.DEV && ['/canvas-guide', '/relay-guide'].includes(to.path)
 
   if (to.path === '/setup') {
     try {

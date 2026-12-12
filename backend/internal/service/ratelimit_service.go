@@ -315,6 +315,9 @@ func (s *RateLimitService) CheckErrorPolicy(ctx context.Context, account *Accoun
 			s.tryTempUnschedulable(ctx, account, statusCode, responseBody) {
 			return ErrorPolicyTempUnscheduled
 		}
+		if statusCode == http.StatusForbidden || statusCode == http.StatusServiceUnavailable {
+			return ErrorPolicyNone
+		}
 		return ErrorPolicySkipped
 	}
 	// The global overload cooldown is the default for ordinary accounts. Explicit
@@ -336,10 +339,15 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 	// 同请求内与 fastpath 调用点的重复触发由方法内去重吸收。
 	s.maybeHandleOpenAITeamLinkedError(ctx, account, statusCode, responseBody)
 	customErrorCodesEnabled := account.IsCustomErrorCodesEnabled()
+	// An authoritative missing-model response excludes this account/model pair,
+	// including pool accounts, before account-wide policy gates can skip it.
+	if len(requestedModel) > 0 && s.HandleUpstreamModelNotFound(ctx, account, requestedModel[0], statusCode, responseBody) {
+		return true
+	}
 
 	// 池模式默认不标记本地账号状态；但管理员显式配置的临时不可调度规则优先。
 	// 401 只在非凭据级且命中显式模型级规则时由规则处理，其余保留池模式现有的认证处理。
-	if account.IsPoolMode() && !customErrorCodesEnabled {
+	if account.IsPoolMode() && !customErrorCodesEnabled && statusCode != http.StatusForbidden && statusCode != http.StatusServiceUnavailable {
 		if tempUnschedRulesApply(account, statusCode, responseBody, tempUnschedulableModel(ctx, nil)) &&
 			s.tryTempUnschedulable(ctx, account, statusCode, responseBody) {
 			return true
@@ -362,10 +370,6 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 		}
 		s.handle529(ctx, account)
 		return false
-	}
-
-	if len(requestedModel) > 0 && s.HandleUpstreamModelNotFound(ctx, account, requestedModel[0], statusCode, responseBody) {
-		return true
 	}
 
 	// Anthropic official 5h / 7d window exhaustion is a hard account limit.
@@ -587,6 +591,12 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 	case 529:
 		// Handled after pool/custom-code policy gates above.
 		shouldDisable = false
+	case http.StatusServiceUnavailable:
+		if customErrorCodesEnabled {
+			s.handleCustomErrorCode(ctx, account, statusCode, upstreamMsg)
+			return true
+		}
+		return s.handle503(ctx, account, headers, responseBody)
 	default:
 		// 自定义错误码启用时：在列表中的错误码都应该停止调度
 		if customErrorCodesEnabled {
@@ -2636,10 +2646,8 @@ const tempUnschedMessageMaxBytes = 2048
 // plan-gated model on a ChatGPT OAuth account. Returning true tells the caller
 // to fail the current attempt over to another account; the scheduler skips the
 // (account, model) pair via IsSchedulableForModelWithContext until the
-// cooldown expires, instead of re-selecting an account that can never serve
-// the model. A pool-mode account (without custom error codes) still fails the
-// current attempt over, but no cooldown is written: the pool may serve the model
-// again as soon as its members recover, so local state must not lock it out.
+// cooldown expires, including pool-mode accounts. Other models on the same
+// account remain eligible, and explicit admin rules retain precedence.
 func (s *RateLimitService) HandleUpstreamModelNotFound(ctx context.Context, account *Account, requestedModel string, statusCode int, responseBody []byte) bool {
 	if s == nil || account == nil || s.accountRepo == nil {
 		return false
@@ -2667,18 +2675,16 @@ func (s *RateLimitService) HandleUpstreamModelNotFound(ctx context.Context, acco
 		return true
 	}
 	if account.IsPoolMode() && !account.IsCustomErrorCodesEnabled() {
-		// Pool mode only skips the default cooldown. A temporary-unschedulable
-		// rule the admin configured explicitly still applies, matching the
-		// pool-mode branch of HandleUpstreamError.
+		// Explicit rules keep precedence; otherwise remember the missing model
+		// so the next request does not replay it against the same pool account.
 		ruleCtx := withTempUnschedulableModel(ctx, []string{requestedModel})
 		if tempUnschedRulesApply(account, statusCode, responseBody, tempUnschedulableModel(ruleCtx, nil)) &&
 			s.tryTempUnschedulable(ruleCtx, account, statusCode, responseBody) {
 			return true
 		}
-		slog.Info("upstream_model_not_found_pool_mode_cooldown_skipped", "account_id", account.ID, "model", modelKey, "reason", reason)
-		return true
 	}
 	resetAt := time.Now().Add(cooldown)
+	setAccountModelRateLimitSnapshot(account, modelKey, resetAt, reason, time.Now())
 	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, modelKey, resetAt, reason); err != nil {
 		slog.Warn("upstream_model_not_found_set_model_rate_limit_failed", "account_id", account.ID, "model", modelKey, "reason", reason, "error", err)
 		return true

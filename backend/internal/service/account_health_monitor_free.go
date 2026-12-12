@@ -27,7 +27,7 @@ var liveAccountHealth = struct {
 
 func ObserveFailedAccountRequest(id int64, model string, err error) {
 	var failure *UpstreamFailoverError
-	if id <= 0 || !errors.As(err, &failure) || failure.RequestScopedTransient || (failure.StatusCode != 401 && failure.StatusCode != 403 && failure.StatusCode != 404 && failure.StatusCode < 500) {
+	if id <= 0 || model == "" || !errors.As(err, &failure) || failure.RequestScopedTransient || failure.StatusCode == 504 || (failure.StatusCode != 401 && failure.StatusCode != 403 && failure.StatusCode != 404 && failure.StatusCode < 500) {
 		return
 	}
 	liveAccountHealth.Lock()
@@ -39,6 +39,18 @@ func ObserveFailedAccountRequest(id int64, model string, err error) {
 		model string
 		at    time.Time
 	}{model, time.Now().UTC()}
+	m := liveAccountHealth.accounts[id]
+	if m == nil {
+		m = map[string]AccountModelHealthResult{}
+	}
+	if _, exists := m[model]; !exists {
+		if liveAccountHealth.count >= 10000 || len(m) >= 300 {
+			return
+		}
+		liveAccountHealth.count++
+	}
+	m[model] = AccountModelHealthResult{ModelID: model, Healthy: false, Attempts: 1, CheckedAt: time.Now().UTC(), Source: "real_request", HTTPStatus: failure.StatusCode}
+	liveAccountHealth.accounts[id] = m
 }
 
 // activePassiveHealth 是被动健康监控的进程级单例。
@@ -58,12 +70,12 @@ func SetActivePassiveHealth(m *PassiveHealthMonitor) {
 // 与 ObserveHealthyAccountRequest 的区别：这里需要首字耗时（TTFT）与是否为
 // 流式请求，因为只有流式响应才有真实首字，非流式的总耗时不能当首字用。
 // 该调用位于用户请求关键路径，内部只做内存判定，绝不阻塞。
-func ObservePassiveAccountHealth(account *Account, model string, firstTokenMs *int, streaming bool) {
+func ObservePassiveAccountHealth(account *Account, model string, firstTokenMs *int, streaming bool) *UserPassiveRecord {
 	m := activePassiveHealth.Load()
-	if m == nil || firstTokenMs == nil || account == nil {
-		return
+	if m == nil || firstTokenMs == nil || account == nil || healthProbeMediaModel(model) {
+		return nil
 	}
-	m.Observe(*account, model, *firstTokenMs, streaming)
+	return m.Observe(*account, model, *firstTokenMs, streaming)
 }
 
 // Called only after successful forwarding, never from the billing path (which

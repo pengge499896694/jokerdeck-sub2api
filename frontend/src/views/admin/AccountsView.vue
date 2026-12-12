@@ -1,5 +1,6 @@
 <template>
   <AppLayout>
+    <BatchUpstreamModelSync :show="showBatchModelSync" :account-ids="selIds" :account-names="Object.fromEntries(accounts.map(a => [a.id, a.name]))" @close="showBatchModelSync = false" @completed="handleManualRefresh" />
     <TablePageLayout>
       <template #filters>
         <div class="flex flex-wrap-reverse items-start justify-between gap-3">
@@ -11,7 +12,16 @@
             @change="debouncedReload"
             @update:searchQuery="debouncedReload"
           />
-          <AccountTableActions
+          <div class="flex flex-wrap items-center gap-2" data-testid="account-maintenance-filters">
+          <button class="btn btn-secondary" :class="{ 'ring-2 ring-amber-400': params.status === 'billing_expired' }" @click="quickMaintenanceFilter('expired')">倍率信息已过期</button>
+          <button class="btn btn-secondary" :class="{ 'ring-2 ring-blue-400': params.group === 'ungrouped' }" @click="quickMaintenanceFilter('ungrouped')">未分组账号</button>
+          <button v-if="params.status === 'billing_expired' || params.group === 'ungrouped'" class="btn btn-secondary" @click="quickMaintenanceFilter('all')">清除维护筛选</button>
+          <button class="btn btn-secondary" data-testid="accounts-batch-model-sync" :disabled="!selIds.length" @click="showBatchModelSync = true">批量同步上游模型（{{ selIds.length }}）</button>
+          <RouterLink to="/admin/account-pool" class="btn btn-secondary">批量加号 / 号池维护</RouterLink>
+          <span v-if="params.status === 'billing_expired'" class="text-xs text-amber-700 dark:text-amber-300">倍率快照过期不代表 Key 失效，可先重新检测，再勾选停用或删除。</span>
+          <span v-if="params.group === 'ungrouped'" class="text-xs text-gray-500">勾选账号后，可批量编辑分组、停用或删除。</span>
+        </div>
+        <AccountTableActions
             :loading="loading"
             @refresh="handleManualRefresh"
             @create="showCreate = true"
@@ -520,6 +530,8 @@
 </template>
 
 <script setup lang="ts">
+import BatchUpstreamModelSync from '@/components/account/BatchUpstreamModelSync.vue'
+import { RouterLink } from 'vue-router'
 import { ref, reactive, computed, onMounted, onUnmounted, toRaw, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
@@ -632,6 +644,7 @@ const showImportData = ref(false)
 const showExportDataDialog = ref(false)
 const includeProxyOnExport = ref(true)
 const showBulkEdit = ref(false)
+const showBatchModelSync = ref(false)
 const bulkEditTarget = ref<AccountBulkEditTarget | null>(null)
 const showTempUnsched = ref(false)
 const showDeleteDialog = ref(false)
@@ -1206,6 +1219,12 @@ const {
 })
 
 const selectingAllResults = ref(false)
+function quickMaintenanceFilter(kind: 'expired' | 'ungrouped' | 'all') {
+  params.status = kind === 'expired' ? 'billing_expired' : ''
+  params.group = kind === 'ungrouped' ? 'ungrouped' : ''
+  params.platform = ''; params.type = ''; params.search = ''; params.privacy_mode = ''
+  clearSelection(); void reload()
+}
 const selectedAllResultIDs = ref<Set<number> | null>(null)
 const selectionRequestVersion = ref(0)
 const allResultsSelected = computed(() => {

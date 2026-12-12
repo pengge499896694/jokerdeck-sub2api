@@ -23,6 +23,7 @@ func TestIsFingerprintedEmbeddedAssetPath(t *testing.T) {
 		{name: "nested_fingerprinted_asset", path: "assets/vendor/chunk-AbCd1234.js", want: true},
 		{name: "leading_slash_fingerprinted_asset", path: "/assets/index-AbCd1234.js", want: true},
 		{name: "canvas_fingerprinted_asset", path: "infinite-canvas/assets/index-AbCd1234.js", want: true},
+		{name: "canvas_v1_fingerprinted_asset", path: "infinite-canvas/v1/assets/index-AbCd1234.js", want: true},
 		{name: "leading_slash_canvas_fingerprinted_asset", path: "/infinite-canvas/assets/index-AbCd1234.js", want: true},
 		{name: "unhashed_asset", path: "assets/index.js", want: false},
 		{name: "short_suffix", path: "assets/index-abc123.js", want: false},

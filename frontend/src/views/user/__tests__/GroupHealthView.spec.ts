@@ -14,7 +14,7 @@ afterEach(() => { vi.useRealTimers() })
 
 describe('GroupHealthView', () => {
   it('shows tokens without any cost or account management controls', async () => {
-    mocks.get.mockResolvedValue({ checked_at: null, groups: [], usage: { input_tokens: 20, output_tokens: 5, cached_tokens: 0, requests: 1, reported_requests: 1, cost_usd: 9.99, priced_requests: 1 } })
+    mocks.get.mockResolvedValue({ checked_at: null, groups: [], last_usage: { input_tokens: 20, output_tokens: 5, cached_tokens: 0, requests: 1, reported_requests: 1, cost_usd: 9.99, priced_requests: 1 } })
     const wrapper = mount(GroupHealthView); await flushPromises()
     expect(wrapper.text()).toContain('25 token'); expect(wrapper.text()).not.toContain('USD'); expect(wrapper.text()).not.toContain('9.99')
     expect(wrapper.find('[data-testid="user-probe-token-total"]').exists()).toBe(true)
@@ -39,7 +39,7 @@ describe('GroupHealthView', () => {
     wrapper.unmount()
   })
   it('shows only summary cards and red/green model states without administrator controls or account details', async () => {
-    mocks.get.mockResolvedValue({ checked_at: '2026-12-10T07:00:00Z', groups: [{ id: 1, name: 'GPT group', total: 20, healthy: 10, checked: true, models: [{ model_id: 'gpt-6.2sol', status: 'available' }, { model_id: 'gpt-6.1-sol', status: 'unavailable' }], usage: { input_tokens: 10, output_tokens: 2, cached_tokens: 0, requests: 3, reported_requests: 1 }, accounts: [{ name: 'private-account', error: 'private-error' }], notification_error: 'private-smtp' }] })
+    mocks.get.mockResolvedValue({ checked_at: '2026-12-10T07:00:00Z', groups: [{ id: 1, name: 'GPT group', total: 20, healthy: 10, checked: true, models: [{ model_id: 'gpt-6.2sol', status: 'available' }, { model_id: 'gpt-6.1-sol', status: 'unavailable' }], last_usage: { input_tokens: 10, output_tokens: 2, cached_tokens: 0, requests: 3, reported_requests: 1 }, accounts: [{ name: 'private-account', error: 'private-error' }], notification_error: 'private-smtp' }] })
     const wrapper = mount(GroupHealthView); await flushPromises()
     expect(wrapper.findAll('[data-testid="health-group-card"]')).toHaveLength(1)
     expect(wrapper.get('[data-testid="health-account-count"]').text()).toContain('10')

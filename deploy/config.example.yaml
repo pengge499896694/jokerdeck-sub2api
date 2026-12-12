@@ -1225,7 +1225,7 @@ billing:
   # The first in-flight request of a user is always admitted (same as before).
   # Fails open when the estimate cannot be computed or Redis is unavailable.
   # 余额模式在途预留：准入时估算单请求费用，要求 缓存余额 - 在途预留合计 >= 估算；
-  # 用户无在途请求时始终放行（与旧行为一致）；估算失败/Redis 不可用时 fail-open。
+  # 首个及并发请求均须由余额覆盖；Redis 不可用时拒绝付费请求。
   inflight_reservation:
     enabled: true
     # Reservation TTL. Renewed every ttl/3 while the request is running; after the
@@ -1235,19 +1235,18 @@ billing:
     # 扣减余额缓存后释放，计费任务卡死时最多一个 TTL 后自动失效
     ttl_seconds: 900
     # Output tokens assumed when the request has no max_tokens
-    # 请求未携带 max_tokens 时假定的输出 token 数
+    # 未携带 max_tokens 时与 max_output_tokens 取较大值预留
     default_max_tokens: 8192
-    # Cap for estimated output / input tokens
-    # 估算输出 / 输入 token 上限
+    # Conservative output reservation when no client limit is provided.
+    # 未携带输出上限时的保守预留；显式请求上限和输入字节估算不截断
     max_output_tokens: 128000
     max_input_tokens: 200000
-    # Cap for a single reservation in USD (0 = no cap)
-    # 单请求预留金额上限（USD，0 为不设上限）
+    # 单请求费用准入上限（USD，超出时拒绝，0 为不设上限）
     max_reservation_usd: 0
     # When a request cannot be priced (no base / group / channel pricing for the
     # billing model), reject it instead of admitting it without reservation.
-    # 无法为请求定价（计费模型无基础/分组/渠道定价）时拒绝请求；默认 false 为放行不预留（节流告警日志）
-    fail_closed_on_unpriced: false
+    # 无法为付费请求定价时拒绝；false 显式保留旧的无预留放行行为
+    fail_closed_on_unpriced: true
 
 # =============================================================================
 # Turnstile Configuration

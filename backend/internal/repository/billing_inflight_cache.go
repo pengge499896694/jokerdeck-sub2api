@@ -14,7 +14,7 @@ import (
 //   - billing:inflight:{uid}      ZSET  member=requestID score=过期时间(ms)
 //   - billing:inflight_amt:{uid}  HASH  field=requestID value=预留金额(USD)
 //
-// 两个 key 使用同一 hash tag，保证 Redis Cluster 下 Lua 可同时访问。
+// 在途两个 key 共用 hash tag；原子准入同时读取现有余额缓存。
 const (
 	billingInflightKeyPrefix    = "billing:inflight:"
 	billingInflightAmtKeyPrefix = "billing:inflight_amt:"
@@ -40,11 +40,10 @@ func billingInflightScopeKeys(scope string) (string, string) {
 }
 
 var (
-	// KEYS: [1]=zset [2]=hash
+	// KEYS: [1]=zset [2]=hash [3]=balance
 	// ARGV: [1]=now_ms [2]=expire_at_ms [3]=member [4]=amount [5]=balance [6]=key_ttl_ms
 	// 返回 {allowed, inflight_sum(string), inflight_count}
-	// 规则：先清理已过期成员；若无在途预留则直接放行（与旧行为一致，外层已校验余额 > 阈值）；
-	// 否则要求 balance - sum(在途) >= amount。放行时登记预留。
+	// 每个请求（包括第一个）都要求 balance - sum(在途) >= amount。
 	reserveInflightBalanceScript = redis.NewScript(`
 		local now = tonumber(ARGV[1])
 		local expired = redis.call('ZRANGEBYSCORE', KEYS[1], '-inf', now)
@@ -60,7 +59,14 @@ var (
 		local count = redis.call('ZCARD', KEYS[1])
 		local amount = tonumber(ARGV[4])
 		local balance = tonumber(ARGV[5])
-		if count > 0 and (balance - sum) < amount then
+		local current = tonumber(redis.call('GET', KEYS[3]))
+		if current == nil then
+			return {-1, tostring(sum), count}
+		end
+		-- The caller may have read before another request settled and released
+		-- its reservation. Never admit against that now-stale higher balance.
+		balance = math.min(balance, current)
+		if (balance - sum) < amount then
 			return {0, tostring(sum), count}
 		end
 		redis.call('ZADD', KEYS[1], tonumber(ARGV[2]), ARGV[3])
@@ -131,7 +137,7 @@ func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64,
 	if ttlMs <= 0 {
 		ttlMs = 1
 	}
-	res, err := reserveInflightBalanceScript.Run(ctx, c.rdb, []string{zkey, hkey},
+	res, err := reserveInflightBalanceScript.Run(ctx, c.rdb, []string{zkey, hkey, billingBalanceKey(userID)},
 		now,
 		now+ttlMs,
 		requestID,
@@ -146,6 +152,9 @@ func (c *billingCache) ReserveInflightBalance(ctx context.Context, userID int64,
 		return false, 0, fmt.Errorf("unexpected inflight reservation reply: %v", res)
 	}
 	allowed, _ := res[0].(int64)
+	if allowed < 0 {
+		return false, 0, fmt.Errorf("inflight reservation balance cache unavailable")
+	}
 	var sum float64
 	if s, ok := res[1].(string); ok {
 		sum, _ = strconv.ParseFloat(s, 64)

@@ -62,31 +62,31 @@ func TestParseOpenAIResponsesIngressFields(t *testing.T) {
 	require.Equal(t, "low", dupParent.OutputConfigEffort)
 }
 
-func TestRequestMaxOutputTokensSinglePassPriority(t *testing.T) {
+func TestRequestMaxOutputTokensUsesConservativeMaximum(t *testing.T) {
 	tests := []struct {
 		name string
 		body string
 		want int
 	}{
 		{
-			name: "max_tokens wins even when last",
+			name: "different bounds use the largest even when max_tokens is last",
 			body: `{"generation_config":{"max_output_tokens":50},"generationConfig":{"maxOutputTokens":40},"max_output_tokens":30,"max_completion_tokens":20,"max_tokens":10}`,
-			want: 10,
+			want: 50,
 		},
 		{
-			name: "max_completion_tokens wins when max_tokens absent or non-positive",
+			name: "nonpositive bound does not hide a larger bound",
 			body: `{"max_tokens":0,"max_output_tokens":30,"max_completion_tokens":20}`,
-			want: 20,
-		},
-		{
-			name: "max_output_tokens wins over generationConfig",
-			body: `{"generationConfig":{"maxOutputTokens":40},"max_output_tokens":30}`,
 			want: 30,
 		},
 		{
-			name: "generationConfig camelCase wins over snake_case",
-			body: `{"generation_config":{"max_output_tokens":50},"generationConfig":{"maxOutputTokens":40}}`,
+			name: "generationConfig can supply the larger bound",
+			body: `{"generationConfig":{"maxOutputTokens":40},"max_output_tokens":30}`,
 			want: 40,
+		},
+		{
+			name: "camelCase and snake_case use larger bound",
+			body: `{"generation_config":{"max_output_tokens":50},"generationConfig":{"maxOutputTokens":40}}`,
+			want: 50,
 		},
 		{
 			name: "generation_config snake_case fallback",
@@ -101,7 +101,7 @@ func TestRequestMaxOutputTokensSinglePassPriority(t *testing.T) {
 		{
 			name: "duplicate parent keys keep scanning for nested maxOutputTokens",
 			body: `{"generationConfig":null,"generationConfig":{"maxOutputTokens":40},"generation_config":{"max_output_tokens":50}}`,
-			want: 40,
+			want: 50,
 		},
 		{
 			name: "duplicate snake_case parent keys keep scanning for nested max_output_tokens",

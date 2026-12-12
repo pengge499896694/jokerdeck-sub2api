@@ -331,7 +331,10 @@ func (s *BillingCacheService) GetUserBalance(ctx context.Context, userID int64) 
 			return nil, err
 		}
 
-		// 异步建立缓存
+		if initializer, ok := s.cache.(InflightBalanceInitializer); ok {
+			return initializer.InitializeUserBalance(loadCtx, userID, balance)
+		}
+		// Compatibility for caches without synchronous initialization.
 		_ = s.enqueueCacheWrite(cacheWriteTask{
 			kind:    cacheWriteSetBalance,
 			userID:  userID,

@@ -116,6 +116,7 @@ func RegisterUserRoutes(
 		{
 			groups.GET("/available", h.APIKey.GetAvailableGroups)
 			groups.GET("/health-monitor", h.AccountHealthMonitor.Overview)
+			groups.GET("/health-monitor/passive-records", h.AccountHealthMonitor.UserPassiveRecords)
 			groups.GET("/health-monitor/paid/quote", h.AccountHealthMonitor.QuotePaid)
 			groups.POST("/health-monitor/paid", h.AccountHealthMonitor.RunPaid)
 			groups.GET("/health-monitor/paid/:id", h.AccountHealthMonitor.PaidResult)
@@ -171,15 +172,10 @@ func RegisterUserRoutes(
 			redeem.GET("/history", h.Redeem.GetHistory)
 		}
 
-		xianyuRecharge := authenticated.Group("/xianyu-recharge-orders")
-		{
-			xianyuRecharge.POST("", h.XianyuRecharge.Create)
-			xianyuRecharge.GET("", h.XianyuRecharge.List)
-		}
 		rechargeTerms := authenticated.Group("/recharge-terms")
 		{
-			rechargeTerms.GET("", h.XianyuRecharge.TermsStatus)
-			rechargeTerms.POST("/accept", h.XianyuRecharge.AcceptTerms)
+			rechargeTerms.GET("", h.RechargeTerms.TermsStatus)
+			rechargeTerms.POST("/accept", h.RechargeTerms.AcceptTerms)
 		}
 
 		// 用户订阅

@@ -38,7 +38,7 @@ type AccountHealthMonitorConfig struct {
 }
 
 func DefaultAccountHealthMonitorConfig() AccountHealthMonitorConfig {
-	return AccountHealthMonitorConfig{Enabled: true, IntervalMinutes: 60, NightIntervalMinutes: 180, DailyBudgetLimit: 1, ProbeMode: "free_first", Concurrency: 10, TimeoutSeconds: 30, Recipient: "499896694@qq.com", NotificationGroupIDs: []int64{}, Passive: DefaultPassiveHealthConfig()}
+	return AccountHealthMonitorConfig{Enabled: false, IntervalMinutes: 60, NightIntervalMinutes: 180, DailyBudgetLimit: 1, ProbeMode: "free_first", Concurrency: 10, TimeoutSeconds: 30, Recipient: "499896694@qq.com", NotificationGroupIDs: []int64{}, Passive: DefaultPassiveHealthConfig()}
 }
 
 func validateHealthMonitorConfig(c AccountHealthMonitorConfig) error {
@@ -137,6 +137,7 @@ type AccountHealthMonitorView struct {
 // All replicas coordinate scans through a durable leader lock. State lives in
 // settings and model isolation lives in account Extra; neither requires a migration.
 type AccountHealthMonitorService struct {
+	userPassive         UserPassiveRecordStore
 	payments            HealthProbePaymentRepository
 	invalidateBalance   func(context.Context, int64) error
 	freeProbe           func(context.Context, *Account) (string, string)
@@ -155,7 +156,7 @@ type AccountHealthMonitorService struct {
 	mu                  sync.Mutex
 	busy                bool
 	cancel              context.CancelFunc
-	cancelPaid          bool
+	cancelAutomatic     bool
 	lifecycleCtx        context.Context
 	stop                context.CancelFunc
 	done                chan struct{}
@@ -303,7 +304,7 @@ func (s *AccountHealthMonitorService) Configure(ctx context.Context, config Acco
 	}
 	if !config.Enabled {
 		s.mu.Lock()
-		if s.cancel != nil && !s.cancelPaid {
+		if s.cancel != nil && s.cancelAutomatic {
 			s.cancel()
 		}
 		s.mu.Unlock()
@@ -394,11 +395,7 @@ func (s *AccountHealthMonitorService) RunFreeNow(ctx context.Context) error {
 	return s.startScan(ctx, true, 0, nil, true)
 }
 func (s *AccountHealthMonitorService) RunConfiguredNow(ctx context.Context) error {
-	c, _, err := s.read(ctx)
-	if err != nil {
-		return err
-	}
-	return s.startScan(ctx, true, 0, nil, c.ProbeMode == "free_first")
+	return s.RunNow(ctx)
 }
 
 func (s *AccountHealthMonitorService) RunGroup(ctx context.Context, id int64) error {
@@ -454,7 +451,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 		release()
 		return err
 	}
-	if !config.Enabled && paid == nil {
+	if !config.Enabled && paid == nil && !manual {
 		release()
 		return infraerrors.BadRequest("HEALTH_MONITOR_DISABLED", "enable automatic checks before starting a scan")
 	}
@@ -468,7 +465,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 	now := time.Now().UTC()
 	next := now.Add(healthMonitorMaxDuration + time.Minute)
 	daily := currentHealthMonitorBudget(config, previous, now)
-	if paid == nil && !forceFree && (manual || config.ProbeMode != "free_first") && config.DailyBudgetLimit > 0 && daily.Used >= config.DailyBudgetLimit {
+	if paid == nil && !manual && !forceFree && config.ProbeMode != "free_first" && config.DailyBudgetLimit > 0 && daily.Used >= config.DailyBudgetLimit {
 		release()
 		return infraerrors.BadRequest("HEALTH_MONITOR_BUDGET_EXHAUSTED", "daily probe budget exhausted; free checks remain available in free_first mode")
 	}
@@ -545,7 +542,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 		return err
 	}
 	runCtx, cancel := context.WithTimeout(s.lifecycleCtx, healthMonitorMaxDuration)
-	budget := &healthProbeBudget{limit: config.DailyBudgetLimit, used: daily.Used, actual: daily.ActualCost, unreported: daily.UnreportedRequests, pricing: s.pricing}
+	budget := &healthProbeBudget{ignoreLimit: manual && paid == nil && !forceFree, limit: config.DailyBudgetLimit, used: daily.Used, actual: daily.ActualCost, unreported: daily.UnreportedRequests, pricing: s.pricing}
 	if paid != nil {
 		budget = &healthProbeBudget{limit: paid.payment.Reserved / healthProbeFeeMultiplier, pricing: s.pricing}
 		runCtx = context.WithValue(runCtx, healthPaidContextKey{}, paid)
@@ -556,7 +553,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 	}
 	s.mu.Lock()
 	s.cancel = cancel
-	s.cancelPaid = paid != nil
+	s.cancelAutomatic = !manual && paid == nil
 	s.mu.Unlock()
 	started = true
 	logger.LegacyPrintf("service.account_health_monitor", "scan started at %s (manual=%t)", now.Format(time.RFC3339), manual)
@@ -911,10 +908,10 @@ func (s *AccountHealthMonitorService) scanSelected(ctx context.Context, config A
 		if report.NotifiedAt != nil {
 			continue
 		}
-		// Recheck both the switch and selected groups immediately before sending:
+		// Recheck selected groups immediately before sending:
 		// an administrator may remove a group while its probes are running.
 		latest, _, err := s.read(ctx)
-		if err != nil || !latest.Enabled || !latest.notifiesGroup(group.ID) {
+		if err != nil || !latest.notifiesGroup(group.ID) {
 			continue
 		}
 		active, activeErr := s.groups.ListActive(ctx)
@@ -928,8 +925,8 @@ func (s *AccountHealthMonitorService) scanSelected(ctx context.Context, config A
 			continue
 		}
 		body := fmt.Sprintf("<h2>分组无可用健康账号</h2><p>分组：%s（ID %d）</p><p>账号总数：%d；可用健康账号：0。</p><p>已验证每个账号的候选模型，失败模型已隔离；全部失败的账号已停止调度。请登录管理端的自动分组巡检查看结果。</p>", html.EscapeString(group.Name), group.ID, report.Total)
-		if err := s.send(ctx, latest.Recipient, "Sub2API 分组不可用告警", body); err != nil {
-			report.NotificationError = truncateHealthSweepMessage(err.Error())
+		if err := s.sendRecordedHealthEmail(ctx, latest.Recipient, "Sub2API 分组不可用告警", body, "group_alert"); err != nil {
+			report.NotificationError = s.safeHealthEmailError(ctx, err)
 			continue
 		}
 		notified := time.Now().UTC()

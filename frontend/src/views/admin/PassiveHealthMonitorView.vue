@@ -45,6 +45,7 @@
         </details>
         <button data-testid="passive-save" type="submit" class="btn btn-primary" :disabled="saving">{{ t('common.save') }}</button>
       </form>
+      <HealthEmailRecords :refresh-key="emailRefreshKey" />
       <section class="card space-y-4 p-5">
         <div class="flex flex-wrap gap-2">
           <button v-for="tab in (['events', 'samples'] as const)" :key="tab" :data-testid="`passive-tab-${tab}`" class="btn" :class="kind === tab ? 'btn-primary' : 'btn-secondary'" @click="changeKind(tab)">{{ t(`admin.accounts.healthMonitor.recordKinds.${tab}`) }}</button>
@@ -86,6 +87,8 @@
 </template>
 
 <script setup lang="ts">
+import HealthEmailRecords from '@/components/health/HealthEmailRecords.vue'
+import { poolError } from '@/utils/accountPool'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
@@ -99,6 +102,7 @@ const groups = ref<{ id: number; name: string }[]>([])
 const kind = ref<'events' | 'samples'>('events'), event = ref(''), model = ref('')
 const groupId = ref(0), accountId = ref<number | ''>(''), page = ref(1)
 const loading = ref(false), saving = ref(false), error = ref(''), notice = ref(''), sendingEmail = ref(false)
+const emailRefreshKey = ref(0)
 const emailSubject = ref(t('admin.accounts.healthMonitor.defaultEmailSubject')), emailBody = ref(t('admin.accounts.healthMonitor.defaultEmailBody'))
 const formatDate = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 const today = new Date(), firstDay = new Date(today)
@@ -118,7 +122,7 @@ const fields: { key: Exclude<keyof PassiveHealthConfig, 'enabled'>; label: strin
 const controller = new AbortController()
 let timer: ReturnType<typeof setInterval> | undefined
 let reloadPending = false
-const message = (err: unknown) => err instanceof Error ? err.message : String(err)
+const message = poolError
 const date = (value: string) => new Date(value).toLocaleString(locale.value)
 async function load() {
   if (loading.value) { reloadPending = true; return }
@@ -147,10 +151,10 @@ async function save() {
 }
 async function testEmail() {
   if (!draft.value || sendingEmail.value) return
-  sendingEmail.value = true; notice.value = ''
+  sendingEmail.value = true; notice.value = ''; error.value = ''
   try { await sendHealthMonitorTestEmail({ recipient: draft.value.recipient, subject: emailSubject.value, body: emailBody.value }); notice.value = t('admin.accounts.healthMonitor.emailSent') }
   catch (err) { error.value = message(err) }
-  finally { sendingEmail.value = false }
+  finally { sendingEmail.value = false; emailRefreshKey.value++ }
 }
 onMounted(() => {
   void load()

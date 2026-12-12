@@ -1281,6 +1281,10 @@ export async function fetchImageModels(
         .filter((model) => Boolean(model.id))
         .sort((a, b) => a.id.localeCompare(b.id));
     }
+    const catalogUrl = new URL(buildApiUrl(config.baseUrl, "/models"), window.location.origin);
+    if (catalogUrl.origin === window.location.origin && catalogUrl.pathname === "/v1/models") {
+      catalogUrl.searchParams.set("include_unavailable", "true");
+    }
     const response = await axios.get<{
       data?: Array<{
         id?: string;
@@ -1288,7 +1292,7 @@ export async function fetchImageModels(
         displayName?: string;
       }>;
       error?: { message?: string };
-    }>(buildApiUrl(config.baseUrl, "/models"), {
+    }>(catalogUrl.href, {
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
       },

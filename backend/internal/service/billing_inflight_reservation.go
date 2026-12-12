@@ -10,20 +10,27 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
 	"github.com/google/uuid"
 )
 
 // InflightBalanceReservationCache 余额在途预留的缓存能力（可选）。
-// BillingCache 的 Redis 实现同时实现此接口；未实现时在途预留自动关闭（fail-open）。
+// BillingCache 的 Redis 实现同时实现此接口；启用预留而缓存不可用时拒绝付费请求。
 type InflightBalanceReservationCache interface {
-	// ReserveInflightBalance 原子地：清理过期预留；若用户已有在途预留且
+	// ReserveInflightBalance 原子地：清理过期预留；若
 	// balance - sum(在途) < amount 则拒绝；否则登记 requestID 的预留（ttl 后自动失效）。
 	// 返回是否放行以及登记前的在途合计。
 	ReserveInflightBalance(ctx context.Context, userID int64, requestID string, amount, balance float64, ttl time.Duration) (bool, float64, error)
 	// ReleaseInflightBalance 释放 requestID 的预留（幂等）。
 	ReleaseInflightBalance(ctx context.Context, userID int64, requestID string) error
+}
+
+// InflightBalanceInitializer fills a cache miss synchronously without replacing
+// a newer balance established by another request or billing settlement.
+type InflightBalanceInitializer interface {
+	InitializeUserBalance(ctx context.Context, userID int64, balance float64) (float64, error)
 }
 
 // InflightScopeReservationCache 订阅 / API Key 维度在途预留的缓存能力（可选），用于扣费前即可确定金额的费用；
@@ -43,13 +50,12 @@ type InflightBalanceReservationRenewer interface {
 }
 
 const (
-	defaultInflightReservationTTL      = 15 * time.Minute
-	defaultInflightDefaultMaxTokens    = 8192
-	inflightReservationReleaseTimeout  = 2 * time.Second
-	inflightReservationReserveTimeout  = 2 * time.Second
-	inflightReservationRenewTimeout    = 2 * time.Second
-	inflightInputBytesPerTokenEstimate = 4
-	inflightUnpricedLogInterval        = time.Minute
+	defaultInflightReservationTTL     = 15 * time.Minute
+	defaultInflightDefaultMaxTokens   = 8192
+	inflightReservationReleaseTimeout = 2 * time.Second
+	inflightReservationReserveTimeout = 2 * time.Second
+	inflightReservationRenewTimeout   = 2 * time.Second
+	inflightUnpricedLogInterval       = time.Minute
 )
 
 // InflightReservation 一次请求的在途预留句柄。
@@ -250,9 +256,8 @@ func (s *BillingCacheService) ReserveInflightBalance(ctx context.Context, user *
 // 必须在 CheckBillingEligibility 通过后调用。返回的句柄可能为 nil（未预留）；
 // 调用方须在 handler 结束时调用 HandlerDone（nil 安全）。
 //
-// 以下情况直接放行且不登记预留（fail-open，保持旧行为）：
-// 开关关闭 / 简易模式 / 订阅模式 / estimate <= 0 / 缓存不支持 / 余额读取失败 / Redis 执行失败。
-// 仅当 Redis 明确判定 缓存余额 - 在途合计 < estimate（且已有在途请求）时返回 ErrInsufficientBalance。
+// 开关关闭 / 简易模式 / 订阅模式 / 免费请求不登记余额预留。
+// 付费请求预留失败时拒绝；余额不足覆盖本次费用时返回 ErrInsufficientBalance。
 func (s *BillingCacheService) ReserveInflight(ctx context.Context, user *User, group *Group, subscription *UserSubscription, estimate float64) (*InflightReservation, error) {
 	return s.reserveInflight(ctx, user, group, subscription, estimate, true, true)
 }
@@ -306,20 +311,27 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 		return nil, nil
 	}
 	if capped && cfg.MaxReservationUSD > 0 && estimate > cfg.MaxReservationUSD {
-		estimate = cfg.MaxReservationUSD
+		// Never shrink a reservation below the estimated upstream cost.
+		return nil, ErrInsufficientBalance
 	}
-	if estimate <= 0 || math.IsNaN(estimate) || math.IsInf(estimate, 0) {
+	if estimate == 0 {
 		return nil, nil
+	}
+	if estimate < 0 || math.IsNaN(estimate) || math.IsInf(estimate, 0) {
+		return nil, ErrBillingServiceUnavailable
 	}
 	rc, ok := s.cache.(InflightBalanceReservationCache)
 	if !ok || rc == nil {
-		return nil, nil
+		return nil, ErrBillingServiceUnavailable
 	}
 
 	balance, err := s.GetUserBalance(ctx, user.ID)
 	if err != nil {
-		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation balance read failed for user %d (fail-open): %v", user.ID, err)
-		return nil, nil
+		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation balance read failed for user %d (request rejected): %v", user.ID, err)
+		return nil, ErrBillingServiceUnavailable.WithCause(err)
+	}
+	if math.IsNaN(balance) || math.IsInf(balance, 0) {
+		return nil, ErrBillingServiceUnavailable
 	}
 
 	ttl := defaultInflightReservationTTL
@@ -331,8 +343,8 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 	allowed, inflight, err := rc.ReserveInflightBalance(reserveCtx, user.ID, requestID, estimate, balance, ttl)
 	cancel()
 	if err != nil {
-		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation failed for user %d (fail-open): %v", user.ID, err)
-		return nil, nil
+		logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation failed for user %d (request rejected): %v", user.ID, err)
+		return nil, ErrBillingServiceUnavailable.WithCause(err)
 	}
 	if !allowed {
 		logger.LegacyPrintf("service.billing_cache", "inflight reservation rejected: user=%d balance=%.6f inflight=%.6f estimate=%.6f", user.ID, balance, inflight, estimate)
@@ -350,6 +362,32 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 // ============================================
 // 费用估算
 // ============================================
+
+var ErrInflightModelNotFound = infraerrors.NotFound("INFLIGHT_MODEL_NOT_FOUND", "模型在当前分组下不存在")
+
+// Pricing failure alone never proves a model is missing. Use routing's mapping
+// and pool scope to diagnose the unpriced path without an upstream request.
+func (s *GatewayService) InflightModelMissing(ctx context.Context, apiKey *APIKey, model string) bool {
+	if s == nil || apiKey == nil || apiKey.Group == nil || model == "" {
+		return false
+	}
+	platform := apiKey.Group.Platform
+	if resolved, ok := ResolvedTargetPlatformFromContext(ctx); ok {
+		platform = resolved
+	}
+	if platform == PlatformComposite && !GenericCompositePoolActive(ctx) {
+		return false
+	}
+	d := s.inflightEstimateDeps()
+	if d.resolveMapping != nil && apiKey.GroupID != nil {
+		mapping := d.resolveMapping(ctx, *apiKey.GroupID, model)
+		if mapping.MappedModel != "" {
+			model = mapping.MappedModel
+		}
+	}
+	result := s.DiagnoseModelAvailabilityForPlatform(ctx, apiKey.GroupID, model, platform)
+	return result.HasAccountsInPool && !result.HasModelSupport
+}
 
 // InflightEstimateKind 估算口径。
 type InflightEstimateKind int
@@ -369,10 +407,12 @@ const (
 
 // InflightEstimateRequest 单请求估算输入。
 type InflightEstimateRequest struct {
-	Model     string
-	BodyBytes int
-	MaxTokens int
-	Kind      InflightEstimateKind
+	ServiceTier     string
+	ReasoningEffort string
+	Model           string
+	BodyBytes       int
+	MaxTokens       int
+	Kind            InflightEstimateKind
 	// Units 按次/按张数量（<=0 视为 1）。
 	Units int
 	// SearchCalls 叠加的搜索次数（按分组 search_price_per_1k 计）。
@@ -459,7 +499,7 @@ func logInflightUnpriced(model string, groupID *int64) {
 	if groupID != nil {
 		gid = *groupID
 	}
-	logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation cannot price model=%q group=%d; request admitted without reservation (fail-open, throttled log)", model, gid)
+	logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation cannot price model=%q group=%d; admission follows fail_closed_on_unpriced configuration", model, gid)
 }
 
 // inflightBillingModelCandidates 与计费路径一致地挑选计费模型：
@@ -503,22 +543,17 @@ func (d inflightEstimateDeps) rates(ctx context.Context, apiKey *APIKey) (text, 
 }
 
 func tokenCounts(cfg config.InflightReservationConfig, bodyBytes, maxTokens int) (int, int) {
-	inputTokens := 0
-	if bodyBytes > 0 {
-		inputTokens = bodyBytes / inflightInputBytesPerTokenEstimate
-	}
-	if cfg.MaxInputTokens > 0 && inputTokens > cfg.MaxInputTokens {
-		inputTokens = cfg.MaxInputTokens
-	}
+	// Bytes provide a conservative text bound across Chinese, code and other
+	// dense inputs. An estimate cap must not silently make a large request cheap.
+	inputTokens := max(0, bodyBytes)
 	outputTokens := maxTokens
 	if outputTokens <= 0 {
-		outputTokens = cfg.DefaultMaxTokens
+		// With no client limit, reserve the configured maximum, since merely
+		// estimating a default does not restrict the upstream's actual output.
+		outputTokens = max(cfg.DefaultMaxTokens, cfg.MaxOutputTokens)
 		if outputTokens <= 0 {
 			outputTokens = defaultInflightDefaultMaxTokens
 		}
-	}
-	if cfg.MaxOutputTokens > 0 && outputTokens > cfg.MaxOutputTokens {
-		outputTokens = cfg.MaxOutputTokens
 	}
 	return inputTokens, outputTokens
 }
@@ -567,7 +602,26 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 		if pricing == nil {
 			return 0
 		}
-		return (float64(inputTokens)*pricing.InputPricePerToken + float64(outputTokens)*pricing.OutputPricePerToken) * textRate
+		inputPrice := math.Max(math.Max(pricing.InputPricePerToken, pricing.CacheCreationPricePerToken), math.Max(pricing.CacheCreation1hPrice, pricing.CacheReadPricePerToken))
+		outputPrice := pricing.OutputPricePerToken
+		if usePriorityServiceTierPricing(req.ServiceTier, pricing) {
+			inputPrice = math.Max(math.Max(inputPrice, pricing.InputPricePerTokenPriority), math.Max(pricing.CacheCreationPricePerTokenPriority, pricing.CacheReadPricePerTokenPriority))
+			outputPrice = math.Max(outputPrice, pricing.OutputPricePerTokenPriority)
+		} else {
+			multiplier := math.Max(1., configuredServiceTierMultiplier(req.ServiceTier, pricing))
+			inputPrice *= multiplier
+			outputPrice *= multiplier
+		}
+		if pricing.CacheCreation12hPricePerToken != nil {
+			inputPrice = math.Max(inputPrice, *pricing.CacheCreation12hPricePerToken)
+		}
+		if inputTokens >= pricing.LongContextInputThreshold && pricing.LongContextInputThreshold > 0 {
+			inputPrice *= math.Max(1., pricing.LongContextInputMultiplier)
+			outputPrice *= math.Max(1., pricing.LongContextOutputMultiplier)
+		}
+		multiplier := math.Max(1., reasoningEffortBillingMultiplier(req.ReasoningEffort, pricing.ReasoningEffortMultipliers))
+		multiplier *= math.Max(1., resolvedChannelTimeMultiplier(resolved, timezone.Now()))
+		return (float64(inputTokens)*inputPrice + float64(outputTokens)*outputPrice) * float64(units) * textRate * multiplier
 	}
 
 	var cost float64
@@ -709,8 +763,8 @@ func (d inflightEstimateDeps) estimateForContext(ctx context.Context, apiKey *AP
 
 // EstimateInflightReservationCost 仅用基础定价的简化估算（保留给无 resolver 的调用方/测试）。
 //
-//	input_tokens  = min(bodyBytes / 4, max_input_tokens)
-//	output_tokens = min(max_tokens 或 default_max_tokens, max_output_tokens)
+//	input_tokens  = bodyBytes（文本字节上界）
+//	output_tokens = max_tokens 或 max(default_max_tokens, max_output_tokens)
 //	cost = (input_tokens × 输入单价 + output_tokens × 输出单价) × rateMultiplier
 //
 // 无法取得定价时返回 (0, false)，调用方应 fail-open。

@@ -305,6 +305,12 @@ func persistAccountHealthModels(ctx context.Context, repo AccountRepository, acc
 		if result.Healthy {
 			delete(blocked, key)
 		} else {
+			// A synthetic media probe can fail because its protocol or time budget
+			// differs from a real generation. Keep that evidence informational.
+			if healthProbeMediaModel(result.ModelID) && result.Source != "real_request" {
+				delete(targets, targetKey)
+				continue
+			}
 			blocked[key] = result.ModelID
 		}
 	}

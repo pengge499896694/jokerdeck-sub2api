@@ -1885,9 +1885,12 @@ func TestOpenAIGatewayService_APIKeyPassthrough_PoolModeAuthErrorsTriggerFailove
 			c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", bytes.NewReader(nil))
 
 			upstreamBody := `{"error":{"message":"upstream credential rejected"}}`
+			accountRepo := &openAIAuthPolicyAccountRepo{}
+			rateLimitSvc := NewRateLimitService(accountRepo, nil, &config.Config{}, nil, nil)
+			rateLimitSvc.SetOpenAI403CounterCache(&openAIAuthPolicy403Counter{counts: []int64{1}})
 			svc := &OpenAIGatewayService{
 				cfg:              &config.Config{Gateway: config.GatewayConfig{ForceCodexCLI: false}},
-				rateLimitService: NewRateLimitService(transientCooldownAccountRepo{}, nil, &config.Config{}, nil, nil),
+				rateLimitService: rateLimitSvc,
 				httpUpstream: &httpUpstreamRecorder{resp: &http.Response{
 					StatusCode: tt.statusCode,
 					Header:     http.Header{"Content-Type": []string{"application/json"}},
@@ -1913,7 +1916,13 @@ func TestOpenAIGatewayService_APIKeyPassthrough_PoolModeAuthErrorsTriggerFailove
 			var failoverErr *UpstreamFailoverError
 			require.ErrorAs(t, err, &failoverErr)
 			require.Equal(t, tt.statusCode, failoverErr.StatusCode)
-			require.True(t, failoverErr.RetryableOnSameAccount)
+			require.Equal(t, tt.statusCode != http.StatusForbidden, failoverErr.RetryableOnSameAccount)
+			if tt.statusCode == http.StatusForbidden {
+				require.Equal(t, 1, accountRepo.tempCalls, "403 must pause the account before switching")
+			} else {
+				require.Zero(t, accountRepo.tempCalls)
+			}
+			require.Zero(t, accountRepo.setErrorCalls, "the first 403 must use a temporary cooldown")
 			require.False(t, c.Writer.Written(), "pool-mode auth failure must fail over before committing a response")
 			require.False(t, IsResponseCommitted(c))
 		})

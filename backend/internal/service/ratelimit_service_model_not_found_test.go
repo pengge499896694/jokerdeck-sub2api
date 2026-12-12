@@ -550,7 +550,7 @@ func TestRateLimitService_HandleUpstreamError_ModelNotFoundImageModelStillCoolsD
 	require.Equal(t, upstreamModelNotFoundReason, repo.modelRateLimitCalls[0].reason)
 }
 
-func TestRateLimitService_HandleUpstreamModelNotFound_PoolModeFailsOverWithoutModelRateLimit(t *testing.T) {
+func TestRateLimitService_HandleUpstreamModelNotFound_PoolModeRemembersMissingModel(t *testing.T) {
 	repo := &modelNotFoundAccountRepoStub{}
 	svc := &RateLimitService{accountRepo: repo}
 	account := openAIModelNotFoundTempAccount()
@@ -566,7 +566,10 @@ func TestRateLimitService_HandleUpstreamModelNotFound_PoolModeFailsOverWithoutMo
 
 	require.True(t, handled, "a pool-mode model-not-found must still fail the attempt over")
 	require.Zero(t, repo.tempCalls)
-	require.Empty(t, repo.modelRateLimitCalls)
+	require.Len(t, repo.modelRateLimitCalls, 1)
+	require.Equal(t, upstreamModelNotFoundReason, repo.modelRateLimitCalls[0].reason)
+	require.Positive(t, account.GetModelRateLimitRemainingTime("gpt-5.4"))
+	require.Zero(t, account.GetModelRateLimitRemainingTime("gpt-6-luna"), "other models remain available")
 }
 
 func TestRateLimitService_HandleUpstreamModelNotFound_PoolModeHonorsExplicitTempUnschedRule(t *testing.T) {
@@ -588,7 +591,7 @@ func TestRateLimitService_HandleUpstreamModelNotFound_PoolModeHonorsExplicitTemp
 	require.NotEqual(t, upstreamModelNotFoundReason, repo.modelRateLimitCalls[0].reason, "the default 30-minute cooldown must not be written")
 }
 
-func TestRateLimitService_HandleUpstreamModelNotFound_PoolMode401FailsOverWithoutModelRateLimit(t *testing.T) {
+func TestRateLimitService_HandleUpstreamModelNotFound_PoolMode401HonorsExplicitModelRule(t *testing.T) {
 	repo := &modelNotFoundAccountRepoStub{}
 	svc := &RateLimitService{accountRepo: repo}
 	account := openAIModelNotFoundTempAccount()
@@ -604,7 +607,7 @@ func TestRateLimitService_HandleUpstreamModelNotFound_PoolMode401FailsOverWithou
 
 	require.True(t, handled)
 	require.Zero(t, repo.tempCalls)
-	require.Empty(t, repo.modelRateLimitCalls)
+	require.Len(t, repo.modelRateLimitCalls, 1)
 }
 
 func TestOpenAIAccountUpstreamError_PoolModeModelNotFoundStillFailsOver(t *testing.T) {
@@ -628,7 +631,7 @@ func TestOpenAIAccountUpstreamError_PoolModeModelNotFoundStillFailsOver(t *testi
 	)
 
 	require.True(t, shouldFailover, "the pool account cannot serve this model now; the request must move to another account")
-	require.Zero(t, repo.setModelRateLimitCalls)
+	require.Equal(t, 1, repo.setModelRateLimitCalls)
 	require.Zero(t, repo.setRateLimitedCalls)
 	require.False(t, svc.isOpenAIAccountRuntimeBlocked(account))
 }

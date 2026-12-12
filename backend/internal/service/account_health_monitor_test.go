@@ -39,6 +39,22 @@ func (r *monitorSettings) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
+func (r *monitorSettings) GetAll(context.Context) (map[string]string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make(map[string]string, len(r.values))
+	for key, value := range r.values {
+		out[key] = value
+	}
+	return out, nil
+}
+func (r *monitorSettings) Delete(_ context.Context, key string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.values, key)
+	return nil
+}
+
 type monitorGroups struct {
 	GroupRepository
 	groups []Group
@@ -133,7 +149,10 @@ func (r *monitorAccounts) ClearError(_ context.Context, id int64) error {
 
 func newTestMonitor() (*AccountHealthMonitorService, *monitorAccounts) {
 	r := &monitorAccounts{accounts: map[int64]Account{1: {ID: 1, Name: "account-a", Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Schedulable: true, Status: StatusActive, Extra: map[string]any{}, Credentials: map[string]any{"model_mapping": map[string]any{"gpt-6.1-sol": "gpt-6.1-sol", "gpt-6.2sol": "gpt-6.2sol"}}}}, groups: map[int64][]int64{1: {1}}}
-	s := NewAccountHealthMonitorService(&monitorSettings{values: map[string]string{}}, &monitorGroups{groups: []Group{{ID: 1, Name: "group", Status: StatusActive}}}, r, nil, nil, nil, nil)
+	config := DefaultAccountHealthMonitorConfig()
+	config.Enabled = true
+	raw, _ := json.Marshal(config)
+	s := NewAccountHealthMonitorService(&monitorSettings{values: map[string]string{healthMonitorConfigKey: string(raw)}}, &monitorGroups{groups: []Group{{ID: 1, Name: "group", Status: StatusActive}}}, r, nil, nil, nil, nil)
 	s.discover = func(context.Context, *Account) ([]string, error) { return []string{"gpt-6.1-sol", "gpt-6.2sol"}, nil }
 	s.pricing = testHealthMonitorPricing()
 	s.send = func(context.Context, string, string, string) error { return nil }
@@ -333,7 +352,9 @@ func TestAccountHealthMonitorSettingsAndSingleFlight(t *testing.T) {
 	s, _ := newTestMonitor()
 	view, err := s.Get(context.Background())
 	require.NoError(t, err)
-	require.Equal(t, DefaultAccountHealthMonitorConfig(), view.Config)
+	expected := DefaultAccountHealthMonitorConfig()
+	expected.Enabled = true
+	require.Equal(t, expected, view.Config)
 	invalid := view.Config
 	invalid.IntervalMinutes = 1
 	_, err = s.Configure(context.Background(), invalid)
@@ -367,6 +388,10 @@ func TestAccountHealthMonitorSettingsAndSingleFlight(t *testing.T) {
 	config.Enabled = false
 	_, err = s.Configure(context.Background(), config)
 	require.NoError(t, err)
+	stillRunning, err := s.Get(context.Background())
+	require.NoError(t, err)
+	require.True(t, stillRunning.State.Running, "automatic switch must not cancel a manual request")
+	s.stop()
 	require.Eventually(t, func() bool { v, err := s.Get(context.Background()); return err == nil && !v.State.Running }, time.Second, 5*time.Millisecond)
 	require.Error(t, s.RunNow(context.Background()))
 }

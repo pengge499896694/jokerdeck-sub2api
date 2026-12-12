@@ -94,7 +94,7 @@ func (s *OpenAIGatewayService) DiagnoseModelAvailabilityForPlatform(
 			} else {
 				supported = accounts[i].IsModelSupported(requestedModel)
 			}
-			if supported {
+			if supported && !accountHasUpstreamMissingModelCooldown(ctx, &accounts[i], requestedModel) {
 				diag.HasModelSupport = true
 				if remaining := accountCooldownRemaining(ctx, &accounts[i], requestedModel); remaining > 0 {
 					if earliestRecovery == 0 || remaining < earliestRecovery {

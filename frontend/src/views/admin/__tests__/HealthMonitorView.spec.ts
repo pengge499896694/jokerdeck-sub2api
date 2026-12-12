@@ -35,7 +35,7 @@ describe('HealthMonitorView', () => {
     await wrapper.get('form').trigger('submit'); await flushPromises()
     expect(mocks.configure).toHaveBeenLastCalledWith({ ...initial.config, enabled: false, interval_minutes: 90, night_interval_minutes: 180 })
     expect(wrapper.find('[data-testid="monitor-passive-floor"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="monitor-run"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="monitor-run"]').attributes('disabled')).toBeUndefined()
     wrapper.unmount()
   })
   it('links the separate passive monitor and displays the next scheduled scan', async () => {
@@ -75,7 +75,7 @@ describe('HealthMonitorView', () => {
     wrapper.unmount()
   })
   it('shows live progress and token/cost summaries', async () => {
-    mocks.get.mockResolvedValue({ ...initial, usage: { input_tokens: 100, output_tokens: 20, cached_tokens: 10, requests: 3, reported_requests: 2, cost_usd: 0.123, priced_requests: 2 }, state: { ...initial.state, running: true, progress: { total: 10, completed: 4 } } })
+    mocks.get.mockResolvedValue({ ...initial, usage: { input_tokens: 100, output_tokens: 20, cached_tokens: 10, requests: 3, reported_requests: 2, cost_usd: 0.123, priced_requests: 2 }, state: { ...initial.state, running: true, last_usage: { input_tokens: 100, output_tokens: 20, cached_tokens: 10, requests: 3, reported_requests: 2, cost_usd: 0.123, priced_requests: 2 }, progress: { total: 10, completed: 4 } } })
     const wrapper = mount(HealthMonitorView); await flushPromises()
     expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('4')
     expect(wrapper.text()).toContain('120 token'); expect(wrapper.text()).toContain('$0.123000 USD')

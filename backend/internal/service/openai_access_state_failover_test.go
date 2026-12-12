@@ -58,7 +58,7 @@ func (*openAIAuthPolicy403Counter) ResetOpenAI403Count(context.Context, int64) e
 }
 
 func TestOpenAITransientGatewayStatusesGetBoundedSameAccountRetryBudget(t *testing.T) {
-	for _, status := range []int{http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout} {
+	for _, status := range []int{http.StatusBadGateway, http.StatusGatewayTimeout} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			err := newOpenAIUpstreamFailoverError(status, nil, nil, "temporary upstream failure", false)
 			require.True(t, err.RetryableOnSameAccount)
@@ -69,6 +69,10 @@ func TestOpenAITransientGatewayStatusesGetBoundedSameAccountRetryBudget(t *testi
 
 	err := newOpenAIUpstreamFailoverError(http.StatusUnauthorized, nil, nil, "invalid credentials", false)
 	require.False(t, err.ForceSameAccountRetry)
+	err = newOpenAIUpstreamFailoverError(http.StatusServiceUnavailable, nil, nil, "temporary upstream failure", true)
+	require.False(t, err.RetryableOnSameAccount, "503 must immediately switch away from the unavailable account")
+	require.False(t, err.ForceSameAccountRetry)
+	require.Zero(t, err.SameAccountRetryMax)
 }
 
 func TestOpenAIUpstreamAccessStateClassification(t *testing.T) {

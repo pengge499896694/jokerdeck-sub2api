@@ -8,6 +8,7 @@
         </div>
         <button class="btn btn-secondary" :disabled="loading" @click="load">{{ t('common.refresh') }}</button>
       </div>
+      <HealthFeatureGuide />
       <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 dark:text-dark-300">
         <div class="flex flex-wrap gap-4">
           <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500" />{{ t('admin.accounts.healthMonitor.modelStates.available') }}</span>
@@ -23,11 +24,12 @@
         <span>{{ t('admin.accounts.healthMonitor.lastStarted') }}: {{ date(view.started_at) }}</span>
       </div>
       <p v-if="view?.running" role="status" class="text-sm text-emerald-700 dark:text-emerald-400">{{ t('admin.accounts.healthMonitor.runningHint') }}</p>
-      <p v-if="view?.usage" data-testid="user-probe-token-total" class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.cumulativeUsage') }} · {{ ((view.usage.input_tokens || 0) + (view.usage.output_tokens || 0)).toLocaleString(locale) }} token</p>
+      <p v-if="view?.last_usage" data-testid="user-probe-token-total" class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.lastUsage') }} · {{ ((view.last_usage.input_tokens || 0) + (view.last_usage.output_tokens || 0)).toLocaleString(locale) }} token</p>
       <div v-if="view?.groups.length" class="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
         <GroupHealthCard v-for="group in view.groups" :key="group.id" :group="group" :show-usage-details="false"><template #actions><PaidGroupProbe :group-id="group.id" :running="view.running" @reserved="refreshAfterPaid" @completed="refreshAfterPaid" /></template></GroupHealthCard>
       </div>
       <p v-else-if="view" class="rounded-2xl border border-dashed border-gray-200 p-12 text-center text-gray-500 dark:border-dark-700">{{ t('admin.accounts.healthMonitor.noVisibleGroups') }}</p>
+      <UserPassiveRecords />
     </div>
   </AppLayout>
 </template>
@@ -38,6 +40,9 @@ import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
 import PaidGroupProbe from '@/components/health/PaidGroupProbe.vue'
+import UserPassiveRecords from '@/components/health/UserPassiveRecords.vue'
+import HealthFeatureGuide from '@/components/health/HealthFeatureGuide.vue'
+import { poolError } from '@/utils/accountPool'
 import { getGroupHealthOverview, type GroupHealthOverview } from '@/api/healthMonitor'
 
 const { t, locale } = useI18n()
@@ -51,7 +56,7 @@ async function load() {
   if (loading.value) return
   loading.value = true
   try { view.value = await getGroupHealthOverview(controller.signal); error.value = '' }
-  catch (err) { if (!controller.signal.aborted) error.value = err instanceof Error ? err.message : String(err) }
+  catch (err) { if (!controller.signal.aborted) error.value = poolError(err) }
   finally { loading.value = false }
 }
 async function refreshAfterPaid() {

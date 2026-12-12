@@ -428,7 +428,7 @@ func (m *PassiveHealthMonitor) thresholdFor(cfg PassiveHealthConfig, baseline in
 //
 // 该函数必须是快速、非阻塞、绝不 panic 的，因为它位于用户请求的关键路径上。
 // 任何数据库写入都走异步通道；只有状态判定在内存中完成。
-func (m *PassiveHealthMonitor) Observe(account Account, model string, ttftMs int, streaming bool) {
+func (m *PassiveHealthMonitor) Observe(account Account, model string, ttftMs int, streaming bool) (record *UserPassiveRecord) {
 	if m == nil || ttftMs <= 0 || account.ID <= 0 {
 		return
 	}
@@ -453,6 +453,10 @@ func (m *PassiveHealthMonitor) Observe(account Account, model string, ttftMs int
 
 	hardCeiling := ttftMs >= cfg.HardCeilingMs
 	breach := hardCeiling || ttftMs >= threshold
+	record = &UserPassiveRecord{Kind: "ttft", Event: "正常", TTFTMs: ttftMs, ThresholdMs: threshold, Detail: "首字耗时正常。连续异常次数仅统计当前密钥自己的请求。"}
+	if breach {
+		record.Event, record.Detail = "首字超阈值", "本次首字耗时超阈值，系统继续观察并按连续异常与全局保护规则处理。连续异常次数仅统计当前密钥自己的请求。"
+	}
 
 	m.mu.Lock()
 	st := m.states[account.ID]
@@ -517,6 +521,7 @@ func (m *PassiveHealthMonitor) Observe(account Account, model string, ttftMs int
 		ratio := float64(breachedCount) / float64(seenCount)
 		// 用 ">" 而不是 ">="：恰好一半账号异常时仍倾向判为个别账号故障。
 		if ratio > cfg.GlobalProtectRatio {
+			record.Event, record.Detail = "全局保护", "检测到首字超阈值；当前触发全局保护，本次未自动停用调度。"
 			m.recordEvent(account, PassiveEventProtectedSkip, "global_protect", model, ttftMs, threshold, streak, ratio,
 				fmt.Sprintf("%d/%d 个在用账号同时超阈值，判定为上游或网络故障，未停用任何账号", breachedCount, seenCount))
 			return
@@ -529,7 +534,10 @@ func (m *PassiveHealthMonitor) Observe(account Account, model string, ttftMs int
 	}
 
 	// 达标：停用该账号。
-	m.autoDisable(account, model, ttftMs, threshold, streak)
+	if m.autoDisable(account, model, ttftMs, threshold, streak) {
+		record.Event, record.Detail = "已暂停调度", "首字耗时达到自动处置条件，系统已暂停异常来源的调度。当前请求已经返回，处置用于保护后续请求。"
+	}
+	return
 }
 
 // cachedThreshold 用内存缓存的基线计算阈值；缓存未命中时只使用绝对下限。
@@ -543,7 +551,7 @@ func (m *PassiveHealthMonitor) cachedThreshold(accountID int64, cfg PassiveHealt
 	return m.thresholdFor(cfg, 0)
 }
 
-func (m *PassiveHealthMonitor) autoDisable(account Account, model string, ttftMs, threshold, streak int) {
+func (m *PassiveHealthMonitor) autoDisable(account Account, model string, ttftMs, threshold, streak int) (disabled bool) {
 	m.mu.Lock()
 	st := m.states[account.ID]
 	if st == nil {
@@ -560,6 +568,15 @@ func (m *PassiveHealthMonitor) autoDisable(account Account, model string, ttftMs
 	st.disableTTFTMs = ttftMs
 	st.disableThreshMs = threshold
 	m.mu.Unlock()
+	defer func() {
+		if !disabled {
+			m.mu.Lock()
+			if st := m.states[account.ID]; st != nil {
+				st.autoDisabledAt = time.Time{}
+			}
+			m.mu.Unlock()
+		}
+	}()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -593,6 +610,7 @@ func (m *PassiveHealthMonitor) autoDisable(account Account, model string, ttftMs
 
 	// 停用可能让分组归零，事件驱动地检查一次。
 	go m.checkGroupAvailability(ctx, account.ID, account.Name)
+	return true
 }
 
 // maybeRestore 在自动停用窗口内检测到正常请求时恢复调度。

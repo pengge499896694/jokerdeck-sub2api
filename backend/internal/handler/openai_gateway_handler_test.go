@@ -2027,6 +2027,17 @@ type openAIWSFailoverHandlerAccountRepoStub struct {
 	service.AccountRepository
 	accounts       []service.Account
 	rateLimitedIDs []int64
+	tempBlockedIDs []int64
+}
+
+type openAIHTTPAuthFailover403Counter struct{}
+
+func (*openAIHTTPAuthFailover403Counter) IncrementOpenAI403Count(context.Context, int64, int) (int64, error) {
+	return 1, nil
+}
+
+func (*openAIHTTPAuthFailover403Counter) ResetOpenAI403Count(context.Context, int64) error {
+	return nil
 }
 
 type openAIHTTPPassthroughFailoverUpstream struct {
@@ -2151,6 +2162,17 @@ func (s *openAIWSFailoverHandlerAccountRepoStub) SetRateLimited(ctx context.Cont
 		if s.accounts[i].ID == id {
 			reset := resetAt
 			s.accounts[i].RateLimitResetAt = &reset
+			break
+		}
+	}
+	return nil
+}
+
+func (s *openAIWSFailoverHandlerAccountRepoStub) SetTempUnschedulable(_ context.Context, id int64, until time.Time, _ string) error {
+	s.tempBlockedIDs = append(s.tempBlockedIDs, id)
+	for i := range s.accounts {
+		if s.accounts[i].ID == id {
+			s.accounts[i].TempUnschedulableUntil = &until
 			break
 		}
 	}
@@ -2364,6 +2386,7 @@ func TestOpenAIResponses_APIKeyPassthroughPoolAuthFailureRetriesThenSwitchesToHe
 			accountRepo := &openAIWSFailoverHandlerAccountRepoStub{accounts: accounts}
 			upstream := &openAIHTTPPassthroughAuthFailoverUpstream{statusCode: tt.statusCode}
 			rateLimitSvc := service.NewRateLimitService(accountRepo, nil, cfg, nil, nil)
+			rateLimitSvc.SetOpenAI403CounterCache(&openAIHTTPAuthFailover403Counter{})
 			billingCacheSvc := service.NewBillingCacheService(nil, nil, nil, nil, nil, nil, cfg, nil)
 			t.Cleanup(billingCacheSvc.Stop)
 			gatewaySvc := service.NewOpenAIGatewayService(
@@ -2415,7 +2438,13 @@ func TestOpenAIResponses_APIKeyPassthroughPoolAuthFailureRetriesThenSwitchesToHe
 
 			h.Responses(c)
 
-			require.Equal(t, []int64{9910, 9910, 9911}, upstream.calls())
+			if tt.statusCode == http.StatusForbidden {
+				require.Equal(t, []int64{9910, 9911}, upstream.calls(), "403 must switch without retrying the paused account")
+				require.Equal(t, []int64{9910}, accountRepo.tempBlockedIDs)
+			} else {
+				require.Equal(t, []int64{9910, 9910, 9911}, upstream.calls())
+				require.Empty(t, accountRepo.tempBlockedIDs)
+			}
 			require.Equal(t, http.StatusOK, rec.Code)
 			require.Equal(t, "resp_healthy", gjson.GetBytes(rec.Body.Bytes(), "id").String())
 		})

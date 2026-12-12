@@ -185,6 +185,10 @@ export function boolConfig(value: string, fallback: boolean) {
 }
 const AUDIO_KEYWORDS = ["audio", "tts", "speech", "voice", "music", "sound"];
 const IMAGE_KEYWORDS = [
+  "nano-banana",
+  "nano_banana",
+  "nano banana",
+  "nanobanana",
   "seedream",
   "gpt-image",
   "image",
@@ -197,17 +201,9 @@ const IMAGE_KEYWORDS = [
   "midjourney",
 ];
 
-/** Strip display-only tags, retaining [超分] as a requestable model alias. */
+/** Channel prefixes are part of the public request ID, not display labels. */
 export function normalizeModelId(value: string) {
-  let model = value.trim();
-  let superResolution = false;
-  for (;;) {
-    const tag = model.match(/^\[([^\]]+)\]\s*/);
-    if (!tag) break;
-    superResolution ||= tag[1] === "超分";
-    model = model.slice(tag[0].length).trimStart();
-  }
-  return `${superResolution ? "[超分] " : ""}${model}`.trim();
+  return value.trim();
 }
 
 /** Best-effort default capability for a freshly fetched model name; user can override in the channel editor. */

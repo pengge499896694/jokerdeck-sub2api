@@ -626,12 +626,16 @@ func IsGPTImageGenerationModel(model string) bool {
 	return strings.HasPrefix(model, "gpt-image-")
 }
 
-// openAIImageModelID removes the canvas super-resolution marker while keeping
-// the original public model name available for allowlist checks and mapping.
+// Strip channel prefixes only for capability detection. Requests, allowlists
+// and account mappings continue to use the complete public model ID.
 func openAIImageModelID(model string) string {
 	model = strings.TrimSpace(model)
-	for strings.HasPrefix(model, "[超分]") {
-		model = strings.TrimSpace(strings.TrimPrefix(model, "[超分]"))
+	for strings.HasPrefix(model, "[") {
+		end := strings.IndexByte(model, ']')
+		if end < 0 {
+			break
+		}
+		model = strings.TrimSpace(model[end+1:])
 	}
 	return model
 }
@@ -657,9 +661,12 @@ func validateOpenAIImagesModel(model string) error {
 // Keep this separate from isOpenAIImageGenerationModel: that predicate also
 // drives native Responses tool conversion, pricing and rate-limit policy.
 func isGeminiCompatibleImageModel(model string) bool {
-	model = strings.ToLower(strings.TrimSpace(model))
+	model = strings.ToLower(openAIImageModelID(model))
+	if model == "nano-banana" || strings.HasPrefix(model, "nano-banana-") {
+		return true
+	}
 	return strings.HasPrefix(model, "gemini-") &&
-		(strings.HasSuffix(model, "-image") || strings.Contains(model, "-image-"))
+		(strings.HasSuffix(model, "-image") || strings.Contains(model, "-image-") || strings.Contains(model, "-nano-banana-"))
 }
 
 func validateCompatibleImagesModel(model string) error {
@@ -794,6 +801,9 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesAPIKey(
 		return nil, err
 	}
 	SetOpsUpstreamModel(c, upstreamModel)
+	if enabled, _ := account.Extra["gemini_native_images"].(bool); enabled && isGeminiCompatibleImageModel(upstreamModel) {
+		return s.forwardGeminiImagesAPIKey(ctx, c, account, parsed, requestModel, upstreamModel)
+	}
 	logger.LegacyPrintf(
 		"service.openai_gateway",
 		"[OpenAI] Images request routing request_model=%s upstream_model=%s endpoint=%s account_type=%s",
@@ -994,7 +1004,7 @@ func (s *OpenAIGatewayService) buildOpenAIImagesRequest(
 	if err != nil {
 		return nil, err
 	}
-	req = req.WithContext(WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileOpenAI))
+	req = req.WithContext(WithHTTPUpstreamProfile(req.Context(), HTTPUpstreamProfileMedia))
 	authHeaders, err := s.buildOpenAIAuthenticationHeaders(ctx, account, token)
 	if err != nil {
 		return nil, fmt.Errorf("build openai authentication headers: %w", err)
@@ -1506,10 +1516,9 @@ func (s *OpenAIGatewayService) handleOpenAIImagesStreamingResponse(
 }
 
 func (s *OpenAIGatewayService) openAIImageStreamDataInterval() time.Duration {
-	if s == nil || s.cfg == nil || s.cfg.Gateway.ImageStreamDataIntervalTimeout <= 0 {
-		return 0
-	}
-	return time.Duration(s.cfg.Gateway.ImageStreamDataIntervalTimeout) * time.Second
+	// Slow media output is not a failure; the upstream terminal response or
+	// client cancellation decides completion, without an idle generation limit.
+	return 0
 }
 
 func (s *OpenAIGatewayService) openAIImageStreamKeepaliveInterval() time.Duration {

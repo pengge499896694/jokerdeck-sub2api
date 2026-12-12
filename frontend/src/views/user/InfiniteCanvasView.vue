@@ -2,7 +2,7 @@
   <AppLayout>
     <div class="infinite-canvas-embed">
       <iframe
-        src="/infinite-canvas/?embedded=1&entry=canvas"
+        src="/infinite-canvas/v1/index.html?embedded=1#/canvas"
         title="无限画布"
         class="infinite-canvas-frame"
         allow="clipboard-read; clipboard-write"
@@ -17,6 +17,8 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 
 <style scoped>
 .infinite-canvas-embed {
+  display: flex;
+  flex-direction: column;
   height: calc(100vh - 128px);
   min-height: 620px;
   margin: -1rem;
@@ -25,9 +27,10 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 }
 
 .infinite-canvas-frame {
+  flex: 1;
+  min-height: 0;
   display: block;
   width: 100%;
-  height: 100%;
   border: 0;
   background: #fff;
 }

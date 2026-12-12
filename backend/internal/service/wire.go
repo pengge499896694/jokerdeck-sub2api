@@ -703,10 +703,13 @@ func ProvideAccountHealthSweepService(
 	payments HealthProbePaymentRepository,
 	billingCache *BillingCacheService,
 	usageService *AccountUsageService,
+	userPassive UserPassiveRecordStore,
 ) *AccountHealthSweepService {
 	svc := NewAccountHealthSweepService(sweepRepo, accountRepo, groupRepo, accountTestSvc)
 	svc.RecoverInterruptedSweeps(context.Background())
 	svc.Monitor = NewAccountHealthMonitorService(settings, groupRepo, accountRepo, accountTestSvc, email, lock, db)
+	svc.Monitor.userPassive = userPassive
+	SetActiveUserPassiveRecorder(NewUserPassiveRecorder(userPassive))
 	// 被动健康监控：用真实请求的首字耗时做零成本探针，不额外发探测请求。
 	// 转发路径通过 ObservePassiveAccountHealth 访问它，因此这里是唯一的装配点。
 	passive := NewPassiveHealthMonitor(db, accountRepo, groupRepo, email, DefaultPassiveHealthConfig())
@@ -967,7 +970,6 @@ var ProviderSet = wire.NewSet(
 	NewFeedbackService,
 	NewFinanceService,
 	NewAdminService,
-	NewXianyuRechargeService,
 	NewGatewayService,
 	NewOpenAIGatewayService,
 	ProvideImageStorageSettingService,

@@ -166,3 +166,22 @@ issues/
 .vite/
 # 本地闭源插件开发目录及构建产物不进入 Sub2API 仓库
 /plugins/
+
+# Local release artifacts; retain source, scripts, and final reports.
+/deploy/releases/*/sub2api
+/deploy/releases/*/sub2api.gz
+/deploy/releases/*/release-bundle.tar
+/deploy/releases/*/upstream-merge/
+/deploy/releases/*/__pycache__/
+/deploy/releases/*/*.patch
+/deploy/releases/*/*.jsonl
+/deploy/releases/*/*.txt
+/deploy/releases/*/*.exit
+/final-backend-verification.jsonl
+/frontend-build.txt
+/frontend-verification.txt
+/gateway-verification.jsonl
+
+# Include the imported canvas protocol and plugin regression tests.
+!frontend/infinite-canvas-v1/packages/*/tests/
+!frontend/infinite-canvas-v1/packages/*/tests/**
