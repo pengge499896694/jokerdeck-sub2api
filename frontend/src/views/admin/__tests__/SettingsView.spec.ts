@@ -583,6 +583,7 @@ function mountView() {
         ProxySelector: true,
         ImageUpload: ImageUploadStub,
         BackupSettings: true,
+        EmailTemplateEditor: true,
       },
     },
   });
@@ -742,6 +743,67 @@ describe("admin SettingsView payment visible method controls", () => {
     });
     fetchPublicSettings.mockResolvedValue(undefined);
     adminSettingsFetch.mockResolvedValue(undefined);
+  });
+
+  it("saves email settings independently with 16 existing endpoints", async () => {
+    getSettings.mockResolvedValue({
+      ...baseSettingsResponse,
+      email_verify_enabled: true,
+      smtp_host: "smtp.example.com",
+      smtp_username: "sender@example.com",
+      smtp_from_email: "sender@example.com",
+      smtp_password_configured: true,
+      table_default_page_size: -1,
+      custom_endpoints: Array.from({ length: 16 }, (_, i) => ({
+        name: `Route ${i}`, endpoint: `https://api${i}.example.com`, description: "",
+      })),
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.findAll('[role="tab"]').find(node => node.text().includes("admin.settings.tabs.email"))!.trigger("click");
+    const password = wrapper.get('[data-testid="smtp-password"]');
+    await password.trigger("paste");
+    await password.setValue("new-authorization-code");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    const payload = updateSettings.mock.calls.at(-1)?.[0];
+    expect(payload).toEqual(expect.objectContaining({ smtp_host: "smtp.example.com", smtp_password: "new-authorization-code" }));
+    expect(payload).not.toHaveProperty("custom_endpoints");
+    expect(payload).not.toHaveProperty("site_name");
+    expect(payload).not.toHaveProperty("table_default_page_size");
+    expect(updateWebSearchEmulationConfig).not.toHaveBeenCalled();
+    expect(showError).not.toHaveBeenCalled();
+    expect((password.element as HTMLInputElement).value).toBe("");
+    wrapper.unmount();
+  });
+
+  it.each(["general", "email"])("keeps the saved SMTP password when the browser autofills on %s", async (tab) => {
+    getSettings.mockResolvedValue({ ...baseSettingsResponse, email_verify_enabled: true, smtp_host: "smtp.example.com", smtp_password_configured: true });
+    const wrapper = mountView();
+    await flushPromises();
+    if (tab === "email") {
+      await wrapper.findAll('[role="tab"]').find(node => node.text().includes("admin.settings.tabs.email"))!.trigger("click");
+    }
+    await wrapper.get('[data-testid="smtp-password"]').setValue("browser-login-password");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalled();
+    expect(updateSettings.mock.calls.at(-1)?.[0].smtp_password).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("saves a manually entered SMTP password through the general save", async () => {
+    getSettings.mockResolvedValue({ ...baseSettingsResponse, email_verify_enabled: true });
+    const wrapper = mountView();
+    await flushPromises();
+    const password = wrapper.get('[data-testid="smtp-password"]');
+    await password.trigger("keydown", { key: "a" });
+    await password.setValue("new-authorization-code");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ smtp_password: "new-authorization-code" }));
+    wrapper.unmount();
   });
 
   it("loads and saves the open button visibility for each custom menu", async () => {

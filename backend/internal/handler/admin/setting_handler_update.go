@@ -1362,10 +1362,12 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 	)
 
 	customEndpointsJSON := previousSettings.CustomEndpoints
-	if req.CustomEndpoints != nil {
+	// Older installations may already exceed the current limit. A whole-page
+	// save must preserve an unchanged list without blocking unrelated settings.
+	if req.CustomEndpoints != nil && !reflect.DeepEqual(*req.CustomEndpoints, dto.ParseCustomEndpoints(previousSettings.CustomEndpoints)) {
 		endpoints := *req.CustomEndpoints
 		if len(endpoints) > maxCustomEndpoints {
-			response.BadRequest(c, "Too many custom endpoints (max 10)")
+			response.BadRequest(c, "自定义端点最多支持 10 个，请减少端点数量后再保存")
 			return
 		}
 		for _, ep := range endpoints {

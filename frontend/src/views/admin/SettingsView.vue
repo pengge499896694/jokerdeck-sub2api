@@ -8568,6 +8568,7 @@
                   </label>
                   <input
                     v-model="form.smtp_password"
+                    data-testid="smtp-password"
                     type="password"
                     class="input"
                     autocomplete="new-password"
@@ -11304,6 +11305,44 @@ const siteBillingModeHint = computed(() =>
 async function saveSettings() {
   saving.value = true;
   try {
+    const smtpPasswordForSave = smtpPasswordManuallyEdited.value
+      ? form.smtp_password || undefined
+      : undefined;
+    if (activeTab.value === "email") {
+      const payload: UpdateSettingsRequest = {
+        email_verify_enabled: form.email_verify_enabled,
+        smtp_host: form.smtp_host,
+        smtp_port: form.smtp_port,
+        smtp_username: form.smtp_username,
+        smtp_password: smtpPasswordForSave,
+        smtp_from_email: form.smtp_from_email,
+        smtp_from_name: form.smtp_from_name,
+        smtp_use_tls: form.smtp_use_tls,
+        balance_low_notify_enabled: form.balance_low_notify_enabled,
+        balance_low_notify_threshold: Number(form.balance_low_notify_threshold) || 0,
+        balance_low_notify_recharge_url: form.balance_low_notify_recharge_url || currentOrigin,
+        subscription_expiry_notify_enabled: form.subscription_expiry_notify_enabled,
+        account_quota_notify_enabled: form.account_quota_notify_enabled,
+        account_quota_notify_emails: (form.account_quota_notify_emails || [])
+          .filter((entry) => entry.email?.trim()),
+      };
+      const updated = await settingsStepUp.run(() =>
+        adminAPI.settings.updateSettings(payload),
+      );
+      for (const [key, value] of Object.entries(updated)) {
+        if ((key in payload || key === "smtp_password_configured") && key !== "smtp_password"
+          && value !== null && value !== undefined) {
+          (form as Record<string, unknown>)[key] = value;
+        }
+      }
+      form.smtp_password = "";
+      smtpPasswordManuallyEdited.value = false;
+      await appStore.fetchPublicSettings(true);
+      await adminSettingsStore.fetch(true);
+      appStore.showSuccess(t("admin.settings.settingsSaved"));
+      return;
+    }
+
     const normalizedTableDefaultPageSize = Math.floor(
       Number(form.table_default_page_size),
     );
@@ -11516,7 +11555,7 @@ async function saveSettings() {
       smtp_host: form.smtp_host,
       smtp_port: form.smtp_port,
       smtp_username: form.smtp_username,
-      smtp_password: form.smtp_password || undefined,
+      smtp_password: smtpPasswordForSave,
       smtp_from_email: form.smtp_from_email,
       smtp_from_name: form.smtp_from_name,
       smtp_use_tls: form.smtp_use_tls,

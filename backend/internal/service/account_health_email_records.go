@@ -101,7 +101,7 @@ func (s *AccountHealthMonitorService) safeHealthEmailError(ctx context.Context, 
 		}
 	}
 	if strings.Contains(message, "535") {
-		message = "SMTP 535：邮箱登录失败。请检查 SMTP 服务是否开启、邮箱账号状态，并在系统设置填写邮箱的 SMTP 授权码。原始错误：" + message
+		message = "SMTP 535：服务器拒绝了本次登录。巡检和告警使用已保存的邮箱设置；如果邮箱设置页测试成功，请先保存设置后重试。仍失败时请检查 SMTP 授权码、账号状态或登录频率。原始错误：" + message
 	}
 	return truncateHealthSweepMessage(message)
 }

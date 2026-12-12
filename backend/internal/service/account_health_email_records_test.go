@@ -18,6 +18,8 @@ func TestAccountHealthEmailRecordsSuccessFailureAndValidation(t *testing.T) {
 	err := s.SendTestEmail(ctx, "", "Email test failed", "body")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "SMTP 535")
+	require.Contains(t, err.Error(), "已保存的邮箱设置")
+	require.Contains(t, err.Error(), "先保存设置")
 	require.Error(t, s.SendTestEmail(ctx, "bad", "invalid", "body"))
 	records, err := s.HealthEmailRecords(ctx)
 	require.NoError(t, err)
