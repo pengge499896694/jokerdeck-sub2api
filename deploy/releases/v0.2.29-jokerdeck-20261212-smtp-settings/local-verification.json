@@ -1,0 +1,13 @@
+{
+  "source_commit": "981857bc1ee2eea3d35d2d2c5cb2c3461536b7d4",
+  "frontend_tests_passed": 48,
+  "settings_backend_regression_passed": true,
+  "smtp_backend_regression_passed": true,
+  "eslint_passed": true,
+  "typecheck_passed": true,
+  "frontend_production_build_passed": true,
+  "linux_amd64_embed_build_passed": true,
+  "no_new_migrations": true,
+  "source_manifest_verified": true,
+  "source_files": 6254
+}

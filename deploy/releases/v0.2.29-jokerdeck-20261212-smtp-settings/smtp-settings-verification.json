@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "full_payload": false,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "full_payload": true,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "email_records_status": 200
+    }
+  ],
+  "no_emails_sent": true,
+  "credentials_not_output": true,
+  "saved_configuration_preserved": true
+}

@@ -1,0 +1,55 @@
+{
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "full_payload": false,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "full_payload": true,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "email_records_status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "full_payload": false,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "full_payload": true,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "email_records_status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "full_payload": false,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "full_payload": true,
+      "endpoint_count": 16,
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "email_records_status": 200
+    }
+  ],
+  "no_emails_sent": true,
+  "credentials_not_output": true,
+  "saved_configuration_preserved": true
+}

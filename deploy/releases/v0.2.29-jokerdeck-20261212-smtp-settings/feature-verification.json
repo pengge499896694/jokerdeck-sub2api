@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "path": "/api/v1/admin/accounts/passive-health-monitor?kind=events&page=1&page_size=10",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/admin/accounts/passive-health-monitor?kind=samples&page=1&page_size=10",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/admin/accounts/passive-health-monitor",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/v1/admin/accounts/passive-health-monitor?kind=invalid",
+      "status": 400,
+      "expected": 400
+    },
+    {
+      "path": "/api/v1/admin/accounts/health-monitor",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/groups/health-monitor",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/usage/group-probes",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/usage/account-detail?start_date=2026-12-12&end_date=2026-12-12&timezone=Asia%2FShanghai",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "path": "/api/v1/admin/accounts/passive-health-monitor",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "path": "/api/v1/admin/usage/account-detail?start_date=2026-12-12&end_date=2026-12-12&timezone=Asia%2FShanghai&user_id=1",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/usage/account-detail?start_date=2026-12-12&end_date=2026-12-12&timezone=Asia%2FShanghai",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/v1/usage/account-detail?start_date=2026-12-12&end_date=2026-12-12&timezone=Asia%2FShanghai&user_id=2",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "path": "/api/v1/usage/account-detail?start_date=2026-12-12&end_date=2026-12-12&timezone=Asia%2FShanghai&email=another-user%40example.com",
+      "status": 403,
+      "expected": 403
+    }
+  ],
+  "feature_assets": [
+    "/assets/PassiveHealthMonitorView-DadKfGJh.js",
+    "/assets/GroupHealthView-DJD7BvJ_.js",
+    "/assets/HealthMonitorView-BaFfdr7e.js",
+    "/assets/AccountPoolView-DfuZcgPM.js",
+    "/assets/InfiniteCanvasGuideView-GadD9fH3.js",
+    "/assets/Sub2apiRelayGuideView-DNWOqa7i.js",
+    "/assets/SettingsView-dAmB25kv.js"
+  ],
+  "no_paid_requests": true,
+  "saved_config_preserved": true
+}

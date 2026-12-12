@@ -1,0 +1,222 @@
+{
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "expired_count": 80,
+      "ungrouped_count": 2,
+      "group_coverage_checked": true,
+      "email_records_checked": true
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "expired_count": 80,
+      "ungrouped_count": 2,
+      "group_coverage_checked": true,
+      "email_records_checked": true
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "expired_count": 80,
+      "ungrouped_count": 2,
+      "group_coverage_checked": true,
+      "email_records_checked": true
+    }
+  ],
+  "assets": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/01-home.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/02-channel.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/03-models.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/03-models.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/04-board.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/05-image.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/06-video.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/canvas-v1/07-save.jpg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/00-overview.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/01-ready.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/02-codex.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/03-claude.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/04-deepseek.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/05-compatible.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/06-opencode.svg"
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/tutorials/relay/07-check.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/01-home.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/02-channel.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/03-models.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/03-models.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/04-board.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/05-image.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/06-video.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/canvas-v1/07-save.jpg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/00-overview.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/01-ready.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/02-codex.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/03-claude.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/04-deepseek.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/05-compatible.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/06-opencode.svg"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/tutorials/relay/07-check.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/01-home.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/02-channel.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/03-models.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/03-models.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/04-board.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/05-image.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/06-video.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/canvas-v1/07-save.jpg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/00-overview.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/01-ready.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/02-codex.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/03-claude.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/04-deepseek.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/05-compatible.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/06-opencode.svg"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/tutorials/relay/07-check.svg"
+    }
+  ],
+  "automatic_enabled": false,
+  "no_account_mutations": true,
+  "no_paid_upstream_probes": true
+}

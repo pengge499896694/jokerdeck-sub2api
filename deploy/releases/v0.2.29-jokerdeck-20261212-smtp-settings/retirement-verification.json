@@ -1,0 +1,127 @@
+{
+  "checks": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/xianyu-recharge-orders",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/xianyu-recharge-orders",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/xianyu-recharge-orders",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/xianyu-recharge-orders",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/admin/xianyu-recharge-orders",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/admin/xianyu-recharge-orders",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "GET",
+      "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+      "authenticated": false,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "method": "POST",
+      "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+      "authenticated": true,
+      "status": 404
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/api/v1/channels/available",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/api/v1/channels/available",
+      "status": 401
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/api/v1/recharge-terms",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/api/v1/admin/payment/config",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/store",
+      "status": 200
+    }
+  ],
+  "assets": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/assets/index-mNhusqf_.js",
+      "sha256": "f226c92012a3156512a2e4daebe308052c8eaa748970a119c8e211ed288237f9"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-jPRWEOwQ.js",
+      "sha256": "43ee5229c0cf237b446175687b76793782315167e8598af33c3486fa9a9267df"
+    }
+  ],
+  "no_balance_changes": true,
+  "framework_channels_preserved": true
+}
