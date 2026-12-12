@@ -1,0 +1,10 @@
+{
+  "verified_at": "2026-12-12T15:45:34.636362+00:00",
+  "deleted": 4,
+  "failed_records_deleted": true,
+  "success_records_preserved": true,
+  "remaining": 1,
+  "backup_path": "/opt/sub2api/backups/pre-v0.2.29-jokerdeck-20261212-email-records/email-records-before-cleanup.json",
+  "actual_batch_delete_api_test": true,
+  "no_emails_sent": true
+}

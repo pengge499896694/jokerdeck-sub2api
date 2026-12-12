@@ -1,0 +1,17 @@
+{
+  "verified_at": "2026-12-12T15:55:20.773795+00:00",
+  "active_container": "sub2api-v0.2.29-jokerdeck-20261212-email-records",
+  "release_completed": true,
+  "health": "healthy",
+  "restarts": 0,
+  "previous_retained_stopped": true,
+  "remaining_email_records": 1,
+  "only_success_records_remaining": true,
+  "deleted_historical_failed_records": 4,
+  "available_gib": 17.93,
+  "temporary_upload_removed": true,
+  "nginx_502": 0,
+  "nginx_504": 0,
+  "transport_errors": 0,
+  "fatal_lines": 0
+}

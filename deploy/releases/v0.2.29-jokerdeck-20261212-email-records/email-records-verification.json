@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "root": "http://172.19.0.4:8080",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "http://172.19.0.4:8080",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "http://172.19.0.4:8080",
+      "operation": "batch-delete",
+      "expected": 200,
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.4:8080",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.4:8080",
+      "operation": "email-records-ui",
+      "status": 200
+    }
+  ],
+  "no_emails_sent": true,
+  "historical_records_preserved": true
+}

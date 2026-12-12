@@ -1,0 +1,190 @@
+{
+  "verified_at": "2026-12-12T15:54:27.841862+00:00",
+  "cutover_at": "2026-12-12T15:43:48.064705+00:00",
+  "version": "0.2.29",
+  "code_commit": "9c60ff43962b425b3460ca2f517d3870d3e436ab",
+  "binary_sha256": "5707ecf10dabc4df9d9b62adb291edc2fd1e49118f4573ffdf11bfe0c6237dfa",
+  "active_container": "sub2api-v0.2.29-jokerdeck-20261212-email-records",
+  "image": "local/sub2api:v0.2.29-jokerdeck-20261212-email-records",
+  "image_version_label": "0.2.29",
+  "old_container_running": false,
+  "old_retained": true,
+  "old_nginx_workers_remaining": 0,
+  "nginx_original_started_at": "2026-12-11T02:00:26.108855978Z",
+  "nginx_not_restarted": true,
+  "candidate_restarts": 0,
+  "candidate_health": "healthy",
+  "all_origin_sites": {
+    "jokerdeck.cc.cd": 200,
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.ccwu.cc": 200,
+    "jokerdeck.new.tg": 200,
+    "jokerdeck.us.ci": 200,
+    "jokerdeck.bbroot.com": 200,
+    "jokerdeck.kz.ci": 200,
+    "jokere.duckdns.org": 200,
+    "sub2api.186-244-245-198.sslip.io": 200,
+    "api.jokere.asia": 200,
+    "jokere.icu": 200
+  },
+  "representative_public_sites": {
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.cc.cd": 200,
+    "api.jokere.asia": 200
+  },
+  "gateway_unauthenticated_probes": {
+    "/v1/messages": 401,
+    "/v1/chat/completions": 401,
+    "/v1/responses": 401
+  },
+  "api_checks": 25,
+  "feature_checks": 13,
+  "source_changes_sha256": "ec135383d19b31c95bc53af3b77d7e39568d17159ba8212c8fb9e1658cdd7097",
+  "old_asset_hashes_preserved": 135,
+  "migration_count": 321,
+  "environment_preserved": true,
+  "mounts_preserved": true,
+  "networks_preserved": true,
+  "nginx_statuses_since_cutover": {
+    "200": 849,
+    "401": 10,
+    "400": 6,
+    "444": 5,
+    "404": 1,
+    "301": 1,
+    "304": 2
+  },
+  "real_gateway_statuses_since_cutover": {
+    "200": 8,
+    "404": 1
+  },
+  "nginx_upstream_transport_errors": 0,
+  "candidate_error_or_fatal_lines": 0,
+  "backup_dir": "/opt/sub2api/backups/pre-v0.2.29-jokerdeck-20261212-email-records",
+  "rollback_command": "python3 /opt/sub2api/staging/v0.2.29-jokerdeck-20261212-email-records/rollback.py",
+  "paid_synthetic_gateway_requests": 0,
+  "email_records_verification": {
+    "checks": [
+      {
+        "root": "http://172.19.0.4:8080",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "operation": "batch-delete",
+        "expected": 200,
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "operation": "email-records-ui",
+        "status": 200
+      }
+    ],
+    "no_emails_sent": true,
+    "historical_records_preserved": true
+  },
+  "public_email_records_verification": {
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "operation": "batch-delete",
+        "expected": 200,
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "operation": "batch-delete",
+        "expected": 200,
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "operation": "batch-delete",
+        "expected": 400,
+        "status": 400
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "operation": "batch-delete",
+        "expected": 200,
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "operation": "email-records-ui",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "operation": "email-records-ui",
+        "status": 200
+      }
+    ],
+    "no_emails_sent": true,
+    "historical_records_preserved": true
+  }
+}

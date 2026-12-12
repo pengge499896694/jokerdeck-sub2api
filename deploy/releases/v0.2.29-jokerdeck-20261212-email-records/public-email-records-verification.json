@@ -1,0 +1,90 @@
+{
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "operation": "batch-delete",
+      "expected": 200,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "operation": "batch-delete",
+      "expected": 200,
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "operation": "batch-delete",
+      "expected": 400,
+      "status": 400
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "operation": "batch-delete",
+      "expected": 200,
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "operation": "email-records-ui",
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "operation": "email-records-ui",
+      "status": 200
+    }
+  ],
+  "no_emails_sent": true,
+  "historical_records_preserved": true
+}
