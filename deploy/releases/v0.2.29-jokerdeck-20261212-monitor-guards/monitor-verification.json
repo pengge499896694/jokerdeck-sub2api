@@ -1,0 +1,61 @@
+{
+  "checks": [
+    {
+      "kind": "ttft",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "404",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "503",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "403",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "ttft",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "404",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "503",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "kind": "403",
+      "root": "http://172.19.0.4:8080",
+      "user_id_ignored": true,
+      "status": 200
+    },
+    {
+      "compression": true,
+      "root": "http://172.19.0.4:8080",
+      "compressed_bytes": 48352,
+      "uncompressed_bytes": 455796,
+      "elapsed_seconds": 0.55
+    }
+  ],
+  "no_paid_requests": true,
+  "no_upstream_account_details": true
+}

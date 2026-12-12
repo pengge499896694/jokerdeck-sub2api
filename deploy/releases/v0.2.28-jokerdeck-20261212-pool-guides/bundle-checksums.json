@@ -1,0 +1,20 @@
+{
+  "sub2api.gz": "e8b8fb76c77bd102eaf20d3bb13ecd03ea705aa56cd46e150d63e00a6516f4b9",
+  "SHA256SUMS": "0ef7d075ee5863d58fbe28db3ed1c5bff5791e2438bc1298af0ffdff2cbc8be5",
+  "migrations.json": "b647fca3fddb9d45b95030bd00449c9ce0053c89849468b1108d9fd945b848e8",
+  "build-info.json": "5051237bf3d7fa8e7d985a9840758392ed0b4bdeb8c959efabb32394c2e231fe",
+  "deploy.py": "f804c3d971b8885c3c1273c08d8599e8c539c5f578fe5c8107d316842a5986a0",
+  "deploy.sh": "722dca903265a85514e75976e20a5d2e68535e3690d3cf021e2ecff77c168179",
+  "backup.py": "d54f0c56cc42f19058bda1ec5a02819ea5046e3c0c7927794437160a222398f9",
+  "rehearse.py": "403e922da77aff01591b824b18ae11d2f475f2b081c2e3947156c6b0c3aa68f5",
+  "rollback.py": "a4ffac6d8ab34416cd20f8da5cb3a50d387490b87c002f380bee202d742a075b",
+  "postflight.py": "09fded06ea4ed552072bb734c55d888da0515d420082a4ecc2664f6ee9c8a438",
+  "test_deploy.py": "f6a8daf411073b793f08c2a38c2e3d302987a2b80fa6edbc58b9f3f7952666f2",
+  "canvas_verify.py": "b5b643e2ff8820aacd6d2b3a0348d456a384ced9276317808428123eb6aa567f",
+  "retirement_verify.py": "1ffc855fee77d058d40d9df95abff0b6ffe09032afb5a09afc7800d3860cb4e7",
+  "pool_guides_verify.py": "12729a22ac0e55eba35d7a9996d23c0c3f66d18be6232f28d4c09415a491ec88",
+  "canvas-assets.json": "fdbd1acf286d4fbf8a4f0eb767c35f0e28d7af06a793d28929dfb9dea651a3c1",
+  "source-changes.patch": "1701c54e9178289879de674bcbe07c6276142b805f96c7c28a5bc2242721e0a9",
+  "feature-changes.patch": "da08fdb1cc6729c921f376d4600ae866fc2a4f8c22e7707dcaa1c3a6ee7c5b1b",
+  "retirement-changes.patch": "13dc3ac463217d786e125a7f7ecbcfefe3c1c3dece0c60c38118d5852328ea6b"
+}

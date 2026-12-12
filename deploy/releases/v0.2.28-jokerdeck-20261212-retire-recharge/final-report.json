@@ -1,0 +1,552 @@
+{
+  "verified_at": "2026-12-12T02:43:23.219928+00:00",
+  "cutover_at": "2026-12-12T02:32:43.674535+00:00",
+  "version": "0.2.28",
+  "code_commit": "df5469dce02c5aa6787606568cdd909af0faad5a+retire-recharge-e8f24fca6e23",
+  "binary_sha256": "d8cf66d2711d4ebcfa2d2553a1269a66dab00bc4427332b73f8ece9b8202fad8",
+  "active_container": "sub2api-v0.2.28-jokerdeck-20261212-retire-recharge",
+  "image": "local/sub2api:v0.2.28-jokerdeck-20261212-retire-recharge",
+  "image_version_label": "0.2.28",
+  "old_container_running": false,
+  "old_retained": true,
+  "old_nginx_workers_remaining": 0,
+  "nginx_original_started_at": "2026-12-11T02:00:26.108855978Z",
+  "nginx_not_restarted": true,
+  "candidate_restarts": 0,
+  "candidate_health": "healthy",
+  "all_origin_sites": {
+    "jokerdeck.cc.cd": 200,
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.ccwu.cc": 200,
+    "jokerdeck.new.tg": 200,
+    "jokerdeck.us.ci": 200,
+    "jokerdeck.bbroot.com": 200,
+    "jokerdeck.kz.ci": 200,
+    "jokere.duckdns.org": 200,
+    "sub2api.186-244-245-198.sslip.io": 200,
+    "api.jokere.asia": 200,
+    "jokere.icu": 200
+  },
+  "representative_public_sites": {
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.cc.cd": 200,
+    "api.jokere.asia": 200
+  },
+  "gateway_unauthenticated_probes": {
+    "/v1/messages": 401,
+    "/v1/chat/completions": 401,
+    "/v1/responses": 401
+  },
+  "api_checks": 25,
+  "feature_checks": 13,
+  "source_changes_sha256": "e8f24fca6e238ba24928b2f76ca46107ab38d90fca80ba784ac4d5f932dfbf8e",
+  "old_asset_hashes_preserved": 137,
+  "migration_count": 321,
+  "environment_preserved": true,
+  "mounts_preserved": true,
+  "networks_preserved": true,
+  "nginx_statuses_since_cutover": {
+    "200": 708,
+    "401": 13,
+    "404": 72,
+    "444": 1
+  },
+  "real_gateway_statuses_since_cutover": {},
+  "nginx_upstream_transport_errors": 0,
+  "candidate_error_or_fatal_lines": 0,
+  "backup_dir": "/opt/sub2api/backups/pre-v0.2.28-jokerdeck-20261212-retire-recharge",
+  "rollback_command": "python3 /opt/sub2api/staging/v0.2.28-jokerdeck-20261212-retire-recharge/rollback.py",
+  "paid_synthetic_gateway_requests": 0,
+  "retirement_verification": {
+    "checks": [
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/store",
+        "status": 200
+      }
+    ],
+    "assets": [
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/assets/index-BwX8mBKg.js",
+        "sha256": "d0c89ee9d5c4d27c7c8ca88f6c08cca87f0f14dfb0eb81f0f66e5f6157788798"
+      },
+      {
+        "root": "http://172.19.0.4:8080",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-106UTiRv.js",
+        "sha256": "4938c7a02bdf11d81d8647b60c252d884cbc1183b2ac945f7b859476a6dbc8a2"
+      }
+    ],
+    "no_balance_changes": true,
+    "framework_channels_preserved": true
+  },
+  "public_retirement_verification": {
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/store",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/store",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/store",
+        "status": 200
+      }
+    ],
+    "assets": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/assets/index-BwX8mBKg.js",
+        "sha256": "d0c89ee9d5c4d27c7c8ca88f6c08cca87f0f14dfb0eb81f0f66e5f6157788798"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-106UTiRv.js",
+        "sha256": "4938c7a02bdf11d81d8647b60c252d884cbc1183b2ac945f7b859476a6dbc8a2"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/assets/index-BwX8mBKg.js",
+        "sha256": "d0c89ee9d5c4d27c7c8ca88f6c08cca87f0f14dfb0eb81f0f66e5f6157788798"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-106UTiRv.js",
+        "sha256": "4938c7a02bdf11d81d8647b60c252d884cbc1183b2ac945f7b859476a6dbc8a2"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/assets/index-BwX8mBKg.js",
+        "sha256": "d0c89ee9d5c4d27c7c8ca88f6c08cca87f0f14dfb0eb81f0f66e5f6157788798"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-106UTiRv.js",
+        "sha256": "4938c7a02bdf11d81d8647b60c252d884cbc1183b2ac945f7b859476a6dbc8a2"
+      }
+    ],
+    "no_balance_changes": true,
+    "framework_channels_preserved": true
+  }
+}

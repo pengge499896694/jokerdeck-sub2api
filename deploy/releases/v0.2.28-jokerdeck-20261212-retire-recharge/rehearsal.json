@@ -1,0 +1,7 @@
+{
+  "full_backup_restored": true,
+  "migration_count": 321,
+  "no_schema_changes": true,
+  "network": "none",
+  "database_dump_sha256": "dd64016b992f587d88059d73b643d2b47f19c9f3a366f83e62bca6f8b93cc57c"
+}

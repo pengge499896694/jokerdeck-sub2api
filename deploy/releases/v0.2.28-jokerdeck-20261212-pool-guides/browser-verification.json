@@ -1,0 +1,26 @@
+{
+  "site": "https://jokerdeck.de5.net",
+  "verified_at_china": "2026-12-12 11:52",
+  "authenticated_admin_session": true,
+  "relay_guide_loaded": true,
+  "client_choices": [
+    "Codex",
+    "Claude Code",
+    "DeepSeek Harness",
+    "Cherry Studio",
+    "Cline",
+    "Roo Code",
+    "OpenCode"
+  ],
+  "deepseek_switch_rendered": true,
+  "account_pool_menu_and_page_loaded": true,
+  "group_coverage_sample": {
+    "group_id": 23,
+    "available_accounts": 19,
+    "total_accounts": 19,
+    "available_models": 12,
+    "total_models": 36
+  },
+  "no_account_mutations": true,
+  "no_upstream_requests": true
+}

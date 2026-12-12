@@ -1,0 +1,530 @@
+[
+  {
+    "path": ".github/workflows/backend-ci.yml",
+    "local_exists": true,
+    "before_sha256": "f88cafb36af381b8cea9e5a6b07618a1e303126e1f296da67317c122e8be9ba5",
+    "state": "merged"
+  },
+  {
+    "path": ".github/workflows/release.yml",
+    "local_exists": true,
+    "before_sha256": "ed078740ef76d714ac7464e3fe8eff03cd565bd842a67ed4259d2a5833a3ba9c",
+    "state": "merged"
+  },
+  {
+    "path": ".github/workflows/security-scan.yml",
+    "local_exists": true,
+    "before_sha256": "a79d0b240566de3ac27d42af6c4793ce58d79ac680fb49f6a9f960a36ba4977d",
+    "state": "merged"
+  },
+  {
+    "path": "DEV_GUIDE.md",
+    "local_exists": true,
+    "before_sha256": "e64e0d8da387d8e02e8eb6f71b664021517131c4896533ab8657f0efac9e53fc",
+    "state": "upstream"
+  },
+  {
+    "path": "Dockerfile",
+    "local_exists": true,
+    "before_sha256": "ba092dc545bb4a86b60363b5f16ba189be14878328caaeaa000129c07ec8e9f4",
+    "state": "merged"
+  },
+  {
+    "path": "README.md",
+    "local_exists": true,
+    "before_sha256": "bc2b10fad9324d058bcc6f16330f55a29b7d677a40f7f371563342aa7c706ea7",
+    "state": "upstream"
+  },
+  {
+    "path": "README_CN.md",
+    "local_exists": true,
+    "before_sha256": "c1d32c45699ce5abba63a8141c89778e390fe431b31182610376f82faedaf7f6",
+    "state": "upstream"
+  },
+  {
+    "path": "README_JA.md",
+    "local_exists": true,
+    "before_sha256": "8a89dd868fe15c5802822c20452da27c78734da54465b49009c4a25bcb59c06e",
+    "state": "upstream"
+  },
+  {
+    "path": "assets/partners/logos/cctk.jpg",
+    "local_exists": true,
+    "before_sha256": "e3161534970bb96b0d25c4397cb8982c3003d0c7f2ea8c11d9f9c7a3a1f0daa6",
+    "state": "upstream"
+  },
+  {
+    "path": "assets/partners/logos/modelflare.png",
+    "local_exists": true,
+    "before_sha256": "9932b5b43f57f9287a560d78fec27f901d1508630b9e32d7748ee66d81327337",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/Dockerfile",
+    "local_exists": true,
+    "before_sha256": "c672e30194ca99821c1e574dd42c31d4291ff0e5023a60576ff74caeab7caf29",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/cmd/server/VERSION",
+    "local_exists": true,
+    "before_sha256": "1296e8d3f08be3867ff25117de114accab621b5edf81cc2b18a8c8d21be02835",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/go.mod",
+    "local_exists": true,
+    "before_sha256": "6d5f593a6beb03613f18ddfb56bb428959a2a1fae38afed537d2db193d6667d7",
+    "state": "merged"
+  },
+  {
+    "path": "backend/go.sum",
+    "local_exists": true,
+    "before_sha256": "47c22d64afcd5874e41385c0b47310541f1cf7b7f4e6045fe5c96a032265ec5f",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/handler/admin/account_codex_import.go",
+    "local_exists": true,
+    "before_sha256": "8062f4693bad9fd9a98e141d021e40ca228c89a93ed4a8d0cb3c44f8aa6fdc0f",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/handler/admin/account_handler.go",
+    "local_exists": true,
+    "before_sha256": "34b0ecdb9f830ee2d7932b7d63c31406ca003b4421d4351a2e0b34450fe75782",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/handler/admin/account_handler_service_tier_billing_test.go",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/handler/admin/openai_oauth_handler.go",
+    "local_exists": true,
+    "before_sha256": "e350502db02365a2222a53ea4e13c73cd187f59e8478aa694757c7b2b1d45ef2",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/handler/composite_platform.go",
+    "local_exists": true,
+    "before_sha256": "5f6e9f45b658d8a48640a3f3c44fce75f0b232bd0b2cf621067956505c08057f",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/handler/openai_gateway_handler.go",
+    "local_exists": true,
+    "before_sha256": "c5856223ae1377735423728ebdc400dc0ed75016ee7315e591fda6a96eab3a81",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/handler/openai_gpt63_policy_test.go",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/pkg/apicompat/anthropic_to_responses.go",
+    "local_exists": true,
+    "before_sha256": "9ed8b4207c8ea52e8779b851abcffd22c4daba7226a59c12417972f36002a42d",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/pkg/openai/codex_gpt63_astra.json",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/pkg/openai/constants.go",
+    "local_exists": true,
+    "before_sha256": "d50a51dc08d2baf5053bca91de857b9790e4e5df833ff746ac18f600f6f28fb6",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/pkg/openai/constants_test.go",
+    "local_exists": true,
+    "before_sha256": "1b9f33f89932ea024d368215ed2bcf1702bc968bcd98aee525a69b9218ee9670",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/pkg/openai/instructions_test.go",
+    "local_exists": true,
+    "before_sha256": "1e0aeba85a57987f0f21c4f1b75663f0caff839197760f57649a109722ae8680",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/repository/account_repo.go",
+    "local_exists": true,
+    "before_sha256": "05bda244188e7a663db64b8f8f24fa36d3185216997e1435b121b0ad72b480bd",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/repository/account_repo_upstream_billing_probe_update_test.go",
+    "local_exists": true,
+    "before_sha256": "1866eb7edf1f265f7c77df74d44cfe3ee746682f46e84276cfe623c22de40849",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/repository/scheduler_cache.go",
+    "local_exists": true,
+    "before_sha256": "cca27763cfc65f19c19002b4ae47a472c26abbab0a792f2e0601d7d3a4f9acbd",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/repository/scheduler_cache_unit_test.go",
+    "local_exists": true,
+    "before_sha256": "38a97e0214ba96dd376d17e4dc8bf6e71e5dbde771c5cd178cc6de716ea07c8d",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/account.go",
+    "local_exists": true,
+    "before_sha256": "dcaaa126c2516c3b6f52ad1d738c95407ab8d7db1045bc386f2ffbe00b1ff00a",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/service/account_service_tier_billing_test.go",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/admin_account.go",
+    "local_exists": true,
+    "before_sha256": "216917a6adc096978be2105ecbb6b6346bbb6026af1b0a9ae310bc73e9f72571",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/service/billing_service.go",
+    "local_exists": true,
+    "before_sha256": "56a27a0ec783598ef506fe5c54b7d1dca0edbebe71d7d783bd57790b8afa363b",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/crs_sync_service.go",
+    "local_exists": true,
+    "before_sha256": "5b8a231451e8ffc4db6803b6650432f5931371beb1d03b41ba007a5080a47418",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/crs_sync_service_tier_billing_test.go",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/model_rate_limit.go",
+    "local_exists": true,
+    "before_sha256": "9838c38b6bdc618f0e62be64940e8f1ed797db25320e7b786359e5a3a9c1ded1",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_bulk_account_settings.go",
+    "local_exists": true,
+    "before_sha256": "11387f2ad5d5a9c91af99249a6f8e79e76818b308eeefa4480133aafbcdb75ba",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_capacity_shed_model_rule_test.go",
+    "local_exists": true,
+    "before_sha256": "27bd8b4485c0a31a4a44cef0810cb0ab6b91760b3d5e4f97036e40b3fe818dee",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_codex_model_metadata.go",
+    "local_exists": true,
+    "before_sha256": "f1ffdc6dad55d55073702f6e74be3af3654f02fb84bba963028f7ea1fe0031c3",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_codex_models_service.go",
+    "local_exists": true,
+    "before_sha256": "bc926ddd7d7be5d71b58c607d3e70a641a7acd71e81a266e54971a490b899b86",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_codex_transform.go",
+    "local_exists": true,
+    "before_sha256": "b5203482b3b4d340819de8fb3848679cafa58760685a859f2da07bb33f202a8b",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_compact_fallback.go",
+    "local_exists": true,
+    "before_sha256": "c8165b32251f2f0e9e8bdd9f3794e7f874617e8e41e266658d05f6f07fdc3633",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_compat_model.go",
+    "local_exists": true,
+    "before_sha256": "b5ae5458a9ab9f1b1412776a31a03d3dc5761215d4706397638d761ba1f65f0f",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_compat_model_test.go",
+    "local_exists": true,
+    "before_sha256": "b285b5128e23f7d40c69dbb239f5331b65fdcf060cd70b823ba9cefc0ec411d9",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_compat_prompt_cache_key.go",
+    "local_exists": true,
+    "before_sha256": "ab6efd0312f5c254a44d2fdb28e035c86f94ef6b417aed3df0479a005c6aac7c",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_chat_completions.go",
+    "local_exists": true,
+    "before_sha256": "6ab53dbcbb9ae0b02828ec1d070975f2a8a38a07d620b45d64019e8040232f69",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_chat_completions_raw.go",
+    "local_exists": true,
+    "before_sha256": "832acaef4b7a374fdb81d1d94cb3266126a71fdf9160fbc54b3c777988af158c",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_forward.go",
+    "local_exists": true,
+    "before_sha256": "0b0a4cd42cecd0e8dee3e92572981d7921fc567e92a521a56cea11078401cd0f",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_messages_chat_fallback.go",
+    "local_exists": true,
+    "before_sha256": "2f8629674a989a226a179e18bc538544b09e90b2411a12497322e9ce768e46a9",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_passthrough.go",
+    "local_exists": true,
+    "before_sha256": "2071040797ea1bf162b98af53357aced9f52316793d881190daa6dffef35c3a0",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_record_usage_test.go",
+    "local_exists": true,
+    "before_sha256": "9617d9edcfaffd5b78ec71989b5ae3806052d0bf0bf43cfe83797a93d7f6b625",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_request_body.go",
+    "local_exists": true,
+    "before_sha256": "0d2115bca71a3dc63f7d03f78c4e00a693790279f0bf4a41233c114a389e1ad0",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+    "local_exists": true,
+    "before_sha256": "10cb95bf3702cde692abe6a58f82d87d500ef193e68816fa21b215750e9d4742",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_scheduling.go",
+    "local_exists": true,
+    "before_sha256": "21f94d3e573d5f1f26643d107772d93408950c129a679503a3cf2625a910280c",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gateway_usage.go",
+    "local_exists": true,
+    "before_sha256": "2307e4b599505967d103b81bb0423615467782519b191abf6a0fdd9f8942cbcb",
+    "state": "merged"
+  },
+  {
+    "path": "backend/internal/service/openai_gpt56_max_test.go",
+    "local_exists": true,
+    "before_sha256": "1e6a1e97cade1c9040a1e94aa46cec4e574695efdede7e18276667a18c633fc5",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_gpt63_test.go",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_model_alias.go",
+    "local_exists": true,
+    "before_sha256": "4015739e1ebeb6fda5782c9a8640efb7b0a49565baeaaf9e063612dbfec44bcf",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_quota_auto_reset.go",
+    "local_exists": true,
+    "before_sha256": "403d2f12e50660d4f41abab69326453bf7bb7edb05936000660582ee9072e809",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_quota_auto_reset_config.go",
+    "local_exists": true,
+    "before_sha256": "addc4a388baf1c7581d9b8138eff7534e73dd70c311684254059dd2cce7055b2",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_quota_auto_reset_test.go",
+    "local_exists": true,
+    "before_sha256": "fe37d296d0aa6adf5b565497a5a696fc4a163839fb5535afca6f4072e50aa428",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_reasoning_effort_candidates_test.go",
+    "local_exists": true,
+    "before_sha256": "7f9142cd025a9851819342c5a89431d0c52dd7dbfc268b3b040be69ea6826fc5",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_reasoning_effort_policy.go",
+    "local_exists": true,
+    "before_sha256": "8336be5914c667bc2d9ac7a0be8331bc99d70a411aeb2aa797bf60feb61b33ac",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_ws_forwarder_ingress.go",
+    "local_exists": true,
+    "before_sha256": "2b27e44cf0a11fb0c6b81f76da0371a2d15860bda98af0f28e29a0ebcbdae31d",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_ws_v2_passthrough_adapter.go",
+    "local_exists": true,
+    "before_sha256": "61b73b5b5b1ae0b30150217c740cd17b7963a0864d404b4649b3ab49b40d78a8",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/openai_ws_v2_passthrough_adapter_effort_test.go",
+    "local_exists": true,
+    "before_sha256": "b3712edf8a4dbac85b8f9a24d8572a1ff0b3c78521f77b09ae32d62eba41136a",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/pricing_service.go",
+    "local_exists": true,
+    "before_sha256": "33ae40358534c93b1e68070409acc0796873cc2e488727c2e511132b976616aa",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/service_tier_billing.go",
+    "local_exists": true,
+    "before_sha256": "bc395dc855d98635228f5d19b19a03904096201d99f94475dc5d1d1292bfe9fc",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/service_tier_billing_test.go",
+    "local_exists": true,
+    "before_sha256": "f5b26cf7fd41a774b83d8de36c18db7925b6aec9b330d73f2e051569edebbe1c",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/internal/service/upstream_models.go",
+    "local_exists": true,
+    "before_sha256": "a7110f3f37dfb49874f57bec72b1029b46fd94d3f3eb03ecbbe036c5091f4244",
+    "state": "upstream"
+  },
+  {
+    "path": "backend/resources/model-pricing/model_prices_and_context_window.json",
+    "local_exists": true,
+    "before_sha256": "78e311e4dcacb0f44de7ef43d0cc6d747b434699303a7aca882aed7a190fd039",
+    "state": "upstream"
+  },
+  {
+    "path": "deploy/Dockerfile",
+    "local_exists": true,
+    "before_sha256": "407acccf2574bf3de81655e5c95f5de4affb23ded82b7b65dd2dd71cf6f88055",
+    "state": "merged"
+  },
+  {
+    "path": "frontend/src/components/account/BulkEditAccountModal.vue",
+    "local_exists": true,
+    "before_sha256": "ca366e9f392c7e8593f48f732ee73411c36cb6efbdd120045ad792bb1bca265f",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/CreateAccountModal.vue",
+    "local_exists": true,
+    "before_sha256": "9b805b93142647e923ab6094ec562eba39f2f968ece91da1245af05093d18412",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/EditAccountModal.vue",
+    "local_exists": true,
+    "before_sha256": "cf06fc63f2011e7757430b67ae80edbb9d1e2ce9a7bcdf81c4f99a39cf6c645a",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/__tests__/BulkEditAccountModal.spec.ts",
+    "local_exists": true,
+    "before_sha256": "a08e265c6efaa0fbfd64f25f3b8ba45a3f025cb0c75f273ba3c5f8fae1d6bb48",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+    "local_exists": true,
+    "before_sha256": "8cda955e5fb70c69577e4be771a76dce0a068bcd887fe3040f8473d3b0c450da",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+    "local_exists": true,
+    "before_sha256": "e49b82c3acdbc336b26fcab9f8ee233ad60dc021640ebb21b9d6461c6484ad1c",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/__tests__/openaiServiceTierBilling.spec.ts",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/account/openaiServiceTierBilling.ts",
+    "local_exists": false,
+    "before_sha256": null,
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/keys/UseKeyModal.vue",
+    "local_exists": true,
+    "before_sha256": "4194bbbe67a6277fbb538e1feebcfdf46a8b5362ef40c52c05454b69d66650b8",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/components/keys/__tests__/UseKeyModal.spec.ts",
+    "local_exists": true,
+    "before_sha256": "010348c499815360244a2d381fbd7594834f78ef4786958a1fa72ee4014afc63",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+    "local_exists": true,
+    "before_sha256": "93fc300e3a0312c460a45defcf97624ce34104c5ae7c6777df212f0fe3190b42",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/composables/useModelWhitelist.ts",
+    "local_exists": true,
+    "before_sha256": "accf798abc0b56b999ea35e3b4a0c9a9f726fa7ab01ecb291a1fbcffd8b43bc8",
+    "state": "upstream"
+  },
+  {
+    "path": "frontend/src/i18n/locales/en/admin/accounts.ts",
+    "local_exists": true,
+    "before_sha256": "8de99e0654221c257c010dd2ff9cea2add36085ca401f6702909819b44c859a7",
+    "state": "merged"
+  },
+  {
+    "path": "frontend/src/i18n/locales/zh/admin/accounts.ts",
+    "local_exists": true,
+    "before_sha256": "f2a06199485d5ab2a38982454eccc22a67e0279a69b921537dbc5ddcc2e7806f",
+    "state": "merged"
+  },
+  {
+    "path": "frontend/src/types/index.ts",
+    "local_exists": true,
+    "before_sha256": "f55509cff479c2e0d96f7d3ab50e03470cfa6373cca337ec985b89bf520c3267",
+    "state": "merged"
+  }
+]

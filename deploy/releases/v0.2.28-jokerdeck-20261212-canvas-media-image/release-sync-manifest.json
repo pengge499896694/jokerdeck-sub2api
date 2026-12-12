@@ -1,0 +1,102 @@
+[
+  {
+    "path": "backup.py",
+    "sha256": "2b763769f8a25afdfabf0cbfd3f15d7ed6652ed23ee7ac1713680fc311423cf4"
+  },
+  {
+    "path": "build-info.json",
+    "sha256": "112991c5936ec8f09207bf54feb86aadf311e7484afad7052571dd3ca1b399a4"
+  },
+  {
+    "path": "canvas_verify.py",
+    "sha256": "e9e7bacb2706cc6c403f6ad477cfcd5e0116a45cb5493fefb37cea2c024f9111"
+  },
+  {
+    "path": "deploy-tests.log",
+    "sha256": "4f5ea64e2485ff49093579a05e471fa86a612a663c619596597cec12827c6631"
+  },
+  {
+    "path": "deploy.py",
+    "sha256": "3201068d68213c4191498bbf0d024679ded389f5b1e5d1c1f163ff84c0f568cc"
+  },
+  {
+    "path": "deploy.sh",
+    "sha256": "757a431008a067f179c5770143b80992a81905acdf4f820fcb32ced4aa2e167c"
+  },
+  {
+    "path": "gemini-evidence.py",
+    "sha256": "95a0b55f226482f2f09f8972214a48f46b43e5256d95316276680db0708b0697"
+  },
+  {
+    "path": "migrations.json",
+    "sha256": "b647fca3fddb9d45b95030bd00449c9ce0053c89849468b1108d9fd945b848e8"
+  },
+  {
+    "path": "postflight.py",
+    "sha256": "afcab120e26225a6e28a9465421f565cd1dd6a91a329880d94ac6bb69515b06a"
+  },
+  {
+    "path": "rehearse.py",
+    "sha256": "7da67d3b9887f4c92e1b659c36f104f8028248723c4584694dff97f0c9a4785a"
+  },
+  {
+    "path": "resume.sh",
+    "sha256": "304b85cdfefcff28642858088321146adbe8c6b5f1913542c9f30457d339fc8c"
+  },
+  {
+    "path": "rollback.py",
+    "sha256": "a4ffac6d8ab34416cd20f8da5cb3a50d387490b87c002f380bee202d742a075b"
+  },
+  {
+    "path": "SHA256SUMS",
+    "sha256": "9c04e4ed983d43f4d388cbe81205d02711c1f3568fdca01374494f520f251c02"
+  },
+  {
+    "path": "source-changes.patch",
+    "sha256": "6f30cc67614c7166a4d04d8ae08c96fe872a14a1e04ab3d8407273b0f486cf8c"
+  },
+  {
+    "path": "test_deploy.py",
+    "sha256": "0899e4ef004bafcd6de3561c505921db54cfce1a6674bcbd4664dca596ad2e06"
+  },
+  {
+    "path": "VALIDATION.md",
+    "sha256": "516a9200a43eaba490cdecbfca367000cb72f8b13fa2b47fb7e835ae5db9ebaf"
+  },
+  {
+    "path": "observation.json",
+    "sha256": "1d4e13d0119b0121f04d435fe1bcbbdd0030819613988d1ff4856f12fc2afd40"
+  },
+  {
+    "path": "final-report.json",
+    "sha256": "84231b1e4b2d82022a84b8f21a7342fef16b4ae1d56ed24949334300aed5fbe6"
+  },
+  {
+    "path": "retired.json",
+    "sha256": "ad6af78d3f9f4a8391b17bcf54116f18264f6973a6109624cef58f7eb5ee83d1"
+  },
+  {
+    "path": "canvas-verification.json",
+    "sha256": "7d47459e851becea68188a07017b354a4092635d090f267395125158b07a3567"
+  },
+  {
+    "path": "verification.json",
+    "sha256": "46c5e5ff65b82f418ec9781d981628db81d6625fd2aa80a9b6702be7a1bcb48f"
+  },
+  {
+    "path": "feature-verification.json",
+    "sha256": "5b0da14c8ea32201c1e2af92f44dd0160448ad7aeed0299352c19bbc329e70b2"
+  },
+  {
+    "path": "rehearsal.json",
+    "sha256": "0d582db08914b53d5ccf602e6af89d9cad7eaa7ccbfd222ad392b79f5a76807a"
+  },
+  {
+    "path": "gemini-result-evidence.json",
+    "sha256": "d6cc54afa77a4a789280d5c3cba026838c1a9dfcad7aed9da4059cdbe00b5395"
+  },
+  {
+    "path": "source-sync-verification.json",
+    "sha256": "4b3a8e114a6979b5fc08a933412edacc49511fed98ef08f0249cbef54ad0f1f9"
+  }
+]

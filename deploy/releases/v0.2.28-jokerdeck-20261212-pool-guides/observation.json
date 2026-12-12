@@ -1,0 +1,19 @@
+{
+  "checks": 492,
+  "seconds": 600,
+  "nginx_statuses": {
+    "200": 855,
+    "403": 1,
+    "401": 4,
+    "444": 4
+  },
+  "real_gateway_statuses": {
+    "403": 1,
+    "200": 21
+  },
+  "nginx_upstream_errors": 0,
+  "fatal_log_lines": 0,
+  "candidate_restarts": 0,
+  "candidate_health": "healthy",
+  "nginx_not_restarted": true
+}

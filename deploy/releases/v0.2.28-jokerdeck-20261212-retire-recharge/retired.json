@@ -1,0 +1,7 @@
+{
+  "old_stopped": true,
+  "nginx_old_workers_drained": true,
+  "old_retained": true,
+  "restart_policy": "no",
+  "at": "2026-12-12T02:43:16.985779+00:00"
+}

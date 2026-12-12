@@ -1,0 +1,866 @@
+{
+  "verified_at": "2026-12-12T04:00:16.129765+00:00",
+  "cutover_at": "2026-12-12T03:49:23.690152+00:00",
+  "version": "0.2.28",
+  "code_commit": "df5469dce02c5aa6787606568cdd909af0faad5a+pool-guides-1701c54e9178",
+  "binary_sha256": "4047687244f30b762f041268190db17e8fb37ebf80c773d524642c42d2a0942f",
+  "active_container": "sub2api-v0.2.28-jokerdeck-20261212-pool-guides",
+  "image": "local/sub2api:v0.2.28-jokerdeck-20261212-pool-guides",
+  "image_version_label": "0.2.28",
+  "old_container_running": false,
+  "old_retained": true,
+  "old_nginx_workers_remaining": 0,
+  "nginx_original_started_at": "2026-12-11T02:00:26.108855978Z",
+  "nginx_not_restarted": true,
+  "candidate_restarts": 0,
+  "candidate_health": "healthy",
+  "all_origin_sites": {
+    "jokerdeck.cc.cd": 200,
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.ccwu.cc": 200,
+    "jokerdeck.new.tg": 200,
+    "jokerdeck.us.ci": 200,
+    "jokerdeck.bbroot.com": 200,
+    "jokerdeck.kz.ci": 200,
+    "jokere.duckdns.org": 200,
+    "sub2api.186-244-245-198.sslip.io": 200,
+    "api.jokere.asia": 200,
+    "jokere.icu": 200
+  },
+  "representative_public_sites": {
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.cc.cd": 200,
+    "api.jokere.asia": 200
+  },
+  "gateway_unauthenticated_probes": {
+    "/v1/messages": 401,
+    "/v1/chat/completions": 401,
+    "/v1/responses": 401
+  },
+  "api_checks": 25,
+  "feature_checks": 13,
+  "source_changes_sha256": "1701c54e9178289879de674bcbe07c6276142b805f96c7c28a5bc2242721e0a9",
+  "old_asset_hashes_preserved": 145,
+  "migration_count": 321,
+  "environment_preserved": true,
+  "mounts_preserved": true,
+  "networks_preserved": true,
+  "nginx_statuses_since_cutover": {
+    "200": 997,
+    "403": 1,
+    "401": 13,
+    "444": 4,
+    "404": 36,
+    "400": 7,
+    "301": 3
+  },
+  "real_gateway_statuses_since_cutover": {
+    "403": 1,
+    "200": 22
+  },
+  "nginx_upstream_transport_errors": 0,
+  "candidate_error_or_fatal_lines": 0,
+  "backup_dir": "/opt/sub2api/backups/pre-v0.2.28-jokerdeck-20261212-pool-guides",
+  "rollback_command": "python3 /opt/sub2api/staging/v0.2.28-jokerdeck-20261212-pool-guides/rollback.py",
+  "paid_synthetic_gateway_requests": 0,
+  "pool_guides_verification": {
+    "checks": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "expired_count": 73,
+        "ungrouped_count": 5,
+        "group_coverage_checked": true,
+        "email_records_checked": true
+      }
+    ],
+    "assets": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/01-home.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/02-channel.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/03-models.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/03-models.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/04-board.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/05-image.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/06-video.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/canvas-v1/07-save.jpg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/00-overview.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/01-ready.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/02-codex.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/03-claude.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/04-deepseek.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/05-compatible.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/06-opencode.svg"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/tutorials/relay/07-check.svg"
+      }
+    ],
+    "automatic_enabled": false,
+    "no_account_mutations": true,
+    "no_paid_upstream_probes": true
+  },
+  "public_pool_guides_verification": {
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "expired_count": 73,
+        "ungrouped_count": 5,
+        "group_coverage_checked": true,
+        "email_records_checked": true
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "expired_count": 73,
+        "ungrouped_count": 5,
+        "group_coverage_checked": true,
+        "email_records_checked": true
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "expired_count": 73,
+        "ungrouped_count": 5,
+        "group_coverage_checked": true,
+        "email_records_checked": true
+      }
+    ],
+    "assets": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/01-home.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/02-channel.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/03-models.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/03-models.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/04-board.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/05-image.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/06-video.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/canvas-v1/07-save.jpg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/00-overview.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/01-ready.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/02-codex.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/03-claude.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/04-deepseek.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/05-compatible.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/06-opencode.svg"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/tutorials/relay/07-check.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/01-home.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/02-channel.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/03-models.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/03-models.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/04-board.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/05-image.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/06-video.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/canvas-v1/07-save.jpg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/00-overview.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/01-ready.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/02-codex.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/03-claude.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/04-deepseek.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/05-compatible.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/06-opencode.svg"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/tutorials/relay/07-check.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/01-home.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/02-channel.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/03-models.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/03-models.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/04-board.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/05-image.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/06-video.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/canvas-v1/07-save.jpg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/00-overview.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/01-ready.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/02-codex.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/03-claude.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/04-deepseek.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/05-compatible.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/06-opencode.svg"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/tutorials/relay/07-check.svg"
+      }
+    ],
+    "automatic_enabled": false,
+    "no_account_mutations": true,
+    "no_paid_upstream_probes": true,
+    "email_validation": {
+      "http_status": 400,
+      "delivery_status": "failed",
+      "smtp_535": true,
+      "actual_error_recorded": true
+    }
+  },
+  "retirement_verification": {
+    "checks": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/store",
+        "status": 200
+      }
+    ],
+    "assets": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/assets/index-2boshLwR.js",
+        "sha256": "28d51d0124430a304482517250ce3994fb824a03415c027739e3f2863d3d84c6"
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-BdTIKR6b.js",
+        "sha256": "98a2dc75954a7ecd564a1d11e70114c548589d61d94be50408479e70a2c00455"
+      }
+    ],
+    "no_balance_changes": true,
+    "framework_channels_preserved": true
+  },
+  "public_retirement_verification": {
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/store",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/store",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "GET",
+        "path": "/api/v1/admin/xianyu-recharge-orders/pending-count",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/credit",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": false,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "method": "POST",
+        "path": "/api/v1/admin/xianyu-recharge-orders/1/reject",
+        "authenticated": true,
+        "status": 404
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/channels/available",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/channels/available",
+        "status": 401
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/recharge-terms",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/api/v1/admin/payment/config",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/store",
+        "status": 200
+      }
+    ],
+    "assets": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/assets/index-2boshLwR.js",
+        "sha256": "28d51d0124430a304482517250ce3994fb824a03415c027739e3f2863d3d84c6"
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-BdTIKR6b.js",
+        "sha256": "98a2dc75954a7ecd564a1d11e70114c548589d61d94be50408479e70a2c00455"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/assets/index-2boshLwR.js",
+        "sha256": "28d51d0124430a304482517250ce3994fb824a03415c027739e3f2863d3d84c6"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-BdTIKR6b.js",
+        "sha256": "98a2dc75954a7ecd564a1d11e70114c548589d61d94be50408479e70a2c00455"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/assets/index-2boshLwR.js",
+        "sha256": "28d51d0124430a304482517250ce3994fb824a03415c027739e3f2863d3d84c6"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "path": "/assets/AppLayout.vue_vue_type_script_setup_true_lang-BdTIKR6b.js",
+        "sha256": "98a2dc75954a7ecd564a1d11e70114c548589d61d94be50408479e70a2c00455"
+      }
+    ],
+    "no_balance_changes": true,
+    "framework_channels_preserved": true
+  }
+}

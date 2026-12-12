@@ -1,0 +1,13 @@
+{
+  "version": "0.2.29",
+  "source_manifest_verified": true,
+  "source_files": 6246,
+  "backend_unique_pass_events_including_subtests": 1068,
+  "backend_packages_passed": 6,
+  "frontend_tests_passed": 340,
+  "frontend_production_build": true,
+  "linux_amd64_embed_build": true,
+  "embed_web_tests_passed": true,
+  "binary_sha256": "540b0cc3f6758b47bd7bf653ab0abe0ad93724c1add865707829df0bae966c6e",
+  "no_new_migrations": true
+}

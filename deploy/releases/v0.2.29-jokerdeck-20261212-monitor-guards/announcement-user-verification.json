@@ -1,0 +1,11 @@
+{
+  "announcement_id": 36,
+  "ordinary_user_visible_on": {
+    "jokerdeck.de5.net": true,
+    "jokerdeck.cc.cd": true,
+    "api.jokere.asia": true
+  },
+  "content_verified": true,
+  "read_status_unchanged": true,
+  "email_sent": false
+}

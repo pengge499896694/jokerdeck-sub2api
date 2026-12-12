@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "fail_closed_on_unpriced": true,
+  "file_overrides": {},
+  "environment_overrides": {},
+  "no_sensitive_configuration_output": true
+}

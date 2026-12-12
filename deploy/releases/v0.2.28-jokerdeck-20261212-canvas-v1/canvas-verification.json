@@ -1,0 +1,43 @@
+{
+  "account_id": 30,
+  "group_id": 39,
+  "models": [
+    "gpt-image-2",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "[AS专线] gemini-3-pro-image-preview",
+    "[超分] gpt-image-2.5-flare",
+    "[AS专线] gemini-nano-banana-3",
+    "gemini-3-pro-image-preview",
+    "gemini-3.1-flash-image-preview",
+    "[AS专线] gemini-3.1-flash-image",
+    "nano-banana-2.1",
+    "[AS专线] nano-banana-2.1",
+    "nano-banana-2",
+    "[专线] gemini-3-pro-image-preview",
+    "[专线] gemini-3.1-flash-image",
+    "[超分] gpt-image-2",
+    "[超分] gpt-image-2.5-sunburst"
+  ],
+  "assets": [
+    "/infinite-canvas/logo.svg",
+    "/infinite-canvas/assets/index-DFx9bB_6.js",
+    "/infinite-canvas/assets/index-DlonOzP8.css",
+    "/infinite-canvas/config.js",
+    "/infinite-canvas/logo.svg",
+    "/infinite-canvas/assets/index-DFx9bB_6.js",
+    "/infinite-canvas/assets/index-DlonOzP8.css",
+    "/infinite-canvas/config.js",
+    "/infinite-canvas/v1/logo.svg",
+    "/infinite-canvas/v1/assets/index-DAgic6eG.js",
+    "/infinite-canvas/v1/config.js",
+    "/infinite-canvas/v1/config.js",
+    "/infinite-canvas/v1/icons/openai.svg",
+    "/infinite-canvas/v1/icons/gemini.svg"
+  ],
+  "paid_requests": 0,
+  "available_count": 15,
+  "configured_count": 18
+}

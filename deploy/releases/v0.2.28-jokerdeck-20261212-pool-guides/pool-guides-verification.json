@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "expired_count": 73,
+      "ungrouped_count": 5,
+      "group_coverage_checked": true,
+      "email_records_checked": true
+    }
+  ],
+  "assets": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/01-home.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/02-channel.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/03-models.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/03-models.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/04-board.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/05-image.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/06-video.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/canvas-v1/07-save.jpg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/00-overview.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/01-ready.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/02-codex.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/03-claude.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/04-deepseek.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/05-compatible.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/06-opencode.svg"
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/tutorials/relay/07-check.svg"
+    }
+  ],
+  "automatic_enabled": false,
+  "no_account_mutations": true,
+  "no_paid_upstream_probes": true
+}

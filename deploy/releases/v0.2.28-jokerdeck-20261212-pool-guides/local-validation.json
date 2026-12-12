@@ -1,0 +1,21 @@
+{
+  "frontend_tests": {
+    "files": 7,
+    "passed": 32
+  },
+  "frontend_typecheck_passed": true,
+  "frontend_production_build_passed": true,
+  "backend_targeted_packages": [
+    "internal/service",
+    "internal/handler/admin",
+    "internal/repository",
+    "internal/server/routes",
+    "internal/web"
+  ],
+  "backend_targeted_tests_passed": true,
+  "linux_amd64_embed_build_passed": true,
+  "embedded_static_test_passed": true,
+  "deployment_script_tests": 10,
+  "expired_filter_sql_cases": 9,
+  "synced_feature_files": 61
+}
