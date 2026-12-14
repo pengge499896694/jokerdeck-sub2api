@@ -46,7 +46,7 @@
         <div class="grid gap-3 sm:grid-cols-[1fr_15rem]"><label class="text-sm">搜索分组<input v-model.trim="groupSearch" data-testid="pool-group-search" class="input mt-1 w-full" placeholder="输入分组名称、编号或协议" /></label><label class="text-sm">协议筛选<select v-model="groupProtocol" data-testid="pool-group-protocol" class="input mt-1 w-full"><option value="">全部协议</option><option v-for="item in groupProtocols" :key="item.value" :value="item.value">{{ item.label }}</option></select></label></div>
         <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500"><span>已选 {{ groupIds.length }} 个 · 当前显示 {{ filteredGroups.length }} / {{ groups.length }} 个</span><button v-if="groupSearch || groupProtocol" class="text-blue-600 dark:text-blue-400" @click="groupSearch = ''; groupProtocol = ''">清除筛选</button><button v-for="group in selectedGroups" :key="group.id" class="inline-flex max-w-full items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300" :aria-label="`取消选择分组 ${group.name}`" :disabled="busy" @click="groupIds = groupIds.filter(id => id !== group.id)"><span class="truncate">{{ group.name }}</span><span aria-hidden="true">×</span></button></div>
         <p v-if="groups.length && !filteredGroups.length" class="py-5 text-center text-sm text-gray-500">没有匹配的分组，请调整名称或协议筛选。</p>
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"><label v-for="group in filteredGroups" :key="group.id" data-testid="pool-group-card" class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors" :class="groupIds.includes(group.id) ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-900/10' : 'border-gray-200 hover:border-blue-300 dark:border-dark-700'"><input v-model="groupIds" type="checkbox" :value="group.id" :disabled="busy" class="mt-1 shrink-0" /><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><span class="break-words font-medium">{{ group.name }} <span class="text-xs font-normal text-gray-400">#{{ group.id }}</span></span><span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">计费倍率 {{ multiplier(group.rate_multiplier) }}×</span></div><p class="text-xs text-gray-500">{{ protocolLabel(group) }}</p><p v-if="group.peak_rate_enabled" class="text-xs text-amber-700 dark:text-amber-300">高峰加乘 {{ multiplier(group.peak_rate_multiplier) }}× · {{ group.peak_start }}–{{ group.peak_end }}</p><template v-if="coverage[group.id]"><p class="text-sm">可用账号 {{ coverage[group.id].available_accounts }} / 全部 {{ coverage[group.id].total_accounts }} · 可用模型 {{ coverage[group.id].available_models }} / 全部 {{ coverage[group.id].total_models }}</p><p v-if="coverage[group.id].uncatalogued_accounts" class="text-xs text-amber-700">{{ coverage[group.id].uncatalogued_accounts }} 个账号未配置明确模型清单，数量按已知模型统计。</p></template><p v-else-if="groupIds.includes(group.id)" class="text-xs text-gray-500">{{ coverageLoading ? '加载号池信息…' : '点击刷新号池查看覆盖' }}</p></div></label></div>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"><label v-for="group in filteredGroups" :key="group.id" data-testid="pool-group-card" class="pool-group-card flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-gray-900 transition-colors dark:text-gray-100" :class="{ 'pool-group-card-selected': groupIds.includes(group.id) }" :style="{ '--pool-group-accent': platformAccentColor(group.platform) }"><input v-model="groupIds" type="checkbox" :value="group.id" :disabled="busy" class="mt-1 shrink-0" /><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><span class="break-words font-medium">{{ group.name }} <span class="text-xs font-normal text-gray-400">#{{ group.id }}</span></span><span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">计费倍率 {{ multiplier(group.rate_multiplier) }}×</span></div><p class="text-xs text-gray-500">{{ protocolLabel(group) }}</p><p v-if="group.peak_rate_enabled" class="text-xs text-amber-700 dark:text-amber-300">高峰加乘 {{ multiplier(group.peak_rate_multiplier) }}× · {{ group.peak_start }}–{{ group.peak_end }}</p><template v-if="coverage[group.id]"><p class="text-sm">可用账号 {{ coverage[group.id].available_accounts }} / 全部 {{ coverage[group.id].total_accounts }} · 可用模型 {{ coverage[group.id].available_models }} / 全部 {{ coverage[group.id].total_models }}</p><p v-if="coverage[group.id].uncatalogued_accounts" class="text-xs text-amber-700">{{ coverage[group.id].uncatalogued_accounts }} 个账号未配置明确模型清单，数量按已知模型统计。</p></template><p v-else-if="groupIds.includes(group.id)" class="text-xs text-gray-500">{{ coverageLoading ? '加载号池信息…' : '点击刷新号池查看覆盖' }}</p></div></label></div>
         <p class="text-xs text-gray-500">可用指当前可调度且未被隔离；按模型 ID 去重，不会发收费探测请求。下表同时列出待新增模型目前有多少账号可用。</p>
         <div v-for="id in groupIds" :key="id"><details v-if="coverage[id]?.models.length"><summary class="cursor-pointer text-sm">{{ groups.find(g => g.id === id)?.name }}：查看模型覆盖</summary><div class="mt-3 max-h-72 overflow-auto"><table class="w-full text-left text-xs"><thead><tr><th class="p-2">模型</th><th class="p-2">可用账号 / 支持账号</th><th class="p-2">分组允许</th></tr></thead><tbody><tr v-for="model in coverage[id].models" :key="model.model"><td class="break-all p-2">{{ model.model }}</td><td class="p-2" :class="model.available_accounts ? 'text-emerald-600' : 'text-amber-700'">{{ model.available_accounts }} / {{ model.total_accounts }}</td><td class="p-2">{{ model.allowed ? '允许' : '白名单未允许' }}</td></tr></tbody></table></div></details></div>
       </section>
@@ -71,6 +71,7 @@ import { batchCreate, probeUpstreamBilling, syncUpstreamModelsPreview } from '@/
 import { getPoolCoverage, type PoolCoverage } from '@/api/admin/accountPool'
 import { CONCRETE_PLATFORM_OPTIONS } from '@/constants/platforms'
 import { parsePoolRows, poolError, poolModelWarning, type PoolInputRow } from '@/utils/accountPool'
+import { platformAccentColor } from '@/utils/platformColors'
 import type { AccountPlatform, AdminGroup } from '@/types'
 
 interface Row extends PoolInputRow { localId: number; models: string[]; selected: string[]; modelSearch: string; loading: boolean; created: boolean; accountId?: number; error: string; warning: string; billingLoading?: boolean; declaredRate?: number }
@@ -167,3 +168,44 @@ watch([groupIds, modelIds], () => { if (timer) clearTimeout(timer); timer = setT
 onMounted(async () => { groupsLoading.value = true; try { groups.value = await getAll() } catch (err) { error.value = poolError(err) } finally { groupsLoading.value = false } })
 onUnmounted(() => { controller.abort(); if (timer) clearTimeout(timer); rows.value.forEach(row => { row.apiKey = '' }); input.value = '' })
 </script>
+
+<style scoped>
+.pool-group-card {
+  --pool-group-surface: #fff;
+  --pool-group-fill: 14%;
+  --pool-group-border: 40%;
+  background-color: color-mix(in srgb, var(--pool-group-accent) var(--pool-group-fill), var(--pool-group-surface));
+  border-color: color-mix(in srgb, var(--pool-group-accent) var(--pool-group-border), var(--pool-group-surface));
+}
+
+.pool-group-card:hover {
+  --pool-group-fill: 20%;
+}
+
+.pool-group-card-selected,
+.pool-group-card-selected:hover {
+  --pool-group-fill: 26%;
+  --pool-group-border: 100%;
+  box-shadow: 0 0 0 1px var(--pool-group-accent);
+}
+
+.pool-group-card input {
+  accent-color: var(--pool-group-accent);
+}
+
+.dark .pool-group-card {
+  --pool-group-surface: #1e293b;
+  --pool-group-fill: 20%;
+  --pool-group-border: 60%;
+}
+
+.dark .pool-group-card:hover {
+  --pool-group-fill: 26%;
+}
+
+.dark .pool-group-card-selected,
+.dark .pool-group-card-selected:hover {
+  --pool-group-fill: 32%;
+  --pool-group-border: 100%;
+}
+</style>

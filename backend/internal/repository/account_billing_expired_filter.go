@@ -1,17 +1,24 @@
 package repository
 
 import (
-	entsql "entgo.io/ent/dialect/sql"
 	"fmt"
+
+	entsql "entgo.io/ent/dialect/sql"
 )
 
 // JSONPath datetime parsing with silent=true rejects malformed timestamps
-// before PostgreSQL casts them. This also supports legacy snapshots whose
-// freshness deadline was inferred from twice their initial probe interval.
+// before PostgreSQL casts them. Normalize Go's RFC3339Nano timestamps to
+// PostgreSQL's microsecond precision first; otherwise valid snapshots with
+// more than six fractional digits are incorrectly treated as expired.
+// Legacy snapshots infer freshness from twice their initial probe interval.
 func accountBillingExpiredFilter(s *entsql.Selector) {
 	extra := s.C("extra")
 	stamp := func(field string) string {
-		return fmt.Sprintf("(jsonb_path_query_first(%s, '$.upstream_billing_probe.%s.datetime()', '{}'::jsonb, true) #>> '{}')::timestamptz", extra, field)
+		return fmt.Sprintf(`(jsonb_path_query_first_tz(
+ jsonb_build_object('value', replace(regexp_replace(regexp_replace(
+ %s #>> '{upstream_billing_probe,%s}',
+ '(\.[0-9]{6})[0-9]+(Z|[+-][0-9]{2}:[0-9]{2})$', '\1\2'), 'Z$', '+00:00'), 'T', ' ')),
+ '$.value.datetime()', '{}'::jsonb, true) #>> '{}')::timestamptz`, extra, field)
 	}
 	received, next, fresh := stamp("received_at"), stamp("next_probe_at"), stamp("fresh_until")
 	status := extra + "->'upstream_billing_probe'->>'status'"
