@@ -1,0 +1,63 @@
+{
+  "version": "0.2.30",
+  "release": "v0.2.30-jokerdeck-20261215-account-maintenance",
+  "baseline_release": "v0.2.29-jokerdeck-20261213-health-model-browser",
+  "commit": "7c6bb215dadfaf5aacd5ed2ff204706c3b69d2ed",
+  "built_at": "2026-12-14T20:20:45.304626+00:00",
+  "target": "linux/amd64",
+  "binary_sha256": "e7bb81b6c441a8474d49b33f5ab55d822623ef112b1979c2de743f271b495517",
+  "source_dirty": false,
+  "source_files": [
+    "backend/cmd/server/VERSION",
+    "backend/internal/repository/account_billing_expired_filter.go",
+    "backend/internal/repository/account_billing_expired_filter_integration_test.go",
+    "backend/internal/server/middleware/security_headers.go",
+    "backend/internal/server/middleware/security_headers_test.go",
+    "backend/internal/service/account_health_monitor.go",
+    "backend/internal/service/account_health_monitor_enhancements.go",
+    "backend/internal/service/account_health_monitor_free.go",
+    "backend/internal/service/account_health_monitor_overview.go",
+    "backend/internal/service/account_health_monitor_overview_test.go",
+    "backend/internal/service/account_model_health.go",
+    "frontend/src/api/admin/healthMonitor.ts",
+    "frontend/src/api/healthMonitor.ts",
+    "frontend/src/components/health/GroupHealthCard.vue",
+    "frontend/src/components/health/HealthGroupBrowser.vue",
+    "frontend/src/components/health/__tests__/HealthGroupBrowser.spec.ts",
+    "frontend/src/i18n/locales/en/admin/accounts.ts",
+    "frontend/src/i18n/locales/zh/admin/accounts.ts",
+    "frontend/src/router/index.ts",
+    "frontend/src/utils/__tests__/desktopLogin.spec.ts",
+    "frontend/src/utils/desktopLogin.ts",
+    "frontend/src/utils/healthGroups.ts",
+    "frontend/src/views/admin/AccountPoolView.vue",
+    "frontend/src/views/admin/HealthMonitorView.vue",
+    "frontend/src/views/auth/DesktopAuthorizeView.vue",
+    "frontend/src/views/user/GroupHealthView.vue"
+  ],
+  "source_changes_sha256": "e123d70d8f743186a5714b19b9b4e64675c1cd3df8f677a87cb5843d6bf9a130",
+  "pending_migrations": [],
+  "feature_assets": {
+    "/assets/HealthFeatureGuide-C4FyZiMq.js": [
+      "health-group-browser",
+      "health-protocol-",
+      "health-model-search",
+      "health-group-search",
+      "health-group-select",
+      "health-group-rate",
+      "health-expand-models"
+    ]
+  },
+  "account_pool_assets": [
+    "/assets/AccountPoolView-budEegW0.js",
+    "/assets/AccountPoolView-BFP0nhV2.css"
+  ],
+  "validation": {
+    "frontend_tests": 17,
+    "frontend_typecheck": true,
+    "frontend_build": true,
+    "go_billing_repository_tests": true,
+    "billing_sql_cases": 19,
+    "billing_sql_timezones": 3
+  }
+}

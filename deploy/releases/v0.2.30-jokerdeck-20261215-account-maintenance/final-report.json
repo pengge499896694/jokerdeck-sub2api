@@ -1,0 +1,323 @@
+{
+  "verified_at": "2026-12-14T20:43:25.117324+00:00",
+  "cutover_at": "2026-12-14T20:32:34.648334+00:00",
+  "version": "0.2.30",
+  "code_commit": "7c6bb215dadfaf5aacd5ed2ff204706c3b69d2ed",
+  "binary_sha256": "e7bb81b6c441a8474d49b33f5ab55d822623ef112b1979c2de743f271b495517",
+  "active_container": "sub2api-v0.2.30-jokerdeck-20261215-account-maintenance",
+  "image": "local/sub2api:v0.2.30-jokerdeck-20261215-account-maintenance",
+  "image_version_label": "0.2.30",
+  "old_container_running": false,
+  "old_retained": true,
+  "old_nginx_workers_remaining": 0,
+  "nginx_original_started_at": "2026-12-11T02:00:26.108855978Z",
+  "nginx_not_restarted": true,
+  "candidate_restarts": 0,
+  "candidate_health": "healthy",
+  "all_origin_sites": {
+    "jokerdeck.cc.cd": 200,
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.ccwu.cc": 200,
+    "jokerdeck.new.tg": 200,
+    "jokerdeck.us.ci": 200,
+    "jokerdeck.bbroot.com": 200,
+    "jokerdeck.kz.ci": 200,
+    "jokere.duckdns.org": 200,
+    "sub2api.186-244-245-198.sslip.io": 200,
+    "api.jokere.asia": 200,
+    "jokere.icu": 200
+  },
+  "representative_public_sites": {
+    "jokerdeck.de5.net": 200,
+    "jokerdeck.cc.cd": 200,
+    "api.jokere.asia": 200,
+    "jokere.icu": 200
+  },
+  "gateway_unauthenticated_probes": {
+    "/v1/messages": 401,
+    "/v1/chat/completions": 401,
+    "/v1/responses": 401
+  },
+  "api_checks": 25,
+  "source_changes_sha256": "e123d70d8f743186a5714b19b9b4e64675c1cd3df8f677a87cb5843d6bf9a130",
+  "old_asset_hashes_preserved": 146,
+  "migration_count": 321,
+  "environment_preserved": true,
+  "mounts_preserved": true,
+  "networks_preserved": true,
+  "nginx_statuses_since_cutover": {
+    "200": 926,
+    "401": 10,
+    "444": 3,
+    "301": 1
+  },
+  "real_gateway_statuses_since_cutover": {
+    "200": 1
+  },
+  "nginx_upstream_transport_errors": 0,
+  "candidate_error_or_fatal_lines": 0,
+  "backup_dir": "/opt/sub2api/backups/pre-v0.2.30-jokerdeck-20261215-account-maintenance",
+  "rollback_command": "python3 /opt/sub2api/staging/v0.2.30-jokerdeck-20261215-account-maintenance/rollback.py",
+  "paid_synthetic_gateway_requests": 0,
+  "health_model_verification": {
+    "public": false,
+    "checks": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "visible_groups": 27,
+        "unique_models": 327,
+        "aggregation_checks": 371,
+        "rate_descending": true,
+        "private_fields_redacted": true,
+        "merged_fable_examples": [
+          {
+            "group_id": 98,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 99,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 107,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          }
+        ],
+        "feature_asset_hashes": {
+          "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+        },
+        "saved_config_preserved": true
+      }
+    ],
+    "no_paid_requests": true,
+    "saved_config_preserved": true
+  },
+  "public_health_model_verification": {
+    "public": true,
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "visible_groups": 27,
+        "unique_models": 327,
+        "aggregation_checks": 371,
+        "rate_descending": true,
+        "private_fields_redacted": true,
+        "merged_fable_examples": [
+          {
+            "group_id": 98,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 99,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 107,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          }
+        ],
+        "feature_asset_hashes": {
+          "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+        },
+        "saved_config_preserved": true
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "visible_groups": 27,
+        "unique_models": 327,
+        "aggregation_checks": 371,
+        "rate_descending": true,
+        "private_fields_redacted": true,
+        "merged_fable_examples": [
+          {
+            "group_id": 98,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 99,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 107,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          }
+        ],
+        "feature_asset_hashes": {
+          "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+        },
+        "saved_config_preserved": true
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "visible_groups": 27,
+        "unique_models": 327,
+        "aggregation_checks": 371,
+        "rate_descending": true,
+        "private_fields_redacted": true,
+        "merged_fable_examples": [
+          {
+            "group_id": 98,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 99,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 107,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          }
+        ],
+        "feature_asset_hashes": {
+          "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+        },
+        "saved_config_preserved": true
+      },
+      {
+        "root": "https://jokere.icu",
+        "visible_groups": 27,
+        "unique_models": 327,
+        "aggregation_checks": 371,
+        "rate_descending": true,
+        "private_fields_redacted": true,
+        "merged_fable_examples": [
+          {
+            "group_id": 98,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 99,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          },
+          {
+            "group_id": 107,
+            "model_id": "claude-fable-5-2",
+            "status": "available"
+          }
+        ],
+        "feature_asset_hashes": {
+          "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+        },
+        "saved_config_preserved": true
+      }
+    ],
+    "no_paid_requests": true,
+    "saved_config_preserved": true
+  },
+  "account_maintenance_verification": {
+    "public": false,
+    "checks": [
+      {
+        "root": "http://172.19.0.3:8080",
+        "asset": "/assets/AccountPoolView-budEegW0.js",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+        "status": 200
+      },
+      {
+        "root": "http://172.19.0.3:8080",
+        "matched_expired": 1,
+        "fresh_snapshots_excluded": 126,
+        "false_positives": 0,
+        "api_key_accounts_checked": 144,
+        "version": "0.2.30"
+      }
+    ],
+    "no_paid_requests": true
+  },
+  "public_account_maintenance_verification": {
+    "public": true,
+    "checks": [
+      {
+        "root": "https://jokerdeck.de5.net",
+        "asset": "/assets/AccountPoolView-budEegW0.js",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.de5.net",
+        "matched_expired": 1,
+        "fresh_snapshots_excluded": 126,
+        "false_positives": 0,
+        "api_key_accounts_checked": 144,
+        "version": "0.2.30"
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "asset": "/assets/AccountPoolView-budEegW0.js",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+        "status": 200
+      },
+      {
+        "root": "https://jokerdeck.cc.cd",
+        "matched_expired": 1,
+        "fresh_snapshots_excluded": 126,
+        "false_positives": 0,
+        "api_key_accounts_checked": 144,
+        "version": "0.2.30"
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "asset": "/assets/AccountPoolView-budEegW0.js",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+        "status": 200
+      },
+      {
+        "root": "https://api.jokere.asia",
+        "matched_expired": 1,
+        "fresh_snapshots_excluded": 126,
+        "false_positives": 0,
+        "api_key_accounts_checked": 144,
+        "version": "0.2.30"
+      },
+      {
+        "root": "https://jokere.icu",
+        "asset": "/assets/AccountPoolView-budEegW0.js",
+        "status": 200
+      },
+      {
+        "root": "https://jokere.icu",
+        "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+        "status": 200
+      },
+      {
+        "root": "https://jokere.icu",
+        "matched_expired": 1,
+        "fresh_snapshots_excluded": 126,
+        "false_positives": 0,
+        "api_key_accounts_checked": 144,
+        "version": "0.2.30"
+      }
+    ],
+    "no_paid_requests": true
+  }
+}

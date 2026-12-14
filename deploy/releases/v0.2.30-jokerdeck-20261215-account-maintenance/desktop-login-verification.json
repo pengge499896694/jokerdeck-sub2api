@@ -1,0 +1,46 @@
+{
+  "public": false,
+  "checks": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/desktop/authorize",
+      "status": 200,
+      "callback_form_allowed": true
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/login",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/register",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "path": "/forgot-password",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "authorization_chunk": "/assets/DesktopAuthorizeView-BGH6D_Rm.js",
+      "status": 200,
+      "passwords_stay_on_website": true
+    }
+  ],
+  "auth_options": {
+    "http://172.19.0.3:8080": {
+      "registration_enabled": true,
+      "password_reset_enabled": true,
+      "email_verify_enabled": true,
+      "invitation_code_enabled": false,
+      "turnstile_enabled": false,
+      "tencent_captcha_enabled": false,
+      "aliyun_captcha_enabled": false
+    }
+  }
+}

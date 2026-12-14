@@ -1,0 +1,163 @@
+{
+  "public": true,
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/desktop/authorize",
+      "status": 200,
+      "callback_form_allowed": true
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/login",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/register",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "path": "/forgot-password",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "authorization_chunk": "/assets/DesktopAuthorizeView-BGH6D_Rm.js",
+      "status": 200,
+      "passwords_stay_on_website": true
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/desktop/authorize",
+      "status": 200,
+      "callback_form_allowed": true
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/login",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/register",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "path": "/forgot-password",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "authorization_chunk": "/assets/DesktopAuthorizeView-BGH6D_Rm.js",
+      "status": 200,
+      "passwords_stay_on_website": true
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/desktop/authorize",
+      "status": 200,
+      "callback_form_allowed": true
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/login",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/register",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "path": "/forgot-password",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "authorization_chunk": "/assets/DesktopAuthorizeView-BGH6D_Rm.js",
+      "status": 200,
+      "passwords_stay_on_website": true
+    },
+    {
+      "root": "https://jokere.icu",
+      "path": "/desktop/authorize",
+      "status": 200,
+      "callback_form_allowed": true
+    },
+    {
+      "root": "https://jokere.icu",
+      "path": "/login",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokere.icu",
+      "path": "/register",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokere.icu",
+      "path": "/forgot-password",
+      "status": 200,
+      "callback_form_allowed": false
+    },
+    {
+      "root": "https://jokere.icu",
+      "authorization_chunk": "/assets/DesktopAuthorizeView-BGH6D_Rm.js",
+      "status": 200,
+      "passwords_stay_on_website": true
+    }
+  ],
+  "auth_options": {
+    "https://jokerdeck.de5.net": {
+      "registration_enabled": true,
+      "password_reset_enabled": true,
+      "email_verify_enabled": true,
+      "invitation_code_enabled": false,
+      "turnstile_enabled": false,
+      "tencent_captcha_enabled": false,
+      "aliyun_captcha_enabled": false
+    },
+    "https://jokerdeck.cc.cd": {
+      "registration_enabled": true,
+      "password_reset_enabled": true,
+      "email_verify_enabled": true,
+      "invitation_code_enabled": false,
+      "turnstile_enabled": false,
+      "tencent_captcha_enabled": false,
+      "aliyun_captcha_enabled": false
+    },
+    "https://api.jokere.asia": {
+      "registration_enabled": true,
+      "password_reset_enabled": true,
+      "email_verify_enabled": true,
+      "invitation_code_enabled": false,
+      "turnstile_enabled": false,
+      "tencent_captcha_enabled": false,
+      "aliyun_captcha_enabled": false
+    },
+    "https://jokere.icu": {
+      "registration_enabled": true,
+      "password_reset_enabled": true,
+      "email_verify_enabled": true,
+      "invitation_code_enabled": false,
+      "turnstile_enabled": false,
+      "tencent_captcha_enabled": false,
+      "aliyun_captcha_enabled": false
+    }
+  }
+}

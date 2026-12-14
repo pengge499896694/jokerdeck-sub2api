@@ -1,0 +1,17 @@
+{
+  "deploy.py": "5fa54c58d778003296cbf1c818fada1fad58d90df1bfb4a5d1912fea749d9736",
+  "deploy.sh": "43f497ed20adc714b4b99d06f6c1174173bcab00ec7e1e7cb58edf31ccb844fc",
+  "backup.py": "f5b4552e2a32ac613b5b4894c3eba5d1424f348af2ea666dce348c5e5137eff3",
+  "rehearse.py": "35e766b935de0adb96f1779541772b5ef1f536072ab91314cb4134de5458120b",
+  "postflight.py": "fe1d439c20fca5903119e550bbc7d1b3014ec836697eff2cde616ebbf2856d20",
+  "rollback.py": "45777122a1f23747e5cd1fb7318134ceb9f3a7db1e4bc8707ce5418dcb21323f",
+  "desktop_login_verify.py": "d35adff940c4348870a9b0a3062b4c4f5f04b3ab8767262134cc7805c7d79690",
+  "health_model_verify.py": "9653c3db516b748c7242487cfade4a5ed1f4d3b1c47cb7030fa4cf49ce32b47f",
+  "account_maintenance_verify.py": "b07ba76bd377430a73b1451120c4a5cf2887c9ff645cd43985b0d34ae63f503e",
+  "build-info.json": "eebc7565b23877051c31305a0fafaa5f2bbf1f7a64628b7c90b08d2d88d8688d",
+  "migrations.json": "ff94d74ec42e00655bf99e4f7bb2e929555b44dd52b60c5e7c338a99e3d78964",
+  "SHA256SUMS": "09109eb3107e141e58251876868f7a75fd5f5ca798a8e88ac027f6145fe253a7",
+  "sub2api.gz": "83bdfdeebe9588939a513f5cd8e8e9d31fce44dc57d2300033877434ef583718",
+  "source-changes.patch": "e123d70d8f743186a5714b19b9b4e64675c1cd3df8f677a87cb5843d6bf9a130",
+  "source.tar.gz": "8ffc9a0adda96639f406c60d00f1e73ed665a3044dae10cefd3f1df0d84873d3"
+}

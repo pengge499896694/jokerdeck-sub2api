@@ -1,0 +1,24 @@
+{
+  "public": false,
+  "checks": [
+    {
+      "root": "http://172.19.0.3:8080",
+      "asset": "/assets/AccountPoolView-budEegW0.js",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+      "status": 200
+    },
+    {
+      "root": "http://172.19.0.3:8080",
+      "matched_expired": 1,
+      "fresh_snapshots_excluded": 126,
+      "false_positives": 0,
+      "api_key_accounts_checked": 144,
+      "version": "0.2.30"
+    }
+  ],
+  "no_paid_requests": true
+}

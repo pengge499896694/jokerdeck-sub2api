@@ -1,0 +1,78 @@
+{
+  "public": true,
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "asset": "/assets/AccountPoolView-budEegW0.js",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.de5.net",
+      "matched_expired": 1,
+      "fresh_snapshots_excluded": 126,
+      "false_positives": 0,
+      "api_key_accounts_checked": 144,
+      "version": "0.2.30"
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "asset": "/assets/AccountPoolView-budEegW0.js",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+      "status": 200
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "matched_expired": 1,
+      "fresh_snapshots_excluded": 126,
+      "false_positives": 0,
+      "api_key_accounts_checked": 144,
+      "version": "0.2.30"
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "asset": "/assets/AccountPoolView-budEegW0.js",
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+      "status": 200
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "matched_expired": 1,
+      "fresh_snapshots_excluded": 126,
+      "false_positives": 0,
+      "api_key_accounts_checked": 144,
+      "version": "0.2.30"
+    },
+    {
+      "root": "https://jokere.icu",
+      "asset": "/assets/AccountPoolView-budEegW0.js",
+      "status": 200
+    },
+    {
+      "root": "https://jokere.icu",
+      "asset": "/assets/AccountPoolView-BFP0nhV2.css",
+      "status": 200
+    },
+    {
+      "root": "https://jokere.icu",
+      "matched_expired": 1,
+      "fresh_snapshots_excluded": 126,
+      "false_positives": 0,
+      "api_key_accounts_checked": 144,
+      "version": "0.2.30"
+    }
+  ],
+  "no_paid_requests": true
+}

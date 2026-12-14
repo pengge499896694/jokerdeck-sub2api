@@ -168,6 +168,7 @@ issues/
 /plugins/
 
 # Local release artifacts; retain source, scripts, and final reports.
+/deploy/__pycache__/
 /deploy/releases/*/sub2api
 /deploy/releases/*/sub2api.gz
 /deploy/releases/*/release-bundle.tar

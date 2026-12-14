@@ -1,0 +1,123 @@
+{
+  "public": true,
+  "checks": [
+    {
+      "root": "https://jokerdeck.de5.net",
+      "visible_groups": 27,
+      "unique_models": 327,
+      "aggregation_checks": 371,
+      "rate_descending": true,
+      "private_fields_redacted": true,
+      "merged_fable_examples": [
+        {
+          "group_id": 98,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 99,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 107,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        }
+      ],
+      "feature_asset_hashes": {
+        "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+      },
+      "saved_config_preserved": true
+    },
+    {
+      "root": "https://jokerdeck.cc.cd",
+      "visible_groups": 27,
+      "unique_models": 327,
+      "aggregation_checks": 371,
+      "rate_descending": true,
+      "private_fields_redacted": true,
+      "merged_fable_examples": [
+        {
+          "group_id": 98,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 99,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 107,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        }
+      ],
+      "feature_asset_hashes": {
+        "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+      },
+      "saved_config_preserved": true
+    },
+    {
+      "root": "https://api.jokere.asia",
+      "visible_groups": 27,
+      "unique_models": 327,
+      "aggregation_checks": 371,
+      "rate_descending": true,
+      "private_fields_redacted": true,
+      "merged_fable_examples": [
+        {
+          "group_id": 98,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 99,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 107,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        }
+      ],
+      "feature_asset_hashes": {
+        "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+      },
+      "saved_config_preserved": true
+    },
+    {
+      "root": "https://jokere.icu",
+      "visible_groups": 27,
+      "unique_models": 327,
+      "aggregation_checks": 371,
+      "rate_descending": true,
+      "private_fields_redacted": true,
+      "merged_fable_examples": [
+        {
+          "group_id": 98,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 99,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        },
+        {
+          "group_id": 107,
+          "model_id": "claude-fable-5-2",
+          "status": "available"
+        }
+      ],
+      "feature_asset_hashes": {
+        "/assets/HealthFeatureGuide-C4FyZiMq.js": "6b394111270f6e8b0f8aa96592efe6e74b2792d798085e33ff37b3fe1c17b13e"
+      },
+      "saved_config_preserved": true
+    }
+  ],
+  "no_paid_requests": true,
+  "saved_config_preserved": true
+}
