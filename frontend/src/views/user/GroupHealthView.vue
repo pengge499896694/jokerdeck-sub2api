@@ -25,10 +25,9 @@
       </div>
       <p v-if="view?.running" role="status" class="text-sm text-emerald-700 dark:text-emerald-400">{{ t('admin.accounts.healthMonitor.runningHint') }}</p>
       <p v-if="view?.last_usage" data-testid="user-probe-token-total" class="text-sm text-gray-500 dark:text-dark-300">{{ t('admin.accounts.healthMonitor.lastUsage') }} · {{ ((view.last_usage.input_tokens || 0) + (view.last_usage.output_tokens || 0)).toLocaleString(locale) }} token</p>
-      <div v-if="view?.groups.length" class="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <GroupHealthCard v-for="group in view.groups" :key="group.id" :group="group" :show-usage-details="false"><template #actions><PaidGroupProbe :group-id="group.id" :running="view.running" @reserved="refreshAfterPaid" @completed="refreshAfterPaid" /></template></GroupHealthCard>
-      </div>
-      <p v-else-if="view" class="rounded-2xl border border-dashed border-gray-200 p-12 text-center text-gray-500 dark:border-dark-700">{{ t('admin.accounts.healthMonitor.noVisibleGroups') }}</p>
+      <HealthGroupBrowser v-if="view" :groups="view.groups">
+        <template #actions="{ group }"><PaidGroupProbe :group-id="group.id" :running="view.running" @reserved="refreshAfterPaid" @completed="refreshAfterPaid" /></template>
+      </HealthGroupBrowser>
       <UserPassiveRecords />
     </div>
   </AppLayout>
@@ -38,7 +37,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
+import HealthGroupBrowser from '@/components/health/HealthGroupBrowser.vue'
 import PaidGroupProbe from '@/components/health/PaidGroupProbe.vue'
 import UserPassiveRecords from '@/components/health/UserPassiveRecords.vue'
 import HealthFeatureGuide from '@/components/health/HealthFeatureGuide.vue'

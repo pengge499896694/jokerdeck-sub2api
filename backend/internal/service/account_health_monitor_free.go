@@ -102,20 +102,23 @@ func ObserveHealthyAccountRequest(id int64, model string, duration time.Duration
 
 func observedAccountModels(a Account, existing []AccountModelHealthResult) []AccountModelHealthResult {
 	models := map[string]AccountModelHealthResult{}
+	add := func(m AccountModelHealthResult) {
+		key := healthSummaryModelID(a.Platform, m.ModelID)
+		old, ok := models[key]
+		if !ok || old.Skipped && !m.Skipped || old.Skipped == m.Skipped && (m.CheckedAt.After(old.CheckedAt) || m.CheckedAt.Equal(old.CheckedAt) && m.Healthy) {
+			models[key] = m
+		}
+	}
 	data, _ := json.Marshal(a.Extra[accountHealthResultsKey])
 	var saved []AccountModelHealthResult
 	_ = json.Unmarshal(data, &saved)
 	for _, m := range append(saved, existing...) {
-		if old, ok := models[m.ModelID]; !ok || m.CheckedAt.After(old.CheckedAt) {
-			models[m.ModelID] = m
-		}
+		add(m)
 	}
 	liveAccountHealth.RLock()
 	for _, m := range liveAccountHealth.accounts[a.ID] {
 		if a.IsModelSupported(m.ModelID) {
-			if old, ok := models[m.ModelID]; !ok || m.CheckedAt.After(old.CheckedAt) {
-				models[m.ModelID] = m
-			}
+			add(m)
 		}
 	}
 	liveAccountHealth.RUnlock()

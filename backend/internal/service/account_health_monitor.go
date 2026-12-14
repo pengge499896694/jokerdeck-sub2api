@@ -89,6 +89,8 @@ type AccountHealthMonitorAccount struct {
 }
 
 type AccountHealthMonitorGroup struct {
+	Platform          string                        `json:"platform"`
+	RateMultiplier    float64                       `json:"rate_multiplier"`
 	Checked           bool                          `json:"checked"`
 	CheckedAt         *time.Time                    `json:"checked_at"`
 	Usage             HealthProbeUsage              `json:"usage"`
@@ -584,7 +586,7 @@ func (s *AccountHealthMonitorService) startScan(ctx context.Context, manual bool
 				}
 				for _, g := range state.Groups {
 					if g.ID == groupID {
-						summary := AccountHealthMonitorSummaryGroup{ID: g.ID, Name: g.Name, Total: g.Total, Healthy: g.Healthy, Checked: g.CheckedAt != nil && (g.Unknown == 0 || g.Healthy > 0), CheckedAt: g.CheckedAt, Usage: healthProbeTokenSummary(g.Usage), Models: summarizeAccountHealthModels(g, nil, g.CheckedAt != nil)}
+						summary := AccountHealthMonitorSummaryGroup{ID: g.ID, Name: g.Name, Platform: g.Platform, RateMultiplier: g.RateMultiplier, Total: g.Total, Healthy: g.Healthy, Checked: g.CheckedAt != nil && (g.Unknown == 0 || g.Healthy > 0), CheckedAt: g.CheckedAt, Usage: healthProbeTokenSummary(g.Usage), Models: summarizeAccountHealthModels(g, nil, g.CheckedAt != nil)}
 						paid.payment.Result, _ = json.Marshal(summary)
 					}
 				}
@@ -792,7 +794,7 @@ func (s *AccountHealthMonitorService) scanSelected(ctx context.Context, config A
 	accounts := make(map[int64]Account)
 	reports := make([]AccountHealthMonitorGroup, len(groups))
 	for i, group := range groups {
-		reports[i] = AccountHealthMonitorGroup{ID: group.ID, Name: group.Name, Accounts: []AccountHealthMonitorAccount{}}
+		reports[i] = AccountHealthMonitorGroup{ID: group.ID, Name: group.Name, Platform: group.Platform, RateMultiplier: group.RateMultiplier, Accounts: []AccountHealthMonitorAccount{}}
 		list, err := s.accounts.ListByGroup(ctx, group.ID)
 		if err != nil {
 			reports[i].Error = err.Error()

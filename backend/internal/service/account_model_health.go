@@ -35,6 +35,8 @@ func isAccountHealthProbe(ctx context.Context) bool {
 }
 
 type AccountModelHealthResult struct {
+	// Set on view projection from current account/model scheduling state.
+	Schedulable  *bool            `json:"schedulable,omitempty"`
 	Skipped      bool             `json:"skipped,omitempty"`
 	Source       string           `json:"source,omitempty"`
 	Usage        HealthProbeUsage `json:"usage"`

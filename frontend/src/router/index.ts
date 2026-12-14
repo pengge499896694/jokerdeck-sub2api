@@ -19,6 +19,12 @@ import { resolveRouteDocumentTitle } from './title'
  * Route definitions with lazy loading
  */
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/desktop/authorize',
+    name: 'DesktopAuthorize',
+    component: () => import('@/views/auth/DesktopAuthorizeView.vue'),
+    meta: { requiresAuth: true, title: 'jokerDeck 客户端授权' }
+  },
   // ==================== Setup Routes ====================
   {
     path: '/setup',

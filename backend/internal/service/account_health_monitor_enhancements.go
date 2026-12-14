@@ -97,6 +97,8 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups 
 		g := old[group.ID]
 		g.ID = group.ID
 		g.Name = group.Name
+		g.Platform = group.Platform
+		g.RateMultiplier = group.RateMultiplier
 		accounts, err := s.accounts.ListByGroup(ctx, group.ID)
 		if err != nil {
 			return nil, err
@@ -118,12 +120,18 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups 
 			report.Name = a.Name
 			report.Schedulable = a.Schedulable
 			report.Models = observedAccountModels(a, report.Models)
-			for _, m := range report.Models {
+			if report.State == "healthy" {
+				report.State = "unknown"
+			}
+			for i := range report.Models {
+				m := &report.Models[i]
+				canSchedule := a.IsSchedulable() && a.IsModelSupported(m.ModelID) && a.GetModelRateLimitRemainingTimeWithContext(ctx, m.ModelID) <= 0
+				m.Schedulable = &canSchedule
 				if !m.Skipped && !m.CheckedAt.IsZero() && (g.CheckedAt == nil || m.CheckedAt.After(*g.CheckedAt)) {
 					checkedAt := m.CheckedAt
 					g.CheckedAt = &checkedAt
 				}
-				if !m.Skipped && m.Healthy && report.Schedulable && group.ModelAllowlist.Allows(m.ModelID) {
+				if !m.Skipped && m.Healthy && canSchedule && healthSummaryModelAllowed(&group, m.ModelID) {
 					report.State = "healthy"
 				}
 			}
@@ -139,7 +147,7 @@ func (s *AccountHealthMonitorService) projectGroups(ctx context.Context, groups 
 			}
 			if report.State == "healthy" && report.Schedulable {
 				for _, model := range report.Models {
-					if model.Healthy && group.ModelAllowlist.Allows(model.ModelID) {
+					if model.Healthy && !model.Skipped && (model.Schedulable == nil || *model.Schedulable) && healthSummaryModelAllowed(&group, model.ModelID) {
 						g.Healthy++
 						break
 					}

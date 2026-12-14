@@ -122,8 +122,14 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 		finalPolicy := policy
 		canvasApp := c.Request != nil && c.Request.URL != nil &&
 			(c.Request.URL.Path == "/infinite-canvas" || strings.HasPrefix(c.Request.URL.Path, "/infinite-canvas/"))
+		desktopAuthorize := c.Request != nil && c.Request.URL != nil && c.Request.URL.Path == "/desktop/authorize"
 		if canvasApp {
 			finalPolicy = replaceCSPDirective(finalPolicy, "frame-ancestors", "'self'")
+		}
+		// Only the desktop authorization page may hand a session back to a
+		// loopback listener. Its Vue page validates port, path and state.
+		if desktopAuthorize {
+			finalPolicy = addToDirective(finalPolicy, "form-action", "http://127.0.0.1:*")
 		}
 		if getFrameSrcOrigins != nil {
 			for _, origin := range getFrameSrcOrigins() {
@@ -139,7 +145,13 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 		} else {
 			c.Header("X-Frame-Options", "DENY")
 		}
-		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
+		if desktopAuthorize {
+			// Preserve the HTTPS Origin on the POST to the loopback callback.
+			// Only the site origin is sent, never the authorization URL/query.
+			c.Header("Referrer-Policy", "origin")
+		} else {
+			c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
+		}
 		if isAPIRoutePath(c) {
 			c.Next()
 			return

@@ -82,11 +82,11 @@
       <HealthSweepBatchPanel :groups="notificationGroups" :groups-error="groupsError" />
       <p v-if="view?.state.error" role="alert" class="text-sm text-red-600">{{ view.state.error }}</p>
       <p v-if="view && !view.state.groups?.length" class="py-6 text-center text-gray-500">{{ t('admin.accounts.healthMonitor.noResults') }}</p>
-      <section class="grid items-start gap-5 xl:grid-cols-2">
-      <GroupHealthCard v-for="group in view?.state.groups || []" :key="group.id" :group="group">
-        <template #actions>
+      <HealthGroupBrowser :groups="view?.state.groups || []" show-usage-details>
+        <template #actions="{ group }">
           <button :data-testid="`monitor-run-group-${group.id}`" class="btn btn-secondary w-full" :disabled="starting || view?.state.running" @click="run(group.id)">{{ t('admin.accounts.healthMonitor.runGroup') }}</button>
         </template>
+        <template #accounts="{ group }">
         <div class="mb-3 flex flex-wrap gap-3 text-xs text-gray-500">
           <span>#{{ group.id }}</span>
           <span v-if="group.unknown" class="text-amber-600">{{ t('admin.accounts.healthMonitor.unknownCount', { count: group.unknown }) }}</span>
@@ -115,8 +115,8 @@
             </div>
           </div>
         </div>
-      </GroupHealthCard>
-      </section>
+        </template>
+      </HealthGroupBrowser>
       <EditAccountModal :show="!!editingAccount" :account="editingAccount" :proxies="editProxies" :groups="editGroups" @close="editingAccount = null" @updated="accountUpdated" />
       <ConfirmDialog :show="!!pendingAction" :title="t(pendingAction?.action === 'delete' ? 'admin.accounts.deleteAccount' : 'admin.accounts.healthMonitor.disableAccount')" :message="t('admin.accounts.healthMonitor.manageConfirm', { name: pendingAction?.account.name })" :danger="true" @confirm="confirmAction" @cancel="pendingAction = null" />
     </div>
@@ -129,7 +129,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import GroupHealthCard from '@/components/health/GroupHealthCard.vue'
+import HealthGroupBrowser from '@/components/health/HealthGroupBrowser.vue'
 import HealthUsageSummary from '@/components/health/HealthUsageSummary.vue'
 import HealthFeatureGuide from '@/components/health/HealthFeatureGuide.vue'
 import HealthSweepBatchPanel from '@/components/health/HealthSweepBatchPanel.vue'

@@ -17,6 +17,24 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
+func TestDesktopAuthorizeAllowsOnlyLoopbackForm(t *testing.T) {
+	for _, path := range []string{"/desktop/authorize", "/login", "/dashboard"} {
+		router := gin.New()
+		router.Use(SecurityHeaders(config.CSPConfig{Enabled: true}, nil))
+		router.GET(path, func(c *gin.Context) { c.String(200, "ok") })
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		policy := response.Header().Get("Content-Security-Policy")
+		assert.Equal(t, path == "/desktop/authorize", strings.Contains(policy, "http://127.0.0.1:*"))
+		if path == "/desktop/authorize" {
+			assert.Equal(t, "origin", response.Header().Get("Referrer-Policy"))
+		} else {
+			assert.Equal(t, "strict-origin-when-cross-origin", response.Header().Get("Referrer-Policy"))
+		}
+		assert.Contains(t, policy, "frame-ancestors 'none'")
+	}
+}
+
 func TestGenerateNonce(t *testing.T) {
 	t.Run("generates_valid_base64_string", func(t *testing.T) {
 		nonce, err := GenerateNonce()

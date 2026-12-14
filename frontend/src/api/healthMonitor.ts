@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { GroupPlatform } from '@/types'
 
 export type UserPassiveKind = 'ttft' | '404' | '503' | '403'
 export interface UserPassiveRecord {
@@ -28,6 +29,8 @@ export interface GroupModelHealth {
 }
 
 export interface GroupHealthSummary {
+	platform?: GroupPlatform
+	rate_multiplier?: number
   usage?: HealthProbeUsage
   checked_at?: string | null
   id: number

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -17,14 +18,16 @@ type AccountHealthMonitorModel struct {
 // The user response is an explicit allowlist of fields. Account identities,
 // errors, notification settings and upstream details never enter this DTO.
 type AccountHealthMonitorSummaryGroup struct {
-	Usage     HealthProbeTokenSummary     `json:"usage"`
-	CheckedAt *time.Time                  `json:"checked_at"`
-	ID        int64                       `json:"id"`
-	Name      string                      `json:"name"`
-	Total     int                         `json:"total"`
-	Healthy   int                         `json:"healthy"`
-	Checked   bool                        `json:"checked"`
-	Models    []AccountHealthMonitorModel `json:"models"`
+	Platform       string                      `json:"platform"`
+	RateMultiplier float64                     `json:"rate_multiplier"`
+	Usage          HealthProbeTokenSummary     `json:"usage"`
+	CheckedAt      *time.Time                  `json:"checked_at"`
+	ID             int64                       `json:"id"`
+	Name           string                      `json:"name"`
+	Total          int                         `json:"total"`
+	Healthy        int                         `json:"healthy"`
+	Checked        bool                        `json:"checked"`
+	Models         []AccountHealthMonitorModel `json:"models"`
 }
 
 type AccountHealthMonitorOverview struct {
@@ -40,45 +43,97 @@ type AccountHealthMonitorOverview struct {
 	Groups         []AccountHealthMonitorSummaryGroup `json:"groups"`
 }
 
-func summarizeAccountHealthModels(report AccountHealthMonitorGroup, group *Group, checked bool) []AccountHealthMonitorModel {
-	models := make(map[string]AccountHealthMonitorModel)
-	add := func(model string, status string) {
-		model = strings.TrimSpace(model)
-		if model == "" || strings.Contains(model, "*") || (group != nil && !group.ModelAllowlist.Allows(model)) {
-			return
-		}
-		key := strings.ToLower(model)
-		previous, exists := models[key]
-		if exists && (previous.Status == "available" || previous.Status == "unavailable" && status == "unknown") {
-			return
-		}
-		models[key] = AccountHealthMonitorModel{ModelID: model, Status: status}
+var healthSummaryClaudeVersion = regexp.MustCompile(`^(claude-[a-z]+-[0-9]+)\.([0-9]+)(.*)$`)
+
+// Merge spelling aliases only. Different versions, dated releases and thinking
+// variants remain separate models. This does not rewrite upstream requests.
+func healthSummaryModelID(platform, model string) string {
+	model = strings.ToLower(strings.TrimSpace(model))
+	model = strings.TrimPrefix(model, "models/")
+	model = healthSummaryClaudeVersion.ReplaceAllString(model, "${1}-${2}${3}")
+	if platform == PlatformOpenAI && !strings.HasPrefix(model, "claude-") {
+		model = accountHealthModelKey(platform, model)
 	}
+	return model
+}
+
+func healthSummaryModelAllowed(group *Group, model string) bool {
+	if group == nil || group.ModelAllowlist.Allows(model) {
+		return true
+	}
+	canonical := healthSummaryModelID(group.Platform, model)
+	for _, pattern := range group.ModelAllowlist.Models {
+		if groupAllowlistPatternMatches(healthSummaryModelID(group.Platform, pattern), canonical) {
+			return true
+		}
+	}
+	return false
+}
+
+func summarizeAccountHealthModels(report AccountHealthMonitorGroup, group *Group, _ bool) []AccountHealthMonitorModel {
+	platform := report.Platform
+	if group != nil {
+		platform = group.Platform
+	}
+	models := make(map[string]AccountHealthMonitorModel)
+	// An allowlist entry is a placeholder, not an untested account result.
+	evidence := make(map[string]bool)
+	unresolvedSource := false
 	if group != nil && group.ModelAllowlistEnabled() {
 		for _, model := range group.ModelAllowlist.Models {
-			add(model, "unknown")
+			key := healthSummaryModelID(platform, model)
+			if key != "" && !strings.Contains(key, "*") {
+				models[key] = AccountHealthMonitorModel{ModelID: key, Status: "unknown"}
+			}
 		}
 	}
 	for _, account := range report.Accounts {
+		if account.State == "unknown" && account.Schedulable && len(account.Models) == 0 {
+			unresolvedSource = true
+		}
+		// The latest actual result for each account wins over old alias results.
+		latest := make(map[string]AccountModelHealthResult)
 		for _, model := range account.Models {
+			key := healthSummaryModelID(platform, model.ModelID)
+			if key == "" || strings.Contains(key, "*") || !healthSummaryModelAllowed(group, model.ModelID) {
+				continue
+			}
+			old, exists := latest[key]
+			if !exists || old.Skipped && !model.Skipped || old.Skipped == model.Skipped && (model.CheckedAt.After(old.CheckedAt) || model.CheckedAt.Equal(old.CheckedAt) && model.Healthy) {
+				latest[key] = model
+			}
+		}
+		for key, model := range latest {
 			status := "unknown"
-			if account.State == "healthy" && account.Schedulable && model.Healthy && !model.Skipped {
+			eligible := account.State != "manual_disabled" && account.State != "expired"
+			if eligible && account.Schedulable && model.Healthy && !model.Skipped && (model.Schedulable == nil || *model.Schedulable) {
 				status = "available"
-			} else if model.Attempts > 0 && !model.Skipped && account.State != "manual_disabled" && account.State != "expired" {
+			} else if eligible && !model.Healthy && model.Attempts > 0 && !model.Skipped {
 				status = "unavailable"
 			}
-			add(model.ModelID, status)
-			key := strings.ToLower(strings.TrimSpace(model.ModelID))
-			if v, exists := models[key]; exists && v.Status == status && !model.Skipped && !model.CheckedAt.IsZero() && (v.CheckedAt == nil || model.CheckedAt.After(*v.CheckedAt)) {
+			v := models[key]
+			// Any available source makes the group available. Pending evidence
+			// prevents a failed source from declaring the entire model down.
+			replace := !evidence[key] || status == "available" && v.Status != "available" || status == "unknown" && v.Status == "unavailable"
+			if replace {
+				v = AccountHealthMonitorModel{ModelID: key, Status: status}
+			}
+			evidence[key] = true
+			if v.Status == status && !model.Skipped && !model.CheckedAt.IsZero() && (v.CheckedAt == nil || model.CheckedAt.After(*v.CheckedAt)) {
 				checkedAt := model.CheckedAt
 				v.CheckedAt = &checkedAt
 				v.Source = model.Source
-				models[key] = v
 			}
+			models[key] = v
 		}
 	}
 	result := make([]AccountHealthMonitorModel, 0, len(models))
 	for _, model := range models {
+		if unresolvedSource && model.Status == "unavailable" {
+			model.Status = "unknown"
+			model.CheckedAt = nil
+			model.Source = ""
+		}
 		result = append(result, model)
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ModelID < result[j].ModelID })
@@ -109,7 +164,7 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 	for _, group := range visible {
 		report, exists := previous[group.ID]
 		checked := exists && report.Error == "" && report.CheckedAt != nil && (report.Unknown == 0 || report.Healthy > 0)
-		summary := AccountHealthMonitorSummaryGroup{ID: group.ID, Name: group.Name, Total: report.Total, Healthy: report.Healthy, Checked: checked}
+		summary := AccountHealthMonitorSummaryGroup{ID: group.ID, Name: group.Name, Platform: group.Platform, RateMultiplier: group.RateMultiplier, Total: report.Total, Healthy: report.Healthy, Checked: checked}
 		summary.CheckedAt = report.CheckedAt
 		summary.Usage = healthProbeTokenSummary(report.Usage)
 		for _, account := range report.Accounts {
@@ -129,7 +184,12 @@ func (s *AccountHealthMonitorService) GetOverview(ctx context.Context, visible [
 	}
 	view.Usage = healthProbeTokenSummary(usage)
 	view.LastUsage = healthProbeTokenSummary(lastUsage)
-	sort.Slice(view.Groups, func(i, j int) bool { return view.Groups[i].ID < view.Groups[j].ID })
+	sort.Slice(view.Groups, func(i, j int) bool {
+		if view.Groups[i].RateMultiplier != view.Groups[j].RateMultiplier {
+			return view.Groups[i].RateMultiplier > view.Groups[j].RateMultiplier
+		}
+		return view.Groups[i].ID < view.Groups[j].ID
+	})
 	return view, nil
 }
 

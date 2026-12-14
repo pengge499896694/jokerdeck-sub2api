@@ -1,5 +1,5 @@
 import { apiClient } from '../client'
-import type { GroupModelHealth, HealthProbeUsage } from '../healthMonitor'
+import type { GroupHealthSummary, GroupModelHealth, HealthProbeUsage } from '../healthMonitor'
 
 export interface AdminHealthProbeUsage extends HealthProbeUsage {
   cost_usd: number
@@ -31,6 +31,7 @@ export interface HealthMonitorConfig {
   passive?: PassiveHealthConfig
 }
 export interface ModelHealthResult {
+	schedulable?: boolean
 	skipped?: boolean
 	source?: string
   usage?: AdminHealthProbeUsage
@@ -54,7 +55,7 @@ export interface HealthMonitorAccount {
   schedulable: boolean
   models: ModelHealthResult[]
 }
-export interface HealthMonitorGroup {
+export interface HealthMonitorGroup extends GroupHealthSummary {
 	checked?: boolean
   usage?: AdminHealthProbeUsage
   checked_at?: string | null
